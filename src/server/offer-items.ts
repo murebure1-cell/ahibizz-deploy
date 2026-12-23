@@ -10,6 +10,7 @@ import {
 import { readUnitAllowance } from "./account-package";
 import { AccountAccessError, accountTransaction, createAccountAccess } from "./auth/accounts";
 import type { AuthService } from "./auth/service";
+import { publicBusinessWhere } from "./directory/public-rule";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 type Query = {
@@ -109,8 +110,7 @@ export async function readPublicOffer(database: Query, businessId: string) {
   const { rows } = await database.query(
     `SELECT ${columns} FROM business_offer_item WHERE business_id=$1 AND enabled AND EXISTS (
        SELECT 1 FROM directory_business b JOIN auth_user u ON u.id=b.owner_user_id
-       WHERE b.id=$1 AND b.deleted_at IS NULL AND b.status='published'
-         AND u.approval='approved' AND u."emailVerified")
+       WHERE b.id=$1 AND ${publicBusinessWhere})
      ORDER BY created_at,id`,
     [businessId],
   );

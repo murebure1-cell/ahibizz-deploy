@@ -157,6 +157,31 @@ export const akcije: Messages = {
     "Bir Reel incelemeyi bekliyor",
   ],
   "Nova recenzija": ["New review", "Neue Bewertung", "مراجعة جديدة", "Yeni değerlendirme"],
+  "Nešto na AhiBizzu ne radi": [
+    "Something on AhiBizz is not working",
+    "Auf AhiBizz funktioniert etwas nicht",
+    "شيء ما في AhiBizz لا يعمل",
+    "AhiBizz'de bir şey çalışmıyor",
+  ],
+  "Otvori Stanje sistema i vidi šta ne radi i otkad.": [
+    "Open System status to see what is not working and since when.",
+    "Öffne den Systemstatus und sieh, was seit wann nicht funktioniert.",
+    "افتح حالة النظام لترى ما الذي لا يعمل ومنذ متى.",
+    "Neyin ne zamandan beri çalışmadığını görmek için Sistem durumunu aç.",
+  ],
+  "Uplata čeka provjeru": [
+    "A payment is waiting for a check",
+    "Eine Zahlung wartet auf Prüfung",
+    "دفعة بانتظار التحقق",
+    "Bir ödeme kontrol bekliyor",
+  ],
+  "Otvori Članarine i provjeri je: član možda nema ono što je platio.": [
+    "Open Memberships and check it: the member may not have what they paid for.",
+    "Öffne die Mitgliedschaften und prüfe sie: Das Mitglied hat vielleicht nicht bekommen, was es bezahlt hat.",
+    "افتح العضويات وتحقق منها: قد لا يكون العضو قد حصل على ما دفع ثمنه.",
+    "Üyelikleri aç ve kontrol et: üye, ödediği şeyi almamış olabilir.",
+  ],
+  "Stanje sistema": ["System status", "Systemstatus", "حالة النظام", "Sistem durumu"],
   "Djelatnost je objavljena": [
     "The business is published",
     "Das Unternehmen ist veröffentlicht",

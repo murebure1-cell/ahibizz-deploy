@@ -9,19 +9,23 @@ import type {
 } from "../../lib/business-media";
 import {
   AccountAccessError,
-  type AccountService,
+  createAccountAccess,
+  lockAccounts,
+  type SignedSession,
+} from "../auth/accounts";
+import {
   type AuthService,
   type CurrentAuthUser,
-  getAccountService,
+  getAuthDatabasePool,
   getAuthService,
-} from "../auth";
-import { getAuthDatabasePool } from "../auth/service";
+} from "../auth/service";
+import { publicBusinessWhere } from "../directory/public-rule";
+import { inTransaction } from "../transaction";
 import { normalizeBusinessImage } from "./normalize";
 import { editableImages } from "./proposals";
 import { BusinessMediaAccessError, fail, kindSlot, object, uuid, version } from "./validation";
 
 type Query = Pick<PoolClient, "query">;
-type SignedSession = { id: string; userId: string; token: string; expectedAccountId?: string };
 type Business = {
   id: string;
   owner_user_id: string;
@@ -32,19 +36,11 @@ type Business = {
 type Image = { bytes: Buffer; mime: "image/webp"; width: number; height: number; version: number };
 type ReceiptRow = BusinessMediaReceipt & { fingerprint: string };
 const columns = `image.kind,image.slot,image.version,image.width,image.height`;
-const eligibleOwner = `u.approval='approved' AND u."emailVerified"=true AND u.role IN ('member','owner')`;
 /** The public logo, cover and gallery of the business under `alias`, as one JSON value. */
 export const businessMediaOf = (alias: string) =>
   `(SELECT jsonb_build_object('logo',(jsonb_agg(asset.value ORDER BY asset.slot) FILTER (WHERE asset.kind='logo'))->0,'cover',(jsonb_agg(asset.value ORDER BY asset.slot) FILTER (WHERE asset.kind='cover'))->0,'gallery',COALESCE(jsonb_agg(asset.value ORDER BY asset.slot) FILTER (WHERE asset.kind='gallery'),'[]'::jsonb)) FROM (SELECT image.kind,image.slot,jsonb_build_object('kind',image.kind,'slot',image.slot,'version',image.version,'width',image.width,'height',image.height) AS value FROM directory_business_image image WHERE image.business_id=${alias}.id) asset)`;
 export const businessMediaProjection = businessMediaOf("b");
 
-function eligible(user: CurrentAuthUser | undefined): asserts user is CurrentAuthUser {
-  if (!user) fail(401, "AUTHENTICATION_REQUIRED");
-  if (user.approval === "suspended") fail(403, "ACCOUNT_SUSPENDED");
-  if (user.approval !== "approved") fail(403, "ACCOUNT_PENDING_APPROVAL");
-  if (!user.emailVerified) fail(403, "EMAIL_NOT_VERIFIED");
-  if (user.role !== "member" && user.role !== "owner") fail(403, "ACCOUNT_ACCESS_DENIED");
-}
 async function safe<T>(body: () => Promise<T>): Promise<T> {
   try {
     return await body();
@@ -55,63 +51,27 @@ async function safe<T>(body: () => Promise<T>): Promise<T> {
     throw new BusinessMediaAccessError(503, "BUSINESS_MEDIA_UNAVAILABLE");
   }
 }
-async function transaction<T>(pool: Pool, body: (client: PoolClient) => Promise<T>): Promise<T> {
-  return safe(async () => {
-    const client = await pool.connect();
-    let begun = false,
-      discard = false;
-    try {
-      await client.query("BEGIN ISOLATION LEVEL READ COMMITTED");
-      begun = true;
-      await client.query("SET LOCAL lock_timeout='1s'");
-      await client.query("SET LOCAL statement_timeout='2s'");
-      const result = await body(client);
-      await client.query("COMMIT");
-      begun = false;
-      return result;
-    } catch (error) {
-      if (begun) {
-        try {
-          await client.query("ROLLBACK");
-        } catch {
-          discard = true;
-        }
-      }
-      throw error;
-    } finally {
-      client.release(discard);
-    }
-  });
-}
-async function context(client: PoolClient, session: SignedSession, businessId: string) {
+const transaction = <T>(pool: Pool, body: (client: PoolClient) => Promise<T>): Promise<T> =>
+  safe(() => inTransaction(pool, body));
+async function context(
+  client: PoolClient,
+  session: SignedSession,
+  businessId: string,
+  lock: "read" | "write" = "write",
+) {
   const hint = (
     await client.query<{ owner_user_id: string }>(
       "SELECT owner_user_id FROM directory_business WHERE id=$1 AND deleted_at IS NULL",
       [businessId],
     )
   ).rows[0];
+  const { actor } = await lockAccounts(client, session, hint ? [hint.owner_user_id] : [], lock);
   if (!hint) fail(404, "BUSINESS_NOT_FOUND");
-  const ids = [...new Set([session.userId, hint.owner_user_id])].sort();
-  const users = (
-    await client.query<CurrentAuthUser>(
-      'SELECT id,name,email,"emailVerified",role,approval FROM auth_user WHERE id=ANY($1::text[]) ORDER BY id FOR UPDATE',
-      [ids],
-    )
-  ).rows;
-  const actor = users.find((row) => row.id === session.userId);
-  eligible(actor);
-  if (session.expectedAccountId !== undefined && actor.id !== session.expectedAccountId)
-    fail(401, "ACCOUNT_IDENTITY_CHANGED");
-  const signed = await client.query(
-    'WITH locked_session AS MATERIALIZED (SELECT id,"expiresAt" FROM auth_session WHERE id=$1 AND "userId"=$2 AND token=$3 FOR UPDATE) SELECT id FROM locked_session WHERE "expiresAt">clock_timestamp()',
-    [session.id, session.userId, session.token],
-  );
-  if (signed.rowCount !== 1) fail(401, "AUTHENTICATION_REQUIRED");
   const business = (
     await client.query<Business>(
       `SELECT b.id,b.owner_user_id,b.status,b.version,
               EXISTS(SELECT 1 FROM directory_business_image_proposal p WHERE p.business_id=b.id) AS pending_media
-         FROM directory_business b WHERE b.id=$1 AND b.deleted_at IS NULL FOR UPDATE OF b`,
+         FROM directory_business b WHERE b.id=$1 AND b.deleted_at IS NULL ${lock === "read" ? "FOR SHARE" : "FOR UPDATE"} OF b`,
       [businessId],
     )
   ).rows[0];
@@ -240,41 +200,15 @@ async function record(
   };
 }
 
-export function createBusinessMediaService({
-  accounts,
-  auth,
-  pool,
-}: {
-  accounts: AccountService;
-  auth: AuthService;
-  pool: Pool;
-}) {
-  async function session(headers: Headers): Promise<SignedSession> {
-    return safe(async () => {
-      const expectedAccountId = headers.get("X-AhiBizz-Account-ID");
-      if (expectedAccountId !== null && !/^[A-Za-z0-9_-]{1,128}$/.test(expectedAccountId))
-        fail(400, "INVALID_BUSINESS_MEDIA_INPUT");
-      const identity = await accounts.read(headers),
-        value = await auth.api.getSession({
-          headers,
-          query: { disableCookieCache: true, disableRefresh: true },
-        });
-      if (!value?.session || value.session.userId !== identity.id || value.user.id !== identity.id)
-        fail(401, "AUTHENTICATION_REQUIRED");
-      return {
-        id: value.session.id,
-        userId: value.session.userId,
-        token: value.session.token,
-        ...(expectedAccountId === null ? {} : { expectedAccountId }),
-      };
-    });
-  }
+export function createBusinessMediaService({ auth, pool }: { auth: AuthService; pool: Pool }) {
+  const access = createAccountAccess(auth);
+  const session = (headers: Headers) => safe(() => access.session(headers));
   return {
     async readOwn(headers: Headers, inputId: string): Promise<BusinessMediaManifest> {
       const id = uuid(inputId),
         signed = await session(headers);
       return transaction(pool, async (client) =>
-        manifest(client, (await context(client, signed, id)).business),
+        manifest(client, (await context(client, signed, id, "read")).business),
       );
     },
     async readPublic(inputId: string): Promise<PublicBusinessMediaManifest> {
@@ -282,7 +216,7 @@ export function createBusinessMediaService({
       return safe(async () => {
         const row = (
           await pool.query<PublicBusinessMediaManifest>(
-            `SELECT b.id AS "businessId",${businessMediaProjection} AS media FROM directory_business b JOIN auth_user u ON u.id=b.owner_user_id WHERE b.id=$1 AND b.status='published' AND ${eligibleOwner}`,
+            `SELECT b.id AS "businessId",${businessMediaProjection} AS media FROM directory_business b JOIN auth_user u ON u.id=b.owner_user_id WHERE b.id=$1 AND ${publicBusinessWhere}`,
             [id],
           )
         ).rows[0] as
@@ -311,7 +245,7 @@ export function createBusinessMediaService({
         wanted = version(wantedVersion, 2147483647),
         signed = await session(headers);
       return transaction(pool, async (client) => {
-        await context(client, signed, id);
+        await context(client, signed, id, "read");
         return (
           (
             await client.query<Image>(
@@ -339,7 +273,7 @@ export function createBusinessMediaService({
         async () =>
           (
             await pool.query<Image>(
-              `SELECT image.bytes,image.mime,image.width,image.height,image.version FROM directory_business_image image JOIN directory_business b ON b.id=image.business_id JOIN auth_user u ON u.id=b.owner_user_id WHERE b.id=$1 AND image.kind=$2 AND image.slot=$3 AND image.version=$4 AND b.status='published' AND ${eligibleOwner}`,
+              `SELECT image.bytes,image.mime,image.width,image.height,image.version FROM directory_business_image image JOIN directory_business b ON b.id=image.business_id JOIN auth_user u ON u.id=b.owner_user_id WHERE b.id=$1 AND image.kind=$2 AND image.slot=$3 AND image.version=$4 AND ${publicBusinessWhere}`,
               [id, kind, slot, wanted],
             )
           ).rows[0] ?? null,
@@ -484,10 +418,9 @@ export type BusinessMediaService = ReturnType<typeof createBusinessMediaService>
 let service: BusinessMediaService | undefined;
 export function getBusinessMediaService(): BusinessMediaService | null {
   if (service) return service;
-  const accounts = getAccountService(),
-    auth = getAuthService(),
+  const auth = getAuthService(),
     pool = getAuthDatabasePool();
-  if (!accounts || !auth || !pool) return null;
-  service = createBusinessMediaService({ accounts, auth, pool });
+  if (!auth || !pool) return null;
+  service = createBusinessMediaService({ auth, pool });
   return service;
 }

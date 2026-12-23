@@ -308,16 +308,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             [other.id],
           );
           await both(member, personal, 409, "MESSAGE_NOT_ACCEPTED");
-          await deny(
-            () => messaging.sendImage(other.headers, thread, Buffer.alloc(8), randomUUID()),
-            400,
-            "MEDIA_INVALID",
-          );
-          await deny(
-            async () => messaging.sendImage(other.headers, thread, await png(), randomUUID()),
-            404,
-            "THREAD_NOT_FOUND",
-          );
+          // Someone outside the conversation is refused before the picture is decoded: a broken
+          // one gets the same answer as a real one.
+          for (const picture of [await png(), Buffer.alloc(8)])
+            await deny(
+              () => messaging.sendImage(other.headers, thread, picture, randomUUID()),
+              404,
+              "THREAD_NOT_FOUND",
+            );
           // Twenty pictures a day; text still goes.
           for (let n = 1; n < dailyPictureLimit; n++)
             await messaging.sendImage(member.headers, thread, await png(), randomUUID());
@@ -430,6 +428,46 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       );
 
       await t.test(
+        "the card waits for a message being sent in the same conversation and is then written",
+        async () => {
+          const appointment = await entry(member, "2031-03-16T09:00:00.000Z");
+          const sending = await pool.connect();
+          let card;
+          try {
+            // The locks of a sent message, in its order: both people, then the business.
+            await sending.query("BEGIN");
+            await sending.query(
+              "SELECT id FROM auth_user WHERE id=ANY($1::text[]) ORDER BY id FOR UPDATE",
+              [[member.id, owner.id]],
+            );
+            card = writeBookingMessage(pool, appointment);
+            card.catch(() => {});
+            const { pid } = (await sending.query("SELECT pg_backend_pid() AS pid")).rows[0];
+            for (let tries = 0; ; tries++) {
+              const waiting = await count(
+                "SELECT count(*)::integer AS n FROM pg_stat_activity WHERE $1=ANY(pg_blocking_pids(pid))",
+                [pid],
+              );
+              if (waiting) break;
+              assert.ok(tries < 200, "The card never reached the held rows.");
+              await new Promise((resolve) => setTimeout(resolve, 5));
+            }
+            await sending.query("SET LOCAL lock_timeout='300ms'");
+            await sending.query("SELECT id FROM directory_business WHERE id=$1 FOR UPDATE", [
+              studio,
+            ]);
+            await sending.query("COMMIT");
+          } finally {
+            await sending.query("ROLLBACK");
+            sending.release();
+          }
+          const mine = readChatConversation(await messaging.read(member.headers, thread, {}));
+          assert.equal(mine.items.at(-1).id, await card);
+          assert.equal(mine.items.at(-1).booking.entryId, appointment);
+        },
+      );
+
+      await t.test(
         "the owner's first answer to a review tells its author once, under her choice for messages",
         async () => {
           const review = async (who) => {
@@ -447,6 +485,15 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
               [who.id],
             );
           const first = await review(other);
+          // An answer whose notice cannot be written is not written either, so the next try is
+          // still the first answer and the member is told.
+          await pool.query(
+            "ALTER TABLE account_activity ADD CONSTRAINT no_reply_fixture CHECK (action<>'reply') NOT VALID",
+          );
+          await assert.rejects(saveReviewReply(pool, owner.id, first, "Hvala na recenziji!"), {
+            constraint: "no_reply_fixture",
+          });
+          await pool.query("ALTER TABLE account_activity DROP CONSTRAINT no_reply_fixture");
           assert.equal(await saveReviewReply(pool, owner.id, first, "Hvala na recenziji!"), true);
           assert.equal(await told(other), 1);
           assert.equal(await pushes(other, "review", "reply"), 1);

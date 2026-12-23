@@ -7,28 +7,7 @@ import {
   cubicBezier,
   easeOut,
   prefersReducedMotion,
-  staggerCap,
-  staggerDelay,
-  staggerIndex,
-  staggerStyle,
 } from "../src/lib/motion";
-
-test("stagger index and delay step 50 ms and stop at the cap", () => {
-  assert.equal(staggerIndex(0), 0);
-  assert.equal(staggerIndex(3), 3);
-  assert.equal(staggerIndex(staggerCap + 20), staggerCap);
-  for (const invalid of [-1, Number.NaN, Number.NEGATIVE_INFINITY])
-    assert.equal(staggerIndex(invalid), 0);
-  assert.equal(staggerIndex(2.7), 2);
-  assert.equal(staggerDelay(0), 0);
-  assert.equal(staggerDelay(4), 200);
-  assert.equal(staggerDelay(40), 400);
-  assert.equal(staggerDelay(3, 90, 2), 180);
-  assert.deepEqual(staggerStyle(5), { "--i": 5 });
-  // A newly appended page starts its own stagger from zero.
-  assert.deepEqual(staggerStyle(20, 20), { "--i": 0 });
-  assert.deepEqual(staggerStyle(23, 20), { "--i": 3 });
-});
 
 test("cubic-bezier timing matches its end points and known shapes", () => {
   const linear = cubicBezier(0, 0, 1, 1);

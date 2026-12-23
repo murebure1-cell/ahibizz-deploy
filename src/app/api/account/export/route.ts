@@ -1,11 +1,15 @@
-import { createAccountExportService, readExportParts } from "../../../../server/account-export";
+import {
+  createAccountExportService,
+  ExportLimitError,
+  readExportParts,
+} from "../../../../server/account-export";
 import { AccountAccessError } from "../../../../server/auth/accounts";
 import { getAuthDatabasePool, getAuthService } from "../../../../server/auth/service";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-const reply = (data: unknown, status = 200) =>
-  Response.json(data, { status, headers: { "Cache-Control": "private, no-store" } });
+const reply = (data: unknown, status = 200, headers: Record<string, string> = {}) =>
+  Response.json(data, { status, headers: { "Cache-Control": "private, no-store", ...headers } });
 
 /** The signed-in account's own data as one JSON file, downloaded at once. */
 export async function GET(request: Request) {
@@ -28,6 +32,8 @@ export async function GET(request: Request) {
       },
     });
   } catch (error) {
+    if (error instanceof ExportLimitError)
+      return reply({ code: error.code }, error.status, { "Retry-After": String(error.retryAfter) });
     if (error instanceof AccountAccessError) return reply({ code: error.code }, error.status);
     return reply({ code: "ACCOUNT_UNAVAILABLE" }, 503);
   }

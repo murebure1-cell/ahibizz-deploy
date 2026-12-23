@@ -60,10 +60,6 @@ export const messageTemplates: Record<MessageTemplateId, Template> = {
   },
 };
 
-export function isMessageTemplateId(value: unknown): value is MessageTemplateId {
-  return typeof value === "string" && (messageTemplateIds as readonly string[]).includes(value);
-}
-
 /** The placeholders one template needs, in the order they appear. */
 export function templateFields(id: MessageTemplateId): string[] {
   return [...messageTemplates[id].body.matchAll(/\{(\w+)\}/g)].map((match) => match[1] ?? "");

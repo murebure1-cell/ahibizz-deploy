@@ -1,4 +1,3 @@
-import { accountDate } from "./display-date";
 import { msg } from "./i18n/translate";
 
 export const articleCategories = {
@@ -48,10 +47,6 @@ export type ArticleSummary = {
 };
 
 export type BlogArticle = ArticleSummary & { body: string; revision: number };
-
-export function formatArticleDate(value: Date) {
-  return accountDate(value);
-}
 
 export function blogPath(
   filters: { q?: string; category?: ArticleCategory | null; saved?: boolean; page?: number } = {},

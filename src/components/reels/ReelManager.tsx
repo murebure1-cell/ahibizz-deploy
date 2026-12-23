@@ -4,9 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { msg } from "../../lib/i18n/translate";
-import { packageName } from "../../lib/packages";
+import { packageIds, packageName, packageReels } from "../../lib/packages";
 import {
-  packageReels,
   type ReelAllowance,
   reelAllowanceSpent,
   reelAllowanceSpentText,
@@ -593,13 +592,13 @@ function PackageReels({ current }: { current: ReelAllowance["package"] }) {
     <section className={styles.packages}>
       <h2>{t("Koliko reelova po članarini")}</h2>
       <ul>
-        {(Object.keys(packageReels) as (keyof typeof packageReels)[]).map((id) => {
-          const rule = packageReels[id];
+        {packageIds.map((id) => {
+          const rule = packageReels(id);
           return (
             <li key={id} data-current={id === current ? "" : undefined}>
               <span>{packageName(id)}</span>
               {id === current && <em>{t("Tvoja članarina")}</em>}
-              <span>{text[rule.period](rule.limit)}</span>
+              <span>{text[rule.per](rule.count)}</span>
             </li>
           );
         })}

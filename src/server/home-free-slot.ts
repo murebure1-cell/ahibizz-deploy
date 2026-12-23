@@ -3,15 +3,8 @@ import { dateKey } from "../lib/booking-time";
 import { businessLocalTime, businessTimeLabel } from "../lib/business-details";
 import { getBookingService } from "./booking/service";
 import { type Database, getDatabase } from "./db";
-import {
-  dto,
-  foldedSearch,
-  publicBusinessWhere,
-  publicColumns,
-  publicDto,
-  type Row,
-  searchPattern,
-} from "./directory/read-service";
+import { publicBusinessWhere } from "./directory/public-rule";
+import { dto, inCity, publicColumns, publicDto, type Row } from "./directory/read-service";
 import type { PublicDirectoryBusiness } from "./directory/types";
 
 /** A free appointment today at a published business, for the card beside the home's search. */
@@ -65,7 +58,7 @@ export async function readFreeSlotCandidates(
     "jsonb_array_length(s.windows) > 0",
     "EXISTS (SELECT 1 FROM booking_service bs WHERE bs.business_id = b.id AND bs.id = ANY(s.service_ids) AND bs.active)",
   ];
-  if (place) filters.push(`${foldedSearch("b.city")} ILIKE $${values.push(searchPattern(place))}`);
+  if (place) filters.push(inCity("b.city", place, values));
   // The same rule as the home rows and counts: an owner the viewer blocked is not offered.
   if (blockViewer)
     filters.push(

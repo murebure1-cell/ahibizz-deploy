@@ -848,6 +848,13 @@ export const moderation: Messages = {
       "انتهت صلاحية الرابط أو استُخدم من قبل. إذا نُشر التقييم فستجده في صفحة النشاط.",
       "Bağlantının süresi doldu ya da zaten kullanıldı. Değerlendirme yayımlandıysa işletmenin sayfasında görürsün.",
     ],
+  "Sa svog naloga već imaš recenziju ove djelatnosti, pa ova nije objavljena. Broji se jedna recenzija po osobi.":
+    [
+      "You already have a review of this business from your account, so this one was not published. One review per person counts.",
+      "Du hast über dein Konto schon eine Bewertung dieses Betriebs, deshalb wurde diese nicht veröffentlicht. Es zählt eine Bewertung pro Person.",
+      "لديك من حسابك تقييم لهذا النشاط، لذلك لم يُنشر هذا التقييم. يُحتسب تقييم واحد لكل شخص.",
+      "Hesabından bu işletme için zaten bir değerlendirmen var, bu yüzden bu yayımlanmadı. Kişi başına bir değerlendirme sayılır.",
+    ],
   "Recenzija se objavljuje kad dodirneš dugme.": [
     "The review is published when you tap the button.",
     "Die Bewertung erscheint, wenn du auf die Schaltfläche tippst.",

@@ -55,7 +55,8 @@ function fixture(failure?: { method: keyof ReviewsService; status: number; code:
         return { sent: false as const, retryAfter: 60, bound: "everyone" as const };
       return { sent: true as const, uploadToken: "t".repeat(43) };
     },
-    proof: async (token: string) => {
+    proof: async (token: string, upload: () => Promise<Uint8Array>) => {
+      await upload();
       calls.push(`guest.proof:${token.length}`);
       return { stored: true as const };
     },

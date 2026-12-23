@@ -15,8 +15,8 @@ import {
 import { isPackageId, unitAllowance } from "../../lib/packages";
 import { AccountAccessError, accountTransaction, createAccountAccess } from "../auth/accounts";
 import { countAttempt } from "../auth/attempt-limit";
-import type { AuthService } from "../auth/service";
-import { publicBusinessWhere } from "../directory/read-service";
+import { type AuthService, getAuthDatabasePool } from "../auth/service";
+import { publicBusinessWhere } from "../directory/public-rule";
 import {
   counterToken,
   discountTokenHash,
@@ -98,6 +98,12 @@ export async function readPublicOffers(
     values,
   );
   return rows;
+}
+
+/** The live offers of a business for its own page; none when they cannot be read. */
+export async function businessPageOffers(businessId: string): Promise<PublicOffer[]> {
+  const pool = getAuthDatabasePool();
+  return pool ? readPublicOffers(pool, { businessId, limit: 10 }).catch(() => []) : [];
 }
 
 type OwnedBusiness = { id: string; title: string; ownerId: string; published: boolean };

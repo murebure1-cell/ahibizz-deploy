@@ -187,7 +187,6 @@ test("account identity is checked under authority locks before a same-value pref
         error.code === "ACCOUNT_IDENTITY_CHANGED",
     );
     assert.ok(statements.some((sql) => sql.includes("auth_user WHERE") && sql.includes(lock)));
-    assert.ok(statements.some((sql) => sql.includes("locked_session") && sql.includes(lock)));
     assert.equal(
       statements.some((sql) => sql.includes("LEFT JOIN auth_account_preferences")),
       false,
@@ -203,6 +202,7 @@ test("account identity is checked under authority locks before a same-value pref
     "member_B",
     "Legacy reads remain compatible",
   );
+  assert.ok(statements.some((sql) => /WITH locked_session .* FOR SHARE/.test(sql)));
 });
 
 test("malformed expected account headers fail before authentication or database access", async () => {

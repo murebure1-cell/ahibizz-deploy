@@ -1,3 +1,4 @@
+import { addDays } from "./booking-time";
 import {
   type BusinessDetails,
   type BusinessHoursDay,
@@ -63,9 +64,10 @@ export function weekWindows(week: readonly (readonly HoursSpan[])[]): BusinessHo
   }));
 }
 
-/** "08:00–22:00"; midnight at the end reads "00:00". */
+/** "08:00–22:00"; midnight at the end reads "00:00", and a day round the clock "00:00–24:00". */
 export function spanLabel(span: HoursSpan): string {
-  return `${businessTimeLabel(span.startMinute)}–${businessTimeLabel(span.endMinute % 1440)}`;
+  const end = span.startMinute === 0 && span.endMinute === 1440 ? 1440 : span.endMinute % 1440;
+  return `${businessTimeLabel(span.startMinute)}–${businessTimeLabel(end)}`;
 }
 
 export type HoursNow = {
@@ -79,11 +81,52 @@ export type HoursNow = {
   opensAt: number | null;
 };
 
-/** Whether a business is open at `now` and when that changes; null when it gave no hours. */
-export function hoursNow(details: BusinessDetails | null | undefined, now: Date): HoursNow | null {
+/**
+ * The kept hours as they are worked from yesterday to five days ahead of `date`, which falls on
+ * `weekday`. A day off has none, and a night that would have begun on it has no part after
+ * midnight either; a break is cut out of its weekdays.
+ */
+function workedHours(
+  { breaks = [], closures = [] }: BusinessDetails,
+  hours: readonly BusinessHoursDay[],
+  { weekday, date }: { weekday: number; date: string },
+): BusinessHoursDay[] {
+  const nights = weekSpans(hours);
+  const off = (day: string) => closures.some(({ from, to }) => from <= day && day <= to);
+  return hours.map((day, index) => {
+    const on = addDays(date, ((index - weekday + 9) % 7) - 1);
+    if (off(on)) return { ...day, windows: [] };
+    const afterMidnight = nights[(index + 6) % 7]?.at(-1)?.nextDay;
+    let windows = afterMidnight && off(addDays(on, -1)) ? day.windows.slice(1) : day.windows;
+    for (const pause of breaks.filter((entry) => entry.weekdays.includes(index + 1)))
+      windows = windows.flatMap(({ startMinute, endMinute }) =>
+        [
+          { startMinute, endMinute: Math.min(endMinute, pause.startMinute) },
+          { startMinute: Math.max(startMinute, pause.endMinute), endMinute },
+        ].filter((part) => part.startMinute < part.endMinute),
+      );
+    return { ...day, windows };
+  });
+}
+
+/**
+ * The seven days from Monday as they are worked around `now`, breaks and days off left out, with
+ * the weekday and the minute on the business's own clock; null when it gave no hours.
+ */
+export function workedWeek(details: BusinessDetails | null | undefined, now: Date) {
   const local = details?.hours ? businessLocalTime(details.timezone, now) : null;
   if (!local || !details?.hours || details.hours.length !== 7) return null;
-  const week = weekSpans(details.hours);
+  return { ...local, week: weekSpans(workedHours(details, details.hours, local)) };
+}
+
+/**
+ * Whether a business is open at `now` and when that changes; null when it gave no hours. The
+ * filter "Otvoreno sada" (server/directory/read-service.ts) says the same in SQL.
+ */
+export function hoursNow(details: BusinessDetails | null | undefined, now: Date): HoursNow | null {
+  const local = workedWeek(details, now);
+  if (!local) return null;
+  const { week } = local;
   const today = local.weekday - 1;
   const spans = week[today] ?? [];
   const late = (week[(today + 6) % 7] ?? []).find(

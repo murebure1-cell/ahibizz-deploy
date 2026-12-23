@@ -7,6 +7,7 @@ import {
 } from "../../../../server/auth/administration";
 import { readAuthConfiguration } from "../../../../server/auth/config";
 import { getAuthDatabasePool, getAuthService } from "../../../../server/auth/service";
+import { readText } from "../../../../server/flat-json";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -48,9 +49,7 @@ export async function POST(request: Request) {
     return reply({ code: "INVALID_CONTENT_TYPE" }, 415);
   let action: unknown;
   try {
-    const text = await request.text();
-    if (text.length > 256) return reply({ code: "INVALID_REQUEST" }, 400);
-    const body = JSON.parse(text);
+    const body = JSON.parse(await readText(request, 256));
     if (
       !body ||
       typeof body !== "object" ||

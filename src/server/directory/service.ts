@@ -9,14 +9,25 @@ import {
 import { hasTypedAddress, mapPointRefused, restoredStatus } from "../../lib/business-location";
 import type { MapPointBusiness, MapPointWrite } from "../../lib/map-points";
 import { readBusinessAllowance } from "../account-package";
-import { type AuthService, getAuthService } from "../auth";
-import { AccountAccessError, type AccountService, getAccountService } from "../auth/accounts";
-import { type CurrentAuthUser, getAuthDatabasePool } from "../auth/service";
+import {
+  AccountAccessError,
+  createAccountAccess,
+  eligible,
+  lockAccounts,
+  type SignedSession,
+} from "../auth/accounts";
+import {
+  type AuthService,
+  type CurrentAuthUser,
+  getAuthDatabasePool,
+  getAuthService,
+} from "../auth/service";
 import {
   applyBusinessImageProposals,
   clearBusinessImageProposals,
 } from "../business-media/proposals";
 import { queueNotice } from "../notice-mail";
+import { inTransaction } from "../transaction";
 import { businessOwnViews30 } from "../views";
 import {
   columnMap,
@@ -60,13 +71,6 @@ function same(left: unknown, right: unknown): boolean {
 function fields(value: DirectoryBusiness): BusinessFields {
   return Object.fromEntries(businessKeys.map((key) => [key, value[key]])) as BusinessFields;
 }
-function eligible(user: CurrentAuthUser | undefined): asserts user is CurrentAuthUser {
-  if (!user) fail(401, "AUTHENTICATION_REQUIRED");
-  if (user.approval === "suspended") fail(403, "ACCOUNT_SUSPENDED");
-  if (user.approval !== "approved") fail(403, "ACCOUNT_PENDING_APPROVAL");
-  if (user.emailVerified !== true) fail(403, "EMAIL_NOT_VERIFIED");
-  if (!["member", "owner"].includes(user.role)) fail(403, "ACCOUNT_ACCESS_DENIED");
-}
 /** A business goes to review or is published only with a point on the map. */
 function mapPoint(
   from: BusinessStatus,
@@ -96,56 +100,8 @@ async function safe<T>(action: () => Promise<T>): Promise<T> {
     throw new DirectoryAccessError(503, "DIRECTORY_UNAVAILABLE");
   }
 }
-async function transaction<T>(pool: Pool, action: (client: PoolClient) => Promise<T>): Promise<T> {
-  return safe(async () => {
-    const client = await pool.connect();
-    let begun = false;
-    let discard = false;
-    try {
-      await client.query("BEGIN ISOLATION LEVEL READ COMMITTED");
-      begun = true;
-      await client.query("SET LOCAL lock_timeout = '1s'");
-      await client.query("SET LOCAL statement_timeout = '2s'");
-      const result = await action(client);
-      await client.query("COMMIT");
-      begun = false;
-      return result;
-    } catch (error) {
-      if (begun) {
-        try {
-          await client.query("ROLLBACK");
-        } catch {
-          discard = true;
-        }
-      }
-      throw error;
-    } finally {
-      client.release(discard);
-    }
-  });
-}
-type DirectoryIdentity = CurrentAuthUser & {
-  session: { id: string; userId: string; token: string };
-  expectedAccountId?: string;
-};
-async function lockUsers(client: PoolClient, identity: DirectoryIdentity, extraId?: string) {
-  const actorId = identity.id;
-  const ids = [...new Set([actorId, ...(extraId ? [extraId] : [])])].sort();
-  const result = await client.query<CurrentAuthUser>(
-    'SELECT id, name, email, "emailVerified", role, approval FROM auth_user WHERE id = ANY($1::text[]) ORDER BY id FOR UPDATE',
-    [ids],
-  );
-  const actor = result.rows.find((row) => row.id === actorId);
-  eligible(actor);
-  if (identity.expectedAccountId !== undefined && actor.id !== identity.expectedAccountId)
-    fail(401, "ACCOUNT_IDENTITY_CHANGED");
-  const session = await client.query(
-    'WITH locked_session AS MATERIALIZED (SELECT id,"expiresAt" FROM auth_session WHERE id=$1 AND "userId"=$2 AND token=$3 FOR UPDATE) SELECT id FROM locked_session WHERE "expiresAt">clock_timestamp()',
-    [identity.session.id, actorId, identity.session.token],
-  );
-  if (session.rowCount !== 1) fail(401, "AUTHENTICATION_REQUIRED");
-  return { actor, businessOwner: result.rows.find((row) => row.id === (extraId ?? actorId)) };
-}
+const transaction = <T>(pool: Pool, body: (client: PoolClient) => Promise<T>): Promise<T> =>
+  safe(() => inTransaction(pool, body));
 /** `listed`: the request named `subcategoryIds`, whose wrong entry is a 400 on that field. */
 async function classify(client: PoolClient, value: BusinessFields, listed = false): Promise<void> {
   const extras = value.extraSubcategoryIds ?? [];
@@ -218,25 +174,34 @@ async function adminListSummary(client: PoolClient, items: DirectoryBusiness[], 
     counts,
   };
 }
-async function lockedBusiness(client: PoolClient, identity: DirectoryIdentity, id: string) {
-  const actorId = identity.id;
+async function lockedBusiness(
+  client: PoolClient,
+  signed: SignedSession,
+  id: string,
+  lock: "read" | "write" = "write",
+) {
   const hint = (
     await client.query<{ owner_user_id: string }>(
       "SELECT owner_user_id FROM directory_business WHERE id = $1 AND deleted_at IS NULL",
       [id],
     )
   ).rows[0];
-  if (!hint) fail(404, "BUSINESS_NOT_FOUND");
-  const users = await lockUsers(client, identity, hint.owner_user_id);
-  const result = await client.query<Row>(
-    `SELECT ${columns} FROM directory_business b WHERE b.id = $1 AND b.deleted_at IS NULL FOR UPDATE`,
-    [id],
+  const { actor, users } = await lockAccounts(
+    client,
+    signed,
+    hint ? [hint.owner_user_id] : [],
+    lock,
   );
-  const row = result.rows[0];
+  const row = (
+    await client.query<Row>(
+      `SELECT ${columns} FROM directory_business b WHERE b.id = $1 AND b.deleted_at IS NULL ${lock === "read" ? "FOR SHARE" : "FOR UPDATE"}`,
+      [id],
+    )
+  ).rows[0];
+  if (!hint) fail(404, "BUSINESS_NOT_FOUND");
   if (row && row.ownerId !== hint.owner_user_id) fail(409, "VERSION_CONFLICT");
-  if (!row || (users.actor.role !== "owner" && row.ownerId !== actorId))
-    fail(404, "BUSINESS_NOT_FOUND");
-  return { ...users, before: dto(row) };
+  if (!row || (actor.role !== "owner" && row.ownerId !== actor.id)) fail(404, "BUSINESS_NOT_FOUND");
+  return { actor, businessOwner: users.find((user) => user.id === row.ownerId), before: dto(row) };
 }
 function current(before: DirectoryBusiness, expected: number): void {
   if (before.version !== expected) fail(409, "VERSION_CONFLICT");
@@ -371,34 +336,9 @@ async function audit(
 /** The note on the audit row of a point the administration set from the stated address. */
 export const mapPointAuditReason = "Tačka na mapi postavljena iz navedene adrese.";
 
-export function createDirectoryService({
-  accounts,
-  auth,
-  pool,
-}: {
-  accounts: AccountService;
-  auth: AuthService;
-  pool: Pool;
-}) {
-  const actor = (headers: Headers) =>
-    safe(async () => {
-      const expectedAccountId = headers.get("X-AhiBizz-Account-ID");
-      if (expectedAccountId !== null && !/^[A-Za-z0-9_-]{1,128}$/.test(expectedAccountId))
-        fail(400, "INVALID_DIRECTORY_INPUT");
-      const value = await accounts.read(headers);
-      eligible(value);
-      const signed = await auth.api.getSession({
-        headers,
-        query: { disableCookieCache: true, disableRefresh: true },
-      });
-      if (!signed?.session || signed.session.userId !== value.id || signed.user.id !== value.id)
-        fail(401, "AUTHENTICATION_REQUIRED");
-      return {
-        ...value,
-        session: signed.session,
-        ...(expectedAccountId === null ? {} : { expectedAccountId }),
-      };
-    });
+export function createDirectoryService({ auth, pool }: { auth: AuthService; pool: Pool }) {
+  const access = createAccountAccess(auth);
+  const session = (headers: Headers) => safe(() => access.session(headers));
   return {
     ...createPublicDirectoryService({ database: pool }),
     async createCategory(headers: Headers, input: unknown): Promise<DirectoryCategory> {
@@ -421,9 +361,9 @@ export function createDirectoryService({
         parentId =
           value.parentId === undefined || value.parentId === null ? null : uuid(value.parentId);
       if (!slug || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) fail(400, "INVALID_DIRECTORY_INPUT");
-      const identity = await actor(headers);
+      const signed = await session(headers);
       return transaction(pool, async (client) => {
-        const { actor: currentActor } = await lockUsers(client, identity);
+        const currentActor = await access.authority(client, signed);
         owner(currentActor);
         let inheritedRental = false;
         let inheritedAccommodation = false;
@@ -466,9 +406,9 @@ export function createDirectoryService({
       });
     },
     async listOwn(headers: Headers, input: unknown = {}) {
-      const identity = await actor(headers);
+      const signed = await session(headers);
       return transaction(pool, async (client) => {
-        const { actor: currentActor } = await lockUsers(client, identity);
+        const currentActor = await access.authority(client, signed, false, "read");
         const list = await listDirectory(client, input, "b.owner_user_id = $1", [currentActor.id]);
         // "1.248 pregleda": each business's share of the number the overview sums.
         const views = new Map(
@@ -486,9 +426,9 @@ export function createDirectoryService({
       });
     },
     async listAdmin(headers: Headers, input: unknown = {}) {
-      const identity = await actor(headers);
+      const signed = await session(headers);
       return transaction(pool, async (client) => {
-        const { actor: currentActor } = await lockUsers(client, identity);
+        const currentActor = await access.authority(client, signed, false, "read");
         owner(currentActor);
         const { map, id, changes, ...filters } = object(input, [
           "q",
@@ -547,9 +487,9 @@ export function createDirectoryService({
     async listWithoutMapPoint(
       headers: Headers,
     ): Promise<{ businesses: MapPointBusiness[]; more: boolean }> {
-      const identity = await actor(headers);
+      const signed = await session(headers);
       return transaction(pool, async (client) => {
-        const { actor: currentActor } = await lockUsers(client, identity);
+        const currentActor = await access.authority(client, signed, false, "read");
         owner(currentActor);
         const result = await client.query<MapPointBusiness>(
           `SELECT id, title, address_line AS "addressLine", city, country_code AS "countryCode",
@@ -573,9 +513,9 @@ export function createDirectoryService({
      */
     async setMapPoints(headers: Headers, input: unknown): Promise<{ results: MapPointWrite[] }> {
       // Who asks comes first: nobody else's request is read, let alone a business touched.
-      const identity = await actor(headers);
+      const signed = await session(headers);
       await transaction(pool, async (client) => {
-        owner((await lockUsers(client, identity)).actor);
+        await access.authority(client, signed, true, "read");
       });
       const items = mapPointItems(input);
       const results: MapPointWrite[] = [];
@@ -590,7 +530,7 @@ export function createDirectoryService({
             await transaction(pool, async (client): Promise<MapPointWrite> => {
               const { actor: currentActor, before } = await lockedBusiness(
                 client,
-                identity,
+                signed,
                 item.businessId,
               );
               owner(currentActor);
@@ -632,10 +572,10 @@ export function createDirectoryService({
       return { results };
     },
     async pending(headers: Headers, input: unknown = {}) {
-      const identity = await actor(headers);
+      const signed = await session(headers);
       object(input, ["q", "page", "pageSize"]);
       return transaction(pool, async (client) => {
-        const { actor: currentActor } = await lockUsers(client, identity);
+        const currentActor = await access.authority(client, signed, false, "read");
         owner(currentActor);
         return listDirectory(
           client,
@@ -646,11 +586,11 @@ export function createDirectoryService({
       });
     },
     async readOwn(headers: Headers, id: string) {
-      const identity = await actor(headers),
+      const signed = await session(headers),
         key = uuid(id);
       return transaction(
         pool,
-        async (client) => (await lockedBusiness(client, identity, key)).before,
+        async (client) => (await lockedBusiness(client, signed, key, "read")).before,
       );
     },
     async create(headers: Headers, input: unknown, requestId: string): Promise<DirectoryBusiness> {
@@ -659,9 +599,9 @@ export function createDirectoryService({
       const fingerprint = createHash("sha256")
         .update(JSON.stringify(businessKeys.map((key) => value[key])))
         .digest("hex");
-      const identity = await actor(headers);
+      const signed = await session(headers);
       return transaction(pool, async (client) => {
-        const { actor: currentActor } = await lockUsers(client, identity);
+        const currentActor = await access.authority(client, signed);
         const replay = (
           await client.query<{ fingerprint: string; business_id: string }>(
             "SELECT fingerprint,business_id FROM directory_create_commands WHERE actor_user_id = $1 AND request_id = $2",
@@ -690,10 +630,10 @@ export function createDirectoryService({
     },
     async update(headers: Headers, id: string, input: unknown) {
       const value = businessInput(input, false),
-        identity = await actor(headers),
+        signed = await session(headers),
         key = uuid(id);
       return transaction(pool, async (client) => {
-        const { actor: currentActor, before } = await lockedBusiness(client, identity, key);
+        const { actor: currentActor, before } = await lockedBusiness(client, signed, key);
         current(before, value.expectedVersion as number);
         editable(before);
         const { expectedVersion: _version, ...patch } = value;
@@ -730,11 +670,11 @@ export function createDirectoryService({
       });
     },
     async readDetails(headers: Headers, id: string) {
-      const identity = await actor(headers),
+      const signed = await session(headers),
         key = uuid(id);
       return transaction(
         pool,
-        async (client) => (await lockedBusiness(client, identity, key)).before,
+        async (client) => (await lockedBusiness(client, signed, key, "read")).before,
       );
     },
     async updateDetails(headers: Headers, id: string, input: unknown) {
@@ -746,10 +686,10 @@ export function createDirectoryService({
       } catch {
         fail(400, "INVALID_BUSINESS_DETAILS");
       }
-      const identity = await actor(headers),
+      const signed = await session(headers),
         key = uuid(id);
       return transaction(pool, async (client) => {
-        const { actor: currentActor, before } = await lockedBusiness(client, identity, key);
+        const { actor: currentActor, before } = await lockedBusiness(client, signed, key);
         current(before, expected);
         editable(before);
         const reviewing = before.status === "published" && currentActor.role === "member";
@@ -797,10 +737,10 @@ export function createDirectoryService({
      */
     async setSisterLed(headers: Headers, id: string, input: unknown) {
       const value = sisterLedInput(input),
-        identity = await actor(headers),
+        signed = await session(headers),
         key = uuid(id);
       return transaction(pool, async (client) => {
-        const { actor: currentActor, before } = await lockedBusiness(client, identity, key);
+        const { actor: currentActor, before } = await lockedBusiness(client, signed, key);
         current(before, value.expectedVersion);
         // Taking the mark off is never refused: archiving must not keep a disputed mark for later.
         if (value.sisterLed) editable(before);
@@ -824,10 +764,10 @@ export function createDirectoryService({
      */
     async setWomenOnlyService(headers: Headers, id: string, input: unknown) {
       const value = womenOnlyServiceInput(input),
-        identity = await actor(headers),
+        signed = await session(headers),
         key = uuid(id);
       return transaction(pool, async (client) => {
-        const { actor: currentActor, before } = await lockedBusiness(client, identity, key);
+        const { actor: currentActor, before } = await lockedBusiness(client, signed, key);
         current(before, value.expectedVersion);
         const owner = before.ownerId === currentActor.id;
         if (value.womenOnlyService) editable(before);
@@ -846,14 +786,14 @@ export function createDirectoryService({
     },
     async publish(headers: Headers, id: string, input: unknown) {
       const expected = versionInput(input),
-        identity = await actor(headers),
+        signed = await session(headers),
         key = uuid(id);
       return transaction(pool, async (client) => {
         const {
           actor: currentActor,
           businessOwner,
           before,
-        } = await lockedBusiness(client, identity, key);
+        } = await lockedBusiness(client, signed, key);
         current(before, expected);
         editable(before);
         // The third warning keeps a business a draft until a decision to lift it (0071).
@@ -883,10 +823,10 @@ export function createDirectoryService({
     },
     async archive(headers: Headers, id: string, input: unknown) {
       const expected = versionInput(input),
-        identity = await actor(headers),
+        signed = await session(headers),
         key = uuid(id);
       return transaction(pool, async (client) => {
-        const { before } = await lockedBusiness(client, identity, key);
+        const { before } = await lockedBusiness(client, signed, key);
         current(before, expected);
         if (before.status === "archived") return before;
         return save(client, before, fields(before), "archived");
@@ -894,10 +834,10 @@ export function createDirectoryService({
     },
     async remove(headers: Headers, id: string, input: unknown) {
       const expected = versionInput(input),
-        identity = await actor(headers),
+        signed = await session(headers),
         key = uuid(id);
       return transaction(pool, async (client) => {
-        const { actor: currentActor, before } = await lockedBusiness(client, identity, key);
+        const { actor: currentActor, before } = await lockedBusiness(client, signed, key);
         current(before, expected);
         // Booking and sales creation take this same business lock before writing.
         const { rows } = await client.query<{
@@ -921,10 +861,10 @@ export function createDirectoryService({
     },
     async recover(headers: Headers, id: string, input: unknown) {
       const expected = versionInput(input),
-        identity = await actor(headers),
+        signed = await session(headers),
         key = uuid(id);
       return transaction(pool, async (client) => {
-        const { businessOwner, before } = await lockedBusiness(client, identity, key);
+        const { businessOwner, before } = await lockedBusiness(client, signed, key);
         current(before, expected);
         if (before.status !== "archived") fail(409, "BUSINESS_NOT_ARCHIVED");
         await quota(client, businessOwner);
@@ -947,14 +887,14 @@ export function createDirectoryService({
         (!reason || reason.length < 2)
       )
         fail(400, "INVALID_DIRECTORY_INPUT");
-      const identity = await actor(headers),
+      const signed = await session(headers),
         key = uuid(id);
       return transaction(pool, async (client) => {
         const {
           actor: currentActor,
           businessOwner,
           before,
-        } = await lockedBusiness(client, identity, key);
+        } = await lockedBusiness(client, signed, key);
         owner(currentActor);
         current(before, expected);
         editable(before);
@@ -1025,10 +965,9 @@ export type DirectoryService = ReturnType<typeof createDirectoryService>;
 let directoryService: DirectoryService | undefined;
 export function getDirectoryService(): DirectoryService | null {
   if (directoryService) return directoryService;
-  const accounts = getAccountService(),
-    auth = getAuthService(),
+  const auth = getAuthService(),
     pool = getAuthDatabasePool();
-  if (!accounts || !auth || !pool) return null;
-  directoryService = createDirectoryService({ accounts, auth, pool });
+  if (!auth || !pool) return null;
+  directoryService = createDirectoryService({ auth, pool });
   return directoryService;
 }

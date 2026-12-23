@@ -6,6 +6,7 @@ import {
   favoriteCommand,
   getFavoritesService,
 } from "./favorites/service";
+import { readFlatJson } from "./flat-json";
 
 function reply(value: unknown, status = 200) {
   return Response.json(value, {
@@ -17,42 +18,16 @@ function invalid(): never {
   throw new FavoritesAccessError(400, "INVALID_FAVORITE_INPUT");
 }
 async function input(request: Request) {
-  const reader = request.body?.getReader();
-  if (!reader) invalid();
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      size += value.byteLength;
-      if (size > 2048) {
-        await reader.cancel();
+  return favoriteCommand(
+    await readFlatJson(
+      request,
+      invalid,
+      () => {
         throw new FavoritesAccessError(413, "REQUEST_TOO_LARGE");
-      }
-      chunks.push(value);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-  const bytes = new Uint8Array(size);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.length;
-  }
-  try {
-    const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes),
-      value: unknown = JSON.parse(text);
-    const keys = [...text.matchAll(/"((?:[^"\\]|\\.)*)"\s*:/g)].map(
-      (match) => JSON.parse(`"${match[1]}"`) as string,
-    );
-    if (keys.length !== 3 || new Set(keys).size !== keys.length) invalid();
-    return favoriteCommand(value);
-  } catch (error) {
-    if (error instanceof FavoritesAccessError) throw error;
-    invalid();
-  }
+      },
+      2048,
+    ),
+  );
 }
 export function createFavoritesHttpHandler({
   service,

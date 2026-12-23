@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { accountShortcuts } from "../../lib/account-shortcuts";
 import {
+  cityKey,
   countryKey,
   type MapCountry,
   type MapPin,
@@ -26,8 +27,9 @@ const shownCountries = 4;
 /** If the globe never reports that it has turned, the country opens anyway after this long. */
 const turnPatience = 1100;
 
+/** The same place however the address spells it: a link with "Bihac" opens Bihać. */
 function sameText(a: string, b: string) {
-  return a.trim().toLocaleLowerCase("bs") === b.trim().toLocaleLowerCase("bs");
+  return cityKey(a.trim()) === cityKey(b.trim());
 }
 
 /**

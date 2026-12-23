@@ -1,4 +1,5 @@
 import { createSign } from "node:crypto";
+import { failed, unavailableCause, worked } from "../system-log";
 
 /**
  * Push to the native Android app through Firebase Cloud Messaging (HTTP v1), signed with a
@@ -124,7 +125,10 @@ export function createFcmSender(
   return async function send(token: string, payload: FcmPayload): Promise<FcmOutcome> {
     try {
       const bearer = await accessToken();
-      if (!bearer) return "retry";
+      if (!bearer) {
+        failed("android", "Google refused the service account");
+        return "retry";
+      }
       const request = fcmRequest(config.projectId, token, payload);
       const response = await fetcher(request.url, {
         method: "POST",
@@ -132,7 +136,10 @@ export function createFcmSender(
         body: JSON.stringify(request.body),
         signal: AbortSignal.timeout(8000),
       });
-      if (response.ok) return "accepted";
+      if (response.ok) {
+        worked("android");
+        return "accepted";
+      }
       // The app was removed or its token replaced: the device is forgotten. Only the service's
       // own word for it counts; a bare 404 (a wrong project id) must not empty the table.
       const failure = (await response.json().catch(() => null)) as {
@@ -146,10 +153,12 @@ export function createFcmSender(
       if (response.status === 401) access = null;
       // A wrong key or project id must not fail without a trace; the status only, never the token.
       console.error(`FCM refused a message: ${response.status}`);
+      failed("android", `HTTP ${response.status}`);
       return response.status === 401 || response.status === 429 || response.status >= 500
         ? "retry"
         : "failed";
-    } catch {
+    } catch (error) {
+      failed("android", unavailableCause(error));
       return "retry";
     }
   };

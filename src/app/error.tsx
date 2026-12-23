@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect } from "react";
 import { useT } from "../components/i18n/LocaleProvider";
 import { StatusScreen, statusActionClass, WarningIcon } from "../components/StatusScreen";
+import { reportFault } from "../lib/report-fault";
 
 /**
  * Board Greska: a page that failed while drawing. The root layout, the theme and the language
@@ -12,8 +13,8 @@ import { StatusScreen, statusActionClass, WarningIcon } from "../components/Stat
 export default function ErrorPage({ error, retry }: { error: unknown; retry: () => void }) {
   const t = useT();
   useEffect(() => {
-    // The server log carries the cause under the digest; the browser keeps only this trace.
     console.error(error);
+    reportFault(error);
   }, [error]);
   return (
     <StatusScreen

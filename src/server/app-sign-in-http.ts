@@ -1,4 +1,5 @@
 import { appHandoffPagePath, appReturnLink, readAppHandoff } from "../lib/app-handoff";
+import { readText } from "./flat-json";
 
 export type StartAppHandoff = (input: {
   headers: Headers;
@@ -17,34 +18,6 @@ function go(location: string) {
     status: 303,
     headers: { Location: location, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" },
   });
-}
-
-async function formWithinLimit(request: Request, limit = 2048) {
-  const reader = request.body?.getReader();
-  if (!reader) return "";
-  const chunks: Uint8Array[] = [];
-  let length = 0;
-  try {
-    while (true) {
-      const part = await reader.read();
-      if (part.done) break;
-      length += part.value.byteLength;
-      if (length > limit) {
-        await reader.cancel();
-        throw new Error("body_too_large");
-      }
-      chunks.push(part.value);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-  const bytes = new Uint8Array(length);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.length;
-  }
-  return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
 }
 
 function statusOf(error: unknown) {
@@ -81,7 +54,7 @@ export function createAppSignInHandler(options: { baseURL: string; start: StartA
       return plain(415);
     let form: URLSearchParams;
     try {
-      form = new URLSearchParams(await formWithinLimit(request));
+      form = new URLSearchParams(await readText(request, 2048));
     } catch {
       return plain(400);
     }

@@ -12,6 +12,7 @@ import { deviceLabel, queueNotice, recordSignInDevice } from "../notice-mail";
 import { openProfileAtEntry } from "../people-first-profile";
 import { recordFirstAccess } from "../preregistration/access";
 import { awaitsFirstPassword, confirmPreregisteredEmail } from "../preregistration/confirm";
+import { watchPool } from "../system-log";
 import { administrationAccount, createAppHandoff, notForThisAccount } from "./app-handoff";
 import { authOrigin, authSecret, type GoogleConfiguration, readAuthConfiguration } from "./config";
 import { type AuthIngressConfiguration, authIpAddressHeaders } from "./ingress";
@@ -399,7 +400,7 @@ export function getAuthService(): AuthService | null {
   if (service) return service;
   const configuration = readAuthConfiguration();
   if (!configuration) return null;
-  const pool = new Pool(configuration.database);
+  const pool = watchPool(new Pool(configuration.database));
   pool.on("error", () => console.error("Authentication database reported a background error."));
   service = createAuthService({
     openProfileAtEntry: true,

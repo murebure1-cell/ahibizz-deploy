@@ -3,7 +3,7 @@ import type { AccountOverviewFacts } from "./account-overview";
 import { accountSectionPath } from "./account-return";
 import { accountShortcuts } from "./account-shortcuts";
 import { type BusinessDetails, businessLocalTime, businessTimeLabel } from "./business-details";
-import { type HoursSpan, spanLabel, weekSpans } from "./business-hours";
+import { type HoursSpan, spanLabel, workedWeek } from "./business-hours";
 import { upcomingDay } from "./display-date";
 import { type HomeCategory, homeCategories } from "./home";
 import type { Locale } from "./i18n/locales";
@@ -457,18 +457,17 @@ export function featuredBlock<Business extends { id: string }>(
 /**
  * The opening hours in one line, only as far as they say it: "Svaki dan 09:00–23:00" when every
  * day keeps the same hours, otherwise today's on the business's own clock ("Danas 09:00–17:00",
- * "Danas zatvoreno"). Nothing when the business gave no hours.
+ * "Danas zatvoreno"). Breaks and days off are left out. Nothing when the business gave no hours.
  */
 export function hoursLine(details: BusinessDetails | null | undefined, now: Date): HomePart | null {
-  if (details?.hours?.length !== 7) return null;
-  const week = weekSpans(details.hours);
+  const worked = workedWeek(details, now);
+  if (!worked) return null;
+  const { week, weekday } = worked;
   const label = (spans: readonly HoursSpan[]) => spans.map(spanLabel).join(", ");
   const monday = label(week[0] ?? []);
   if (monday && week.every((spans) => label(spans) === monday))
     return { text: msg("Svaki dan {hours}"), vars: { hours: monday } };
-  const local = businessLocalTime(details.timezone, now);
-  if (!local) return null;
-  const today = label(week[local.weekday - 1] ?? []);
+  const today = label(week[weekday - 1] ?? []);
   return today
     ? { text: msg("Danas {hours}"), vars: { hours: today } }
     : { text: msg("Danas zatvoreno") };

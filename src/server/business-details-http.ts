@@ -2,6 +2,7 @@ import { readAuthConfiguration } from "./auth";
 import { AccountAccessError } from "./auth/accounts";
 import { type DirectoryService, getDirectoryService } from "./directory/service";
 import { DirectoryAccessError } from "./directory/types";
+import { readJson } from "./flat-json";
 
 const noCache = { "Cache-Control": "no-store", Pragma: "no-cache" };
 function reply(value: unknown, status = 200) {
@@ -9,36 +10,17 @@ function reply(value: unknown, status = 200) {
 }
 const path =
   /^\/api\/business-details\/mine\/([a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12})$/i;
-async function input(request: Request): Promise<unknown> {
-  const reader = request.body?.getReader();
-  if (!reader) throw new DirectoryAccessError(400, "INVALID_BUSINESS_DETAILS");
-  const chunks: Uint8Array[] = [];
-  let length = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      length += value.byteLength;
-      if (length > 16_384) {
-        await reader.cancel();
-        throw new DirectoryAccessError(413, "REQUEST_TOO_LARGE");
-      }
-      chunks.push(value);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-  const bytes = new Uint8Array(length);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.length;
-  }
-  try {
-    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
-  } catch {
-    throw new DirectoryAccessError(400, "INVALID_BUSINESS_DETAILS");
-  }
+function input(request: Request) {
+  return readJson(
+    request,
+    16_384,
+    () => {
+      throw new DirectoryAccessError(400, "INVALID_BUSINESS_DETAILS");
+    },
+    () => {
+      throw new DirectoryAccessError(413, "REQUEST_TOO_LARGE");
+    },
+  );
 }
 export function createBusinessDetailsHttpHandler({
   service,

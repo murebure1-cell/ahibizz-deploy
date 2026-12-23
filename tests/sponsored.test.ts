@@ -669,6 +669,43 @@ test("with credits not offered the interface is not there", async () => {
   assert.equal(foreign.status, 403);
 });
 
+test("only a buyer's form is read: anyone else is refused with the picture untouched", async () => {
+  const user = { id: owner, emailVerified: true, approval: "approved", role: "owner" };
+  const client = {
+    query: async (text: string) =>
+      /FROM auth_user WHERE id/.test(text)
+        ? { rowCount: 1, rows: [user] }
+        : { rowCount: 1, rows: [{ role: user.role, held: "basic" }] },
+    release() {},
+  };
+  let signedIn = false;
+  const session = { session: { id: "s", token: "t", userId: owner }, user: { id: owner } };
+  const handler = createSwitchOnHandler(() => ({
+    pool: { connect: async () => client } as never,
+    auth: { api: { getSession: async () => (signedIn ? session : null) } } as never,
+    config: { mode: "test" },
+    origin: "https://ahibizz.example",
+  }));
+  const refused = async () => {
+    const request = new Request("https://ahibizz.example/api/credits/sponsored", {
+      method: "POST",
+      body: new FormData(),
+      headers: {
+        origin: "https://ahibizz.example",
+        "content-length": "1000",
+        "X-AhiBizz-Account-ID": owner,
+      },
+    });
+    const response = await handler(request);
+    assert.equal(request.bodyUsed, false);
+    return [response.status, ((await response.json()) as { code: string }).code];
+  };
+  assert.deepEqual(await refused(), [401, "AUTHENTICATION_REQUIRED"]);
+  // The administration buys nothing.
+  signedIn = true;
+  assert.deepEqual(await refused(), [409, "NOT_ELIGIBLE"]);
+});
+
 test("up to five paid banners stand in one city, as the guard of 0124 says", () => {
   assert.deepEqual(sponsoredCapacity, { home: 6, banner: 5, nearby: 3, category: 3 });
   const guard = readFileSync(join("db", "migrations", "0124_sponsored_five_banners.sql"), "utf8");

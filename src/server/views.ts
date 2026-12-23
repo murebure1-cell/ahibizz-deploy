@@ -1,3 +1,5 @@
+import { publicBusinessWhere } from "./directory/public-rule";
+
 /**
  * Day counts of opened public profiles and published businesses (migration 0060). Only a number
  * per page and day is kept, and for a business that a signed-in member came in a month (0115,
@@ -37,8 +39,7 @@ export async function recordView(
       ? await database.query(
           `INSERT INTO business_view_day (business_id, day, views)
            SELECT b.id, ${today}, 1 FROM directory_business b JOIN auth_user u ON u.id=b.owner_user_id
-           WHERE b.id=$1 AND b.deleted_at IS NULL AND b.status='published'
-             AND u.approval='approved' AND u."emailVerified"
+           WHERE b.id=$1 AND ${publicBusinessWhere}
              AND ($2::text IS NULL OR b.owner_user_id<>$2)
            ON CONFLICT (business_id, day) DO UPDATE SET views = business_view_day.views + 1`,
           [target.id, viewerId],

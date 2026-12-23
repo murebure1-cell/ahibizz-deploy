@@ -1,9 +1,9 @@
-import { AdminRequestError, categorySlug } from "../components/admin/responses";
 import type {
   BusinessFields,
   DirectoryBusiness,
   DirectoryCategory,
 } from "../server/directory/types";
+import { AdminRequestError, categorySlug } from "./admin-responses";
 import {
   bodyHash,
   type ImportFile,

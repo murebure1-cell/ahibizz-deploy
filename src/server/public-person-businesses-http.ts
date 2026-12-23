@@ -1,4 +1,5 @@
 import { PersonBusinessesError } from "../lib/person-businesses";
+import { getConnectionsService } from "./connections";
 import {
   getPublicPersonBusinessesService,
   type PublicPersonBusinessesService,
@@ -12,6 +13,7 @@ function reply(body: unknown, status = 200) {
 }
 export function createPublicPersonBusinessesHandler(
   service: () => PublicPersonBusinessesService | null = getPublicPersonBusinessesService,
+  readViewer = async (headers: Headers) => getConnectionsService()?.readViewer(headers),
 ) {
   return async (request: Request, personId: string) => {
     try {
@@ -27,7 +29,8 @@ export function createPublicPersonBusinessesHandler(
       const page = Number(url.searchParams.get("page") ?? "1");
       const current = service();
       if (!current) return reply({ code: "PUBLIC_BUSINESSES_UNAVAILABLE" }, 503);
-      return reply(await current.list(personId, page));
+      const viewer = await readViewer(request.headers);
+      return reply(await current.list(personId, page, viewer?.id ?? null));
     } catch (error) {
       return error instanceof PersonBusinessesError
         ? reply({ code: error.code }, error.status)

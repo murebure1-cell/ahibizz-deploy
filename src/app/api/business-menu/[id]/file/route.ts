@@ -9,6 +9,7 @@ import {
 } from "../../../../../server/business-menu";
 import { administrationWhileClosed } from "../../../../../server/closed-api";
 import { guardedContribution } from "../../../../../server/community-rules";
+import { readBytes } from "../../../../../server/flat-json";
 import { ModerationError } from "../../../../../server/moderation/validation";
 import { readModerationImage } from "../../../../../server/moderation-http";
 
@@ -27,25 +28,11 @@ type Params = { params: Promise<{ id: string }> };
 
 /** The body of a PDF upload, read no further than the limit. */
 async function readPdf(request: Request): Promise<Uint8Array> {
-  const reader = request.body?.getReader();
-  if (!reader) throw new AccountAccessError(400, "INVALID_MENU_FILE");
-  const chunks: Uint8Array[] = [];
-  let length = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      length += value.byteLength;
-      if (length > menuLimits.pdfBytes) {
-        await reader.cancel();
-        throw new AccountAccessError(413, "MEDIA_TOO_LARGE");
-      }
-      chunks.push(value);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-  return Buffer.concat(chunks);
+  const bytes = await readBytes(request, menuLimits.pdfBytes, () => {
+    throw new AccountAccessError(413, "MEDIA_TOO_LARGE");
+  });
+  if (!bytes.length) throw new AccountAccessError(400, "INVALID_MENU_FILE");
+  return bytes;
 }
 
 async function handle(request: Request, { params }: Params) {

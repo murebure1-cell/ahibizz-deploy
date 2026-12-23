@@ -111,11 +111,11 @@ export async function testModeration(
         [days],
       )
     ).rows[0].day;
-  const photo = await sharp({
-    create: { width: 40, height: 30, channels: 3, background: { r: 90, g: 120, b: 100 } },
-  })
-    .png()
-    .toBuffer();
+  const photo = () =>
+    sharp({ create: { width: 40, height: 30, channels: 3, background: "#5a7864" } })
+      .png()
+      .toBuffer();
+  const unread = async () => assert.fail("the picture was read before the right to it");
 
   const holder = await user("Vlasnik Opomene QA");
   const shop = await business(holder, "Opomene QA radnja");
@@ -573,6 +573,22 @@ export async function testModeration(
       "visitedOn",
     ]);
     await refused(inspection.task(member.headers, task.id), 403, "INSPECTOR_REQUIRED");
+    // Refused before the picture is read: no session, no inspector, another inspector's task.
+    await refused(
+      inspection.putImage(new Headers(), task.id, 1, unread),
+      401,
+      "AUTHENTICATION_REQUIRED",
+    );
+    await refused(
+      inspection.putImage(bound(member), task.id, 1, unread),
+      403,
+      "INSPECTOR_REQUIRED",
+    );
+    await refused(
+      inspection.putImage(bound(other), randomUUID(), 1, unread),
+      404,
+      "TASK_NOT_FOUND",
+    );
     await inspection.putImage(bound(other), task.id, 1, photo);
     await inspection.putImage(bound(other), task.id, 2, photo);
     await inspection.deleteImage(bound(other), task.id, 2);
@@ -603,7 +619,7 @@ export async function testModeration(
       409,
       "TASK_CHANGED",
     );
-    await refused(inspection.putImage(bound(other), task.id, 3, photo), 409, "TASK_CHANGED");
+    await refused(inspection.putImage(bound(other), task.id, 3, unread), 409, "TASK_CHANGED");
     await sqlRefused(
       pool.query("DELETE FROM inspection_image WHERE inspection_id = $1", [task.id]),
       /inspection_image_frozen/,
@@ -662,6 +678,21 @@ export async function testModeration(
     );
     const image = await moderation.image(admin, "inspection", task.id, 1);
     assert.equal(image.mime, "image/webp");
+    await refused(
+      moderation.putWarningImage(new Headers(), given.id, 1, unread),
+      401,
+      "AUTHENTICATION_REQUIRED",
+    );
+    await refused(
+      moderation.putWarningImage(bound(member), given.id, 1, unread),
+      403,
+      "OWNER_REQUIRED",
+    );
+    await refused(
+      moderation.putWarningImage(admin, randomUUID(), 1, unread),
+      404,
+      "WARNING_NOT_FOUND",
+    );
     await moderation.putWarningImage(admin, given.id, 1, photo);
     await refused(moderation.putWarningImage(admin, given.id, 1, photo), 409, "IMAGE_EXISTS");
     const account = await moderation.account(admin, watched);

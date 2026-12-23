@@ -1,6 +1,7 @@
 import type { Pool, PoolClient } from "pg";
 import { type ExportPart, exportParts } from "../lib/account-export";
 import { AccountAccessError, accountTransaction, createAccountAccess } from "./auth/accounts";
+import { countAttempt } from "./auth/attempt-limit";
 import type { AuthService } from "./auth/service";
 
 type Query = Pick<PoolClient, "query">;
@@ -290,11 +291,22 @@ export function readExportParts(value: string | null): ExportPart[] {
   return parts as ExportPart[];
 }
 
+/** Archives an hour for one account: each reads everything the account has. */
+const exportRule = { windowSeconds: 3600, max: 5 };
+export class ExportLimitError extends AccountAccessError {
+  constructor(readonly retryAfter: number) {
+    super(429, "TOO_MANY_REQUESTS");
+  }
+}
+
 export function createAccountExportService(auth: AuthService, pool: Pool) {
   const access = createAccountAccess(auth);
   return {
     async export(headers: Headers, parts: ExportPart[]) {
       const current = await access.session(headers);
+      // Counted outside the transaction, so an archive that fails half way counts too.
+      const attempt = await countAttempt(pool, `account-export:${current.userId}`, exportRule);
+      if (!attempt.allowed) throw new ExportLimitError(attempt.retryAfter);
       return accountTransaction(pool, async (client) => {
         const actor = await access.authority(client, current, false, "read");
         const result: Record<string, unknown> = {

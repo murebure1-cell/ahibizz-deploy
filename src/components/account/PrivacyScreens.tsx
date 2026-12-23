@@ -573,12 +573,34 @@ export function NotificationChoicesScreen({ accountId }: { accountId: string }) 
   );
 }
 
+/** Saves the archive as one file; when that fails, the sentence that says so. */
+async function downloadArchive(address: string): Promise<string | null> {
+  try {
+    const response = await fetch(address, { cache: "no-store" });
+    if (response.status === 429) return msg("Previše arhiva u jednom satu. Pokušaj malo kasnije.");
+    if (!response.ok) throw new Error("export_refused");
+    const url = URL.createObjectURL(await response.blob());
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `ahibizz-podaci-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+    return null;
+  } catch {
+    return msg("Arhivu trenutno nije moguće pripremiti. Pokušaj ponovo.");
+  }
+}
+
 /** "Preuzmi svoje podatke" as drawn: choose the parts, then download one file. */
 export function DataExportScreen() {
   const t = useT();
   const [chosen, setChosen] = useState<Set<string>>(
-    () => new Set(exportParts.filter((part) => part.preset).map((part) => part.query)),
-  );
+      () => new Set(exportParts.filter((part) => part.preset).map((part) => part.query)),
+    ),
+    [busy, setBusy] = useState(false),
+    [problem, setProblem] = useState<string | null>(null);
   const query = exportParts
     .filter((part) => chosen.has(part.query))
     .map((part) => part.query)
@@ -616,6 +638,16 @@ export function DataExportScreen() {
             className={styles.primary}
             href={`/api/account/export?dijelovi=${encodeURIComponent(query)}`}
             download
+            aria-disabled={busy}
+            onClick={async (event) => {
+              // A refused download says nothing by itself, so the file is asked for from here.
+              event.preventDefault();
+              if (busy) return;
+              setBusy(true);
+              setProblem(null);
+              setProblem(await downloadArchive(event.currentTarget.href));
+              setBusy(false);
+            }}
           >
             <Icon name="download" />
             {t("Pripremi arhivu")}
@@ -627,6 +659,11 @@ export function DataExportScreen() {
           </span>
         )}
       </div>
+      {problem && (
+        <p role="alert" className={styles.error}>
+          {t(problem)}
+        </p>
+      )}
     </>
   );
 }

@@ -1,5 +1,5 @@
+import { AdminRequestError, record } from "../../lib/admin-responses";
 import type { VerificationKind, VerificationSnapshot } from "../../lib/verification";
-import { AdminRequestError, record } from "./responses";
 
 export function readVerification(
   value: unknown,

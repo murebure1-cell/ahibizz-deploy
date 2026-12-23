@@ -68,7 +68,8 @@ test("Sunday's night runs into Monday, and whole days are not nights", () => {
     weekSpans(always).map((day) => day.length),
     [1, 1, 1, 1, 1, 1, 1],
   );
-  assert.equal(spanLabel(span(0, 1440)), "00:00–00:00");
+  assert.equal(spanLabel(span(0, 1440)), "00:00–24:00");
+  assert.equal(spanLabel(span(1080, 1440)), "18:00–00:00");
   // An evening to midnight followed by a long morning is two days' work, not one night.
   const morning = weekSpans(hours([[1200, 1440]], [[0, 1300]]));
   assert.deepEqual(morning[0], [span(1200, 1440)]);
@@ -115,6 +116,41 @@ test("a business that never closes names no closing time", () => {
   });
   assert.equal(hoursNow({ timezone: null, hours: null, amenities: [] }, monday("10:00")), null);
   assert.equal(hoursNow(always, new Date(Number.NaN)), null);
+});
+
+// The same rule in SQL is held to this one in tests/integration/business-details.test.mjs.
+test("a break closes the business for its minutes, a day off for the day and its night", () => {
+  const night: Windows = [
+    [0, 120],
+    [1080, 1440],
+  ];
+  // Wednesday and Thursday by day; Friday, Saturday and Sunday from 18:00 to 02:00.
+  const kept: BusinessDetails = {
+    ...details([[0, 120]], [], [[480, 1200]], [[480, 1200]], [[1080, 1440]], night, night),
+    breaks: [
+      { name: "Ručak", weekdays: [3], startMinute: 720, endMinute: 810 },
+      { name: "Predah", weekdays: [6], startMinute: 30, endMinute: 60 },
+    ],
+    closures: [{ name: "Praznik", from: "2026-11-21", to: "2026-11-22" }],
+  };
+  const at = (time: string) => {
+    const state = hoursNow(kept, new Date(`2026-11-${time}:00Z`));
+    return [state?.open, state?.closesAt, state?.opensAt];
+  };
+  // Wednesday the 18th has a break, Thursday has none.
+  assert.deepEqual(at("18T11:59"), [true, 720, null]);
+  assert.deepEqual(at("18T12:00"), [false, null, 810]);
+  assert.deepEqual(at("18T13:30"), [true, 1200, null]);
+  assert.deepEqual(at("19T12:00"), [true, 1200, null]);
+  // Friday's night ends at midnight, because Saturday and Sunday are days off.
+  assert.deepEqual(at("20T23:00"), [true, 0, null]);
+  for (const time of ["21T00:15", "21T20:00", "22T01:00", "22T23:00", "23T01:00"])
+    assert.deepEqual(at(time), [false, null, null], time);
+  // A week later the night runs past midnight again, with its break.
+  assert.deepEqual(at("27T23:00"), [true, 30, null]);
+  assert.deepEqual(at("28T00:45"), [false, null, 60]);
+  assert.deepEqual(at("28T01:30"), [true, 120, null]);
+  assert.deepEqual(at("30T01:00"), [true, 120, null]);
 });
 
 test("clock times become stretches the way an owner means them", () => {

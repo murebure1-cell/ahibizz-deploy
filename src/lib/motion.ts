@@ -8,8 +8,7 @@ export const toastEnterMs = 400;
 export const toastVisibleMs = 2400;
 export const toastLeaveMs = 400;
 
-/** List stagger: 50 ms per item, capped so a long list never crawls (AnimLista). */
-export const staggerStepMs = 50;
+/** List stagger: capped so a long list never crawls (AnimLista). */
 export const staggerCap = 8;
 
 /** Skeleton to content: the placeholder fades out while the rows rise (AnimLista l-sk). */
@@ -17,25 +16,6 @@ export const crossfadeMs = 200;
 
 /** Count-up: long enough to read as a count, short enough not to hold the number back. */
 export const countUpMs = 800;
-
-/** The `--i` index a `[data-stagger]` child uses; the cap keeps long lists quick. */
-export function staggerIndex(index: number, cap = staggerCap): number {
-  if (!Number.isFinite(index) || index <= 0) return 0;
-  return Math.min(Math.floor(index), Math.max(0, Math.floor(cap)));
-}
-
-/** Delay of the item at `index`, in milliseconds. */
-export function staggerDelay(index: number, step = staggerStepMs, cap = staggerCap): number {
-  return staggerIndex(index, cap) * Math.max(0, step);
-}
-
-/**
- * Inline style for one stagger child. `start` lets a paginated list stagger only the newly
- * appended page: pass the index of the first new item.
- */
-export function staggerStyle(index: number, start = 0): { "--i": number } {
-  return { "--i": staggerIndex(index - start) };
-}
 
 /**
  * A CSS cubic-bezier timing function as a plain function of progress (0..1), for animations

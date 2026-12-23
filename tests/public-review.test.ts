@@ -67,10 +67,9 @@ test("a guest's own-review read is answered without an error status and read as 
 });
 
 test("numbers and amounts use Bosnian separators regardless of runtime locale data", async () => {
-  const { bosnianNumber, bosnianMoney } = await import("../src/lib/number-format");
+  const { bosnianNumber } = await import("../src/lib/number-format");
   assert.equal(bosnianNumber(2000), "2.000");
   assert.equal(bosnianNumber(1234567.5), "1.234.567,5");
-  assert.equal(bosnianMoney(1500), "15,00");
 });
 
 test("Bosnian phone numbers are grouped for reading and others are left as entered", () => {

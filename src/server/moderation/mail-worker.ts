@@ -12,6 +12,7 @@ import { deliverNextNoticeMail } from "../notice-mail";
 import { deliverNextSponsoredNotice } from "../promotions/notice-mail";
 import { deleteUnconfirmedGuestReviews } from "../reviews/guest";
 import { prepareDuePosts } from "../social-posts";
+import { runJob, runMailQueue } from "../system-log";
 import { deliverNextModerationMail } from "./mail";
 
 let started = false;
@@ -38,85 +39,48 @@ export function startModerationMailWorker() {
   const tick = async () => {
     const billing = billingConfiguration();
     if (billing) {
-      try {
-        for (const id of await dueInboxEvents(pool, billing, 10)) {
-          try {
-            await processInboxEvent(pool, billing, id);
-          } catch {
-            console.error("A billing event could not be processed.");
-          }
-        }
-      } catch {
-        console.error("Billing event inbox unavailable.");
-      }
-      try {
-        for (let count = 0; count < 10; count++) {
-          const result = await deliverNextBillingNotice(pool, billing, config.baseURL, sender);
-          if (result === "idle") break;
-          if (result === "failed") console.error("Membership reminder delivery failed.");
-        }
-      } catch {
-        console.error("Membership reminder queue unavailable.");
-      }
-      try {
-        for (let count = 0; count < 10; count++) {
-          const result = await deliverNextSponsoredNotice(pool, config.baseURL, sender);
-          if (result === "idle") break;
-          if (result === "failed") console.error("Sponsored place mail delivery failed.");
-        }
-      } catch {
-        console.error("Sponsored place mail queue unavailable.");
-      }
+      await runJob("billing-events", async () => {
+        let fault: unknown;
+        for (const id of await dueInboxEvents(pool, billing, 10))
+          await processInboxEvent(pool, billing, id).catch((error) => {
+            fault = error;
+          });
+        if (fault) throw fault;
+      });
+      await runMailQueue("billing-reminders", () =>
+        deliverNextBillingNotice(pool, billing, config.baseURL, sender),
+      );
+      await runMailQueue("sponsored-mail", () =>
+        deliverNextSponsoredNotice(pool, config.baseURL, sender),
+      );
       // The sweep talks to Dodo and may take long: it is started, never waited for, so mail
       // goes out on time. One at a time here; across processes its own advisory lock holds.
       if (!sweeping && Date.now() - sweptAt >= 600000) {
         sweptAt = Date.now();
         sweeping = true;
-        void billingSweep(pool, billing, createDodoClient(billing))
-          .catch(() => console.error("Billing sweep unavailable."))
-          .finally(() => {
-            sweeping = false;
-          });
+        void runJob("billing-sweep", () =>
+          billingSweep(pool, billing, createDodoClient(billing)),
+        ).finally(() => {
+          sweeping = false;
+        });
       }
     }
     // Posts for AhiBizz's networks (0087) are prepared on their day, so their owners are told
     // (0088) without opening Marketing first. Every ten minutes, and never while the app is closed.
     if (
+      socialPostsOffered &&
       Date.now() - preparedAt >= 600000 &&
       !openingState(process.env.AHIBIZZ_OPENING_AT, Date.now()).closed
     ) {
       preparedAt = Date.now();
-      try {
-        if (socialPostsOffered) await prepareDuePosts(pool, new Date(), null);
-      } catch {
-        console.error("Social posts could not be prepared.");
-      }
+      await runJob("social-posts", () => prepareDuePosts(pool, new Date(), null));
     }
-    try {
-      await deleteUnconfirmedGuestReviews(pool);
-    } catch {
-      console.error("Unconfirmed guest reviews could not be cleared.");
-    }
-    try {
-      for (let count = 0; count < 10; count++) {
-        const result = await deliverNextModerationMail(pool, config.baseURL, sender);
-        if (result === "idle") break;
-        if (result === "failed") console.error("Moderation email delivery failed.");
-      }
-    } catch {
-      console.error("Moderation email queue unavailable.");
-    }
-    try {
-      for (let count = 0; count < 10; count++) {
-        const result = await deliverNextNoticeMail(pool, config.baseURL, sender);
-        if (result === "idle") break;
-        if (result === "failed") console.error("Notice email delivery failed.");
-      }
-    } catch {
-      console.error("Notice email queue unavailable.");
-    } finally {
-      setTimeout(tick, 15000).unref();
-    }
+    await runJob("guest-reviews", () => deleteUnconfirmedGuestReviews(pool));
+    await runMailQueue("moderation-mail", () =>
+      deliverNextModerationMail(pool, config.baseURL, sender),
+    );
+    await runMailQueue("notice-mail", () => deliverNextNoticeMail(pool, config.baseURL, sender));
+    setTimeout(tick, 15000).unref();
   };
   void tick();
 }

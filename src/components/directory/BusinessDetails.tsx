@@ -7,7 +7,7 @@ import {
   businessTimeLabel,
   businessWeekdays,
 } from "../../lib/business-details";
-import { hoursNow, spanLabel, weekSpans } from "../../lib/business-hours";
+import { hoursNow, spanLabel, weekSpans, workedWeek } from "../../lib/business-hours";
 import { useOtherClock } from "../../lib/viewer-clock";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
@@ -151,14 +151,17 @@ export function BusinessAmenities({
     </ul>
   );
 }
-/** The week as drawn: whether it is open now and until when, then the seven days with today marked. */
+/**
+ * The week as drawn: whether it is open now and until when, then the seven days with today marked,
+ * as they are worked this week: breaks and days off are left out.
+ */
 export function BusinessHours({ details }: { details?: BusinessDetails | null }) {
   const t = useT();
   const now = useNow(details);
   const elsewhere = useOtherClock(details?.timezone);
   if (details?.hours?.length !== 7 || !details.timezone) return null;
   const state = now ? hoursNow(details, now) : null;
-  const week = weekSpans(details.hours);
+  const week = (now && workedWeek(details, now)?.week) || weekSpans(details.hours);
   return (
     <div className={styles.hours}>
       {state && (

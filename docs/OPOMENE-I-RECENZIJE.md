@@ -30,7 +30,8 @@ Warnings
 
 Reviews
 - Anyone can write a review, also a guest without an account: name and surname, visit date,
-  stars, a concrete description of at least 40 characters, e-mail (never published).
+  stars, a description of any length (the owner's decision of 2026-12-06, migration 0083),
+  e-mail (never published).
 - A guest's review is published only after the guest confirms through the link e-mailed to them.
 - Optional proof (receipt or photo), visible only to the administration. A review whose proof the
   administration has seen and accepted shows "Uz dokaz".
@@ -308,7 +309,7 @@ CREATE TABLE moderation_mail (
   account_suspension_id uuid REFERENCES account_suspension(id) ON DELETE CASCADE,
   created_at timestamptz NOT NULL DEFAULT now(),
   next_attempt_at timestamptz NOT NULL DEFAULT now(),
-  failures integer NOT NULL DEFAULT 0 CHECK (failures BETWEEN 0 AND 12),
+  failures integer NOT NULL DEFAULT 0 CHECK (failures BETWEEN 0 AND 12), -- 40 since 0132,
   claim_id uuid,
   accepted_at timestamptz,
   CHECK (recipient_user_id IS NOT NULL),           -- relaxed in 0072 for guest mail
@@ -600,10 +601,10 @@ only the member's own reviews and keep their inner join.
 
 | Method + path | Who | Effect |
 |---|---|---|
-| `PUT /api/reviews/businesses/{id}/own` | member | Existing save plus required `visitDate` and text ≥ 40 after trim (400 `REVIEW_TOO_SHORT`, `VISIT_DATE_INVALID`). Visit date: a real date, not after today in `Europe/Sarajevo`, not before 2020-01-01. |
+| `PUT /api/reviews/businesses/{id}/own` | member | Existing save plus required `visitDate` and text ≥ 40 after trim (400 `REVIEW_TOO_SHORT`, `VISIT_DATE_INVALID`). Visit date: a real date, not after today in `Europe/Sarajevo`, not before 2020-01-01. Every save also withdraws the confirmed guest review the member wrote for this business under the same address (event `withdraw` with the member as actor): one review each. |
 | `POST /api/reviews/businesses/{id}/guest` | anyone, no session read | `{name, email, rating, text, visitDate}`; name 3–80 with at least two words; e-mail as in investment. Refused while the app is closed (503 `APP_CLOSED`). Counters: per address HMAC 3 a day, per sender 10 an hour, everyone 200 stored a day. Business must be review-eligible. If a guest review for (business, e-mail) exists or the e-mail is the owner's, store nothing and answer `{sent:true}` (no enumeration; for an unconfirmed existing row the one `review-confirmation` queue row is reset — `accepted_at=NULL, failures=0, next_attempt_at=now()` — at most once every 10 minutes, never a second row, see `moderation_mail_once`). Else insert the review (`author_user_id NULL`), a `business_review_guest_link` with a fresh upload token (30 min), and `moderation_mail('review-confirmation', recipient_email, review_id)`. Answer `{sent:true, uploadToken}` (`uploadToken` only when a row was made; the client keeps it in memory). |
 | `PUT /api/reviews/proof` | author | Raw image. Member: header-free, session; query `review={id}`, own review, proof not yet decided. Guest: header `X-AhiBizz-Upload-Token`, matched by hash and expiry; the hash is cleared after one successful upload. |
-| `POST /api/reviews/guest/confirm` | anyone | `{token}` from the page; hash lookup, not expired → `guest_confirmed_at = now()`, link row deleted, `{confirmed:true, businessId}`. Expired or unknown: 410 `LINK_EXPIRED`. Repeat after success: 410 as well (the page then says to check the business page). Counter per sender. |
+| `POST /api/reviews/guest/confirm` | anyone | `{token}` from the page; hash lookup, not expired → `guest_confirmed_at = now()`, link row deleted, `{confirmed:true, businessId}`. Expired or unknown: 410 `LINK_EXPIRED`. Repeat after success: 410 as well (the page then says to check the business page). A member with this confirmed address already has a review of the business: 409 `REVIEW_EXISTS`, nothing is published. Counter per sender. |
 | `GET /api/reviews/admin?page=` | admin | Existing list plus `guest: {confirmed}`, `visitDate`, `proof: {decision}` |
 | `GET /api/reviews/admin/{id}/proof` | admin | WebP |
 | `POST /api/reviews/admin/{id}/proof` | admin | `{accepted:boolean}` → decision (once; 409 after) |
@@ -636,8 +637,8 @@ Add each kind to the `Outgoing` union, `mailKinds`, `messageIdentity`
 (`<moderation-{id}@domain>`) and `emailContent` in `src/server/auth/mail.ts`, and an example to
 `src/server/mail/examples.ts` (group "Opomene i recenzije"). Queue worker
 `deliverNextModerationMail(pool, baseURL, send)` copies `approval-email.ts`: claim with
-`FOR UPDATE SKIP LOCKED`, 5-minute lease, backoff `2^failures` minutes up to 360, at most 12
-failures; started by `startModerationMailWorker()` in `src/instrumentation.ts` (15 s tick, 10 per
+`FOR UPDATE SKIP LOCKED`, 5-minute lease, backoff `2^failures` minutes up to 360, at most 40
+failures (`mailTries`, about a week); started by `startModerationMailWorker()` in `src/instrumentation.ts` (15 s tick, 10 per
 tick). Content is read from the referenced rows at send time. A recipient account that is erased
 or has no confirmed e-mail is marked accepted without sending. Tests inject a fake sender only.
 
@@ -671,7 +672,7 @@ in `src/lib/moderation.ts` / `src/lib/reviews.ts`. Colours, radii and motion onl
 | O6 | Vlasnik · Moje djelatnosti | inside `BusinessManager` (owner list) | `OwnerWarnings.tsx` per business card: pill "Opomena {n} od 3" or "Suspendovana" or "Bez opomena"; latest warning "{rule}. {finding}" (+ "utvrđeno nenajavljenom provjerom {date}"); "Treća opomena suspenduje ovu djelatnost. Nalog i ostale djelatnosti nisu pogođeni."; links "Pravila" (`/pravila-zajednice`) and "Piši podršci" (`reportUrl("warning", id)`); footer "Ako misliš da opomena nije tačna, piši podršci. Odgovor stiže na email." A suspended business hides "Objavi" and shows "Suspendovana" instead of its status. |
 | O7 | Oznaka Inspektor | `/administracija/inspektori` and `/administracija/inspektori/[id]` | `Inspectors.tsx`: search approved accounts (reuse `listAccounts`), card with name and "Volonter · {areas}", "Uloga: Inspektor · Prima zadatke i šalje nalaze" toggle, "Područje" chips + "Dodaj grad", note "Oznaku Inspektor dodjeljuje samo administracija. Inspektor ne vidi ko je poslao prijavu i ne daje opomene." AdminHome row "Inspektori". |
 | P | (entry, implied by "anyone reports") | `/djelatnosti/[id]/prijavi` | `ReportBusiness.tsx`: rule chips, "Šta si vidio" (20–1000), "Pošalji prijavu", sent state "Prijava je poslana. Administracija šalje nenajavljenu provjeru." Link "Prijavi kršenje pravila" on the business page (not for its owner). |
-| R1 | Svako, i gost · Napiši recenziju | business page reviews (`BusinessReviews.tsx`) | Form: stars "Ocjena", "Šta je bilo dobro, a šta loše" with hint "Napiši konkretno: šta, kada i kako. Najmanje 40 znakova." and a live count, "Ime i prezime" + "Datum posjete" (guests; members see their name), "Email (ne objavljuje se)" (guests), "Dodaj dokaz (nije obavezno)" "Račun ili slika. Vidi ga samo administracija.", "Pošalji recenziju", guest note "Bez naloga: šaljemo link na email, a recenzija se objavljuje kad ga otvoriš." Sent state for guests: "Provjeri email i otvori link da se recenzija objavi." |
+| R1 | Svako, i gost · Napiši recenziju | business page reviews (`BusinessReviews.tsx`) | Form: stars "Ocjena", "Šta je bilo dobro, a šta loše" with hint "Napiši konkretno: šta, kada i kako.", "Ime i prezime" + "Datum posjete" (guests; members see their name), "Email (ne objavljuje se)" (guests), "Dodaj dokaz (nije obavezno)" "Račun ili slika. Vidi ga samo administracija.", "Pošalji recenziju", guest note "Bez naloga: šaljemo link na email, a recenzija se objavljuje kad ga otvoriš." Sent state for guests: "Provjeri email i otvori link da se recenzija objavi." |
 | R1b | (confirmation landing) | `/recenzija/potvrda` | `GuestReviewConfirm.tsx`: reads `#k=` on the client, button "Objavi recenziju" (one tap; a mail scanner opening the link publishes nothing), states "Recenzija je objavljena." + link to the business, "Link je istekao ili je već iskorišten." |
 | R2 | Kako se recenzija vidi | `BusinessReviews.tsx` | Each item: initials, name, "Posjeta {date}" (when set), text, pill "Uz dokaz", "Prijavi" (member: existing content report; owner of the business: R3), owner's reply as today. Note under list: "Svaka recenzija ima ime, datum posjete i opis. „Uz dokaz” znači da je administracija vidjela račun ili sliku." |
 | R3 | Vlasnik · Prijavi lažnu recenziju | sheet in `BusinessReviews.tsx` for the business owner | `ReviewReportSheet.tsx`: the review quoted, "Zašto misliš da nije tačna" chips (four reasons), "Objasni", "Dokaz" ("Npr. obavijest o zatvaranju. Vidi samo administracija."), "Pošalji prijavu", note "Recenzija ostaje vidljiva dok administracija ne odluči. Lažna recenzija se uklanja." After sending the item shows "Prijava poslana". |

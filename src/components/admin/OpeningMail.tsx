@@ -2,12 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { adminMailPath, adminSectionPath } from "../../lib/admin-navigation";
+import { AdminRequestError, adminActorRequest, responseData } from "../../lib/admin-responses";
 import { bosnianForm, msg } from "../../lib/i18n/translate";
 import type { OpeningMailSending, OpeningMailStatus, OpeningVariant } from "../../lib/opening-mail";
 import { useI18n } from "../i18n/LocaleProvider";
 import { Row, RowGroup, rowStyles, ScreenBar } from "../ui/Rows";
 import styles from "./preregistration-import.module.css";
-import { AdminRequestError, adminActorRequest, responseData } from "./responses";
 
 const closedText = msg("Prvo otvori aplikaciju. Dok je zatvorena, ovaj email se ne šalje.");
 

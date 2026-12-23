@@ -1,9 +1,10 @@
 import { Pool } from "pg";
 import { type DatabaseConfiguration, type Environment, readDatabaseConfiguration } from "./env";
+import { watchPool } from "./system-log";
 
 export type DatabaseClient = {
   query(text: string, values?: unknown[]): Promise<{ rows: Record<string, unknown>[] }>;
-  release(): void;
+  release(destroy?: boolean): void;
 };
 export type DatabasePool = {
   connect(): Promise<DatabaseClient>;
@@ -39,7 +40,7 @@ export function createDatabase(
     const settings = config();
     if (!settings) throw new DatabaseNotConfiguredError();
     if (!pool) {
-      pool = options.createPool ? options.createPool(settings) : new Pool(settings);
+      pool = options.createPool ? options.createPool(settings) : watchPool(new Pool(settings));
       pool.on?.(
         "error",
         options.onIdleError ?? (() => console.error("Database pool reported a background error.")),
@@ -51,10 +52,15 @@ export function createDatabase(
     configured: () => config() !== null,
     async query(text: string, values: unknown[] = []) {
       const client = await getPool().connect();
+      let failed = true;
       try {
-        return await client.query(text, values);
+        const result = await client.query(text, values);
+        failed = false;
+        return result;
       } finally {
-        client.release();
+        // As pg's own Pool.query does it: after a timeout the answer may still be on its way, and
+        // a dead connection would keep failing whoever gets it next.
+        client.release(failed);
       }
     },
     async close() {

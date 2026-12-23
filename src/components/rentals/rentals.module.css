@@ -125,6 +125,9 @@
 .carTitle h3 {
   font-size: 1.16rem;
 }
+.description {
+  white-space: pre-line;
+}
 .carTitle p,
 .specs,
 .range p,

@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import { homeCategories, homePlace } from "../../lib/home";
 import { msg, type Translate } from "../../lib/i18n/translate";
-import { getDatabase } from "../../server/db";
 import {
   type DirectoryCategory,
   getPublicDirectoryService,
@@ -259,19 +258,8 @@ export async function DirectoryHome({ mjesto }: { mjesto?: string | string[] }) 
       (value) => value.categories,
       () => null,
     ) ?? Promise.resolve(null);
-  const local =
-    place && service
-      ? service.listPublic({ city: place }).then(
-          (value) => value.items,
-          () => null,
-        )
-      : Promise.resolve(null);
   // "Istaknuto" is the administration's own choice; paid promotions do not feed the home.
   const featured: Featured = currentReelViewer().then((viewer) => readHomeFeatured(viewer));
-  // "Novi na AhiBizzu" left the drawn order; it is read only while a published order keeps it.
-  const newest =
-    (design.homeOrder.includes("newest") && service?.homeNewest().catch(() => null)) ||
-    Promise.resolve(null);
   const rows: Rows = classification.then(async (categories) =>
     categories ? homeRows(categories, { place, blockViewer: await currentReelViewer() }) : null,
   );
@@ -280,7 +268,7 @@ export async function DirectoryHome({ mjesto }: { mjesto?: string | string[] }) 
   // The signed-in web home (web/HomeWeb.tsx): every read starts here, side by side.
   const viewer = currentReelViewer();
   const counts: Counts = viewer.then(
-    (blockViewer) => homeCounts(getDatabase(), { place, blockViewer }),
+    (blockViewer) => homeCounts({ place, blockViewer }),
     () => null,
   );
   const freeSlot = Promise.all([featured, viewer]).then(([chosen, blockViewer]) =>
@@ -297,7 +285,8 @@ export async function DirectoryHome({ mjesto }: { mjesto?: string | string[] }) 
       .catch(() => null);
     return { place: city, businesses };
   });
-  const webNewest = viewer.then((blockViewer) =>
+  const local: Listings = place ? near.then(({ businesses }) => businesses) : Promise.resolve(null);
+  const newest: Listings = viewer.then((blockViewer) =>
     service ? service.homeNewest(blockViewer).catch(() => null) : null,
   );
   const reels = viewer.then((blockViewer) =>
@@ -329,7 +318,7 @@ export async function DirectoryHome({ mjesto }: { mjesto?: string | string[] }) 
             counts={counts}
             featured={featured}
             freeSlot={freeSlot}
-            newest={webNewest}
+            newest={newest}
             reels={reels}
             near={near}
           />

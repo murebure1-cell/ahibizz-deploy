@@ -9,6 +9,7 @@ import {
 } from "../lib/messaging";
 import { readAuthConfiguration } from "./auth";
 import { AccountAccessError } from "./auth/accounts";
+import { readJson } from "./flat-json";
 import { getMessagingService, MessagingAccessError, type MessagingService } from "./messaging";
 import { ModerationError } from "./moderation/validation";
 import { readModerationImage } from "./moderation-http";
@@ -55,36 +56,10 @@ function numeric(value: string | null, max: number) {
   if (!/^[1-9]\d{0,9}$/.test(value) || Number(value) > max) invalid();
   return Number(value);
 }
-async function body(request: Request): Promise<unknown> {
-  const reader = request.body?.getReader();
-  if (!reader) invalid();
-  const chunks: Uint8Array[] = [];
-  let length = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      length += value.byteLength;
-      if (length > 16384) {
-        await reader.cancel().catch(() => {});
-        throw new MessagingAccessError(413, "REQUEST_TOO_LARGE");
-      }
-      chunks.push(value);
-    }
-    const bytes = new Uint8Array(length);
-    let offset = 0;
-    for (const part of chunks) {
-      bytes.set(part, offset);
-      offset += part.byteLength;
-    }
-    try {
-      return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
-    } catch {
-      invalid();
-    }
-  } finally {
-    reader.releaseLock();
-  }
+function body(request: Request) {
+  return readJson(request, 16_384, invalid, () => {
+    throw new MessagingAccessError(413, "REQUEST_TOO_LARGE");
+  });
 }
 export function createMessagingHttpHandler({
   service,

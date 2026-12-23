@@ -108,10 +108,12 @@ export async function testLandingEditor(t, { auth, pool, owner, member }) {
         .png()
         .toBuffer();
       const place = "/preview/service.webp";
-      await assert.rejects(
-        store.uploadImage(member.headers, state.revision, place, png),
-        (error) => error.status === 403,
-      );
+      // Refused for the role and not for the picture, which is therefore never decoded.
+      for (const picture of [png, new Uint8Array([1, 2, 3])])
+        await assert.rejects(
+          store.uploadImage(member.headers, state.revision, place, picture),
+          (error) => error.status === 403,
+        );
       await assert.rejects(
         store.uploadImage(owner.headers, state.revision, "/preview/other.webp", png),
         (error) => error.status === 400,

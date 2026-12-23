@@ -1,3 +1,4 @@
+import { runJob, runMailQueue } from "../system-log";
 import { deliverNextApprovalEmail } from "./approval-email";
 import { deliverApprovalReviews } from "./approval-review";
 import { readAuthConfiguration } from "./config";
@@ -13,17 +14,10 @@ export function startApprovalEmailWorker() {
   started = true;
   const sender = createSmtpSender(config.smtp);
   const tick = async () => {
-    try {
-      for (let count = 0; count < 10; count++) {
-        const result = await deliverNextApprovalEmail(pool, config.baseURL, sender);
-        if (result === "idle") break;
-        if (result === "failed") console.error("Account approval email delivery failed.");
-      }
-    } catch {
-      console.error("Account approval email queue unavailable.");
-    } finally {
-      setTimeout(tick, 15000).unref();
-    }
+    await runMailQueue("approval-mail", () =>
+      deliverNextApprovalEmail(pool, config.baseURL, sender),
+    );
+    setTimeout(tick, 15000).unref();
   };
   void tick();
 }
@@ -41,14 +35,8 @@ export function startApprovalReviewWorker() {
   reviewStarted = true;
   const sender = createSmtpSender(config.smtp);
   const tick = async () => {
-    try {
-      const round = await deliverApprovalReviews(pool, config.baseURL, sender);
-      if (round.failed) console.error("Approval review email delivery failed.");
-    } catch {
-      console.error("Approval review email queue unavailable.");
-    } finally {
-      setTimeout(tick, 60_000).unref();
-    }
+    await runJob("approval-review", () => deliverApprovalReviews(pool, config.baseURL, sender));
+    setTimeout(tick, 60_000).unref();
   };
   void tick();
 }

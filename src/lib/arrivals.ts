@@ -86,11 +86,6 @@ export function showInboxThreads(ids: Iterable<string>) {
   inboxShown = new Set(ids);
 }
 
-/** True while a messages screen is open. */
-export function inboxWatched(): boolean {
-  return inboxWatchers > 0;
-}
-
 /** True when an open messages screen lists this conversation and will announce it itself. */
 export function inboxShows(threadId: string): boolean {
   return inboxWatchers > 0 && inboxShown.has(threadId);

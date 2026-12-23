@@ -10,6 +10,7 @@ import {
   openingMailPath,
   preregistrationsPath,
   reviewReportsPath,
+  systemStatusPath,
 } from "../../lib/admin-navigation";
 import { landingEditorPath } from "../../lib/landing-editor";
 import { socialPostsAdminPath } from "../../lib/social-posts";
@@ -81,11 +82,17 @@ export function AdminRules() {
   );
 }
 
-/** Tools that are used now and then: mails, the opening, investors, the separate account. */
+/** Tools that are used now and then: the state of the server, mails, the opening, investors. */
 export function AdminSystem() {
   return (
     <div className={styles.rowsWide}>
       <RowGroup>
+        <Row
+          icon="info"
+          title="Stanje sistema"
+          sub="Šta radi, šta ne radi i greške u zadnjih 30 dana"
+          href={systemStatusPath}
+        />
         <Row
           icon="mail"
           title="Email poruke"

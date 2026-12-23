@@ -4,7 +4,6 @@
  * migration 0113 checks the same bounds again. Nothing here depends on a membership, nothing
  * grants a mark, and a partner rating never enters the customer-review average.
  */
-import { msg } from "./i18n/translate";
 import { boundedText, JobInputError, jobObject, jobUuid, readExpectedVersion } from "./jobs";
 
 /** What my business is in the partnership. */
@@ -29,18 +28,6 @@ export const partnershipLimits = {
   listed: 100,
   pageSize: 20,
 } as const;
-
-/** The group a partnership stands in on the owner's screen. */
-export const partnershipRoleLabel: Record<PartnershipRole, string> = {
-  supplier: msg("Kupuju od nas"),
-  buyer: msg("Mi kupujemo od"),
-};
-export const partnershipStatusLabel: Record<PartnershipStatus, string> = {
-  pending: msg("Čeka potvrdu"),
-  confirmed: msg("Potvrđena saradnja"),
-  declined: msg("Odbijena saradnja"),
-  ended: msg("Završena saradnja"),
-};
 
 export type PartnershipInput = {
   partnerBusinessId: string;

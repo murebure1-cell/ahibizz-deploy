@@ -11,7 +11,7 @@ import {
 import { AccountAccessError, accountTransaction, createAccountAccess } from "./auth/accounts";
 import { type AuthService, getAuthDatabasePool, getAuthService } from "./auth/service";
 import { getDatabase } from "./db";
-import { publicBusinessWhere } from "./directory/read-service";
+import { publicBusinessWhere } from "./directory/public-rule";
 import { normalizeRasterImage } from "./media/normalize-image";
 
 /**
@@ -192,9 +192,12 @@ export function createHomeBannerStore(auth: AuthService, pool: Pool) {
       const id = input.id ? target(input.id) : null;
       if ((input.businessId === null) === (input.url === null))
         throw new AccountAccessError(400, "INVALID_REQUEST");
-      // The picture is read before the transaction, which holds no lock while it is decoded.
-      const image = input.image?.byteLength ? await bannerImage(input.image) : null;
       const session = await access.session(headers);
+      const picture = input.image?.byteLength ? input.image : null;
+      // Decoded for the administration only, and outside a transaction, so no lock waits for it.
+      if (picture)
+        await accountTransaction(pool, (client) => access.authority(client, session, true, "read"));
+      const image = picture && (await bannerImage(picture));
       return accountTransaction(pool, async (client) => {
         const operator = await access.authority(client, session, true);
         if (input.businessId) {

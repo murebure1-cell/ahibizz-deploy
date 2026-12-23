@@ -77,6 +77,13 @@ export function bookingError(error: unknown) {
     return msg("Podaci su izmijenjeni. Osvježi pregled i pokušaj ponovo.");
   if (code === "SELF_BOOKING_NOT_ALLOWED")
     return msg("Za svoj posao dodaj ručni termin u kalendaru.");
+  if (code === "MESSAGING_BLOCKED") return msg("Ovoj djelatnosti ne možeš poslati zahtjev.");
+  if (code === "TOO_MANY_WAITING_REQUESTS")
+    return msg(
+      "Već imaš pet zahtjeva koji kod ove djelatnosti čekaju odgovor. Sačekaj odgovor ili otkaži jedan od njih.",
+    );
+  if (code === "TOO_MANY_REQUESTS")
+    return msg("Previše zahtjeva u jednom satu. Pokušaj malo kasnije.");
   if (code === "BOOKING_DISABLED")
     return msg("Termini trenutno nisu dostupni. Osvježi stranicu ili pokušaj za nekoliko minuta.");
   if (code === "BOOKING_SERVICE_NOT_FOUND") return msg("Usluga više nije dostupna. Izaberi drugu.");

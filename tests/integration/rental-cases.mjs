@@ -133,6 +133,8 @@ export async function testVehicleRentals(
     return writes;
   }
   const holdPackage = (account, pkg) => holdPackageFixture(pool, account, pkg, operator);
+  // The guests of these cases have used up most of their hour in the cases before.
+  await pool.query("DELETE FROM auth_attempt_limit WHERE key LIKE 'booking-request:%'");
   let first, second, third, secondFields, winner, winnerActor, loserActor, winningInput;
   await t.test(
     "rental catalogue verifies the owner's session and grants cars by package under concurrency",
@@ -556,6 +558,12 @@ export async function testVehicleRentals(
     },
   );
   await t.test("chosen add-ons are kept on the request and added to its total", async () => {
+    // Whoever lost the race for the first car still has two requests waiting here, and at most
+    // five may wait; without this the outcome depended on who had won it.
+    await pool.query(
+      "UPDATE rental_booking SET status='declined' WHERE customer_id=$1 AND status='requested'",
+      [customer.user.id],
+    );
     const seat = randomUUID();
     await pool.query(
       `INSERT INTO business_offer_item(id,business_id,kind,name,description,price_minor,price_unit,applies_to)

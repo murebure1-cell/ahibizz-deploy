@@ -93,12 +93,24 @@ export function createInspectionService(auth: AuthService, pool: Pool) {
       });
     },
 
-    /** A photo of the visit, while the finding is not sent; a second one replaces the slot. */
-    async putImage(headers: Headers, idInput: unknown, slot: number, bytes: Uint8Array) {
+    /**
+     * A photo of the visit, while the finding is not sent; a second one replaces the slot. The
+     * picture is read and decoded only for the inspector whose open task it is.
+     */
+    async putImage(
+      headers: Headers,
+      idInput: unknown,
+      slot: number,
+      upload: () => Promise<Uint8Array>,
+    ) {
       const id = moderationUuid(idInput);
-      const image = await normalizeRasterImage(bytes, moderationImage);
-      return inspector(headers, "write", async (client, actor) => {
+      const assigned = async (client: PoolClient, actor: CurrentAuthUser) => {
         if ((await ownTask(client, actor, id)).status !== "assigned") refuse(409, "TASK_CHANGED");
+      };
+      await inspector(headers, "read", assigned);
+      const image = await normalizeRasterImage(await upload(), moderationImage);
+      return inspector(headers, "write", async (client, actor) => {
+        await assigned(client, actor);
         await client.query(
           `INSERT INTO inspection_image (inspection_id, slot, bytes, mime, width, height)
            VALUES ($1, $2, $3, $4, $5, $6)
