@@ -327,7 +327,9 @@ export function BusinessDetailsManager({
   } catch {
     preview = null;
   }
-  const state = preview && now ? hoursNow(preview, now) : null;
+  // A save from this form keeps the stored breaks and days off, so they count here too.
+  const { breaks, closures } = business?.details ?? {};
+  const state = preview && now ? hoursNow({ ...preview, breaks, closures }, now) : null;
   const today = state && preview?.hours ? weekSpans(preview.hours)[state.weekday - 1] : null;
   return (
     <form
