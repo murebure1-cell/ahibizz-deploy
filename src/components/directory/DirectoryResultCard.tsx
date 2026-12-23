@@ -60,6 +60,7 @@ export function DirectoryResultCard({
       data-design="directory-card"
       data-compact={compact || undefined}
       data-package={business.package}
+      data-sponsored={business.sponsored || undefined}
     >
       <div className={styles.media}>
         <div className={styles.favorite}>

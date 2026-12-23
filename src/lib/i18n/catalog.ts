@@ -23,6 +23,7 @@ import { membership } from "./messages/membership";
 import { moderation } from "./messages/moderation";
 import { offers } from "./messages/offers";
 import { opening } from "./messages/opening";
+import { ownerProfile } from "./messages/owner-profile";
 import { partnerships } from "./messages/partnerships";
 import { preregistration } from "./messages/preregistration";
 import type { Messages } from "./messages/types";
@@ -1076,6 +1077,7 @@ export const catalogAreas: Record<string, Messages> = {
   booking,
   account,
   accountHome,
+  ownerProfile,
   business,
   content,
   landing,

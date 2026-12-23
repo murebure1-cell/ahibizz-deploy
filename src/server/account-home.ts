@@ -133,16 +133,16 @@ async function newReviews(client: PoolClient, accountId: string): Promise<Accoun
 }
 
 /** What the businesses got this week; new bookings are those that wait, stand or are done. */
-async function thisWeek(client: PoolClient, accountId: string, contacts: boolean) {
+async function thisWeek(client: PoolClient, accountId: string) {
   // Who books cannot book the past, so `starts_at` since Monday only narrows the read.
   const { rows } = await client.query<NonNullable<AccountHome["week"]>>(
     `SELECT
        (SELECT COALESCE(sum(v.views),0)::integer FROM business_view_day v
           JOIN directory_business b ON b.id=v.business_id
          WHERE ${mine} AND v.day>=${monday}::date) AS views,
-       CASE WHEN $2 THEN (SELECT COALESCE(sum(t.touches),0)::integer FROM business_touch_day t
+       (SELECT COALESCE(sum(t.touches),0)::integer FROM business_touch_day t
           JOIN directory_business b ON b.id=t.business_id
-         WHERE ${mine} AND t.day>=${monday}::date AND t.kind IN ('call','message')) END AS contacts,
+         WHERE ${mine} AND t.day>=${monday}::date AND t.kind IN ('call','message')) AS contacts,
        (SELECT count(*)::integer FROM booking_entry e JOIN directory_business b ON b.id=e.business_id
          WHERE ${mine} AND e.kind='customer' AND e.status IN ('requested','confirmed','completed')
            AND e.starts_at>=${monday} AT TIME ZONE 'Europe/Sarajevo'
@@ -155,20 +155,19 @@ async function thisWeek(client: PoolClient, accountId: string, contacts: boolean
             JOIN stay_booking_event made ON made.booking_id=s.id AND made.version=1
            WHERE ${mine} AND s.kind='customer' AND s.status IN ('requested','confirmed')
              AND made.created_at>=${monday} AT TIME ZONE 'Europe/Sarajevo') AS bookings`,
-    [accountId, contacts],
+    [accountId],
   );
   return rows[0] ?? null;
 }
 
 /**
  * The part of the overview only "Pregled" on a computer reads. The caller has verified this
- * signed-in actor in the same transaction and says whether she has a business and whether her
- * membership counts calls and messages.
+ * signed-in actor in the same transaction and says whether she has a business.
  */
 export async function readAccountHome(
   client: PoolClient,
   accountId: string,
-  { hasBusiness, contacts }: { hasBusiness: boolean; contacts: boolean },
+  hasBusiness: boolean,
 ): Promise<AccountHome> {
   const messages = await newestUnread(client, accountId);
   if (!hasBusiness) return { week: null, waiting: messages, requests: 0, businesses: [] };
@@ -184,7 +183,7 @@ export async function readAccountHome(
     [accountId],
   );
   return {
-    week: await thisWeek(client, accountId, contacts),
+    week: await thisWeek(client, accountId),
     waiting: [...messages, ...asked.waiting, ...reviews].sort(
       (a, b) => Date.parse(b.at) - Date.parse(a.at),
     ),

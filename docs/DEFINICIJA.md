@@ -324,6 +324,11 @@ postoji na jednom mjestu; ako je u donjoj traci, nije i u listi. Adrese se ne mi
   O AhiBizzu, Pravila zajednice, Privatnost, Instaliraj aplikaciju, Doniraj) → Nalog (Postavke,
   Prebaci nalog) → Odjava. Poruke su u traci; brisanje naloga je u Postavkama. Brojevi na
   profilu su stvarni, nikad izmišljeni.
+- **Profil člana s djelatnošću (crteži od 23. 12. 2026., telefon i računar):** glava (osnivač
+  Diamond, ostali kartica u boji članarine) i tri činjenice, pa četiri taba: Djelatnosti ·
+  Analitika · Isticanje · Reels. Ispod taba Djelatnosti stoje liste; na računaru su glava i liste
+  uvijek lijevo, pored tabova, i tu nema bočnog menija. Sve što je imao raniji raspored ostaje
+  dostupno iz tih lista. Član bez djelatnosti ima raspored opisan iznad.
 - **Postavke** drže samo postavke naloga, nikad mjesta: Nalog (Podaci naloga, Lozinka, Google
   nalog, Aktivne prijave) → Verifikacija → Jezik i izgled → Obavijesti → Privatnost (Vidljivost,
   Pogodnosti za sestre, Ko ti može pisati, Blokirani korisnici, Preuzmi svoje podatke) → Brisanje

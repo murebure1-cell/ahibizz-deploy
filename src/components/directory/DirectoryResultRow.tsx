@@ -41,7 +41,12 @@ export function DirectoryResultRow({
   const where = [kind ? t(kind) : "", business.city?.trim()].filter(Boolean).join(" · ");
   const top = topRated(business.reviews);
   return (
-    <article className={styles.result} data-design="directory-card" data-package={business.package}>
+    <article
+      className={styles.result}
+      data-design="directory-card"
+      data-package={business.package}
+      data-sponsored={business.sponsored || undefined}
+    >
       <BusinessLink
         businessId={business.id}
         href={profile}

@@ -92,6 +92,8 @@ type AccountDashboardProps = {
   administration?: boolean;
   /** The mark "Inspektor", read by the server with the account. */
   inspector?: boolean;
+  /** The account has a business (readNavigation). */
+  owner?: boolean;
   initialSection?: AccountSection;
   messageTarget?: MessageTarget;
   invalidMessageTarget?: boolean;
@@ -103,6 +105,7 @@ function AccountWorkspace({
   initial,
   administration = false,
   inspector = false,
+  owner = false,
   initialSection = "overview",
   messageTarget,
   invalidMessageTarget = false,
@@ -202,6 +205,7 @@ function AccountWorkspace({
                 name={profile.name}
                 administrator={profile.role === "owner"}
                 inspector={inspector}
+                owner={owner}
                 profile={personal}
                 active={hasAccess && section === "overview"}
                 onSection={(next) => stepScreen(pushFlag, () => changeSection(next))}

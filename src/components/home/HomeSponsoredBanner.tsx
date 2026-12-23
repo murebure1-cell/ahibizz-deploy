@@ -59,7 +59,12 @@ export function HomeSponsoredBanner({
     </>
   );
   return (
-    <section className={styles.banner} aria-label={t("Sponzorisano")} data-design="home-sponsored">
+    <section
+      className={styles.banner}
+      aria-label={t("Sponzorisano")}
+      data-design="home-sponsored"
+      data-sponsored=""
+    >
       {banner.external ? (
         <a
           className={styles.link}

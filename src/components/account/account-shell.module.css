@@ -17,6 +17,16 @@
     max-width: 1280px;
     margin-inline: auto;
   }
+  /* An owner's profile brings its own column of lists (owner-profile.module.css). */
+  .frame:has([data-account-pane="overview"] [data-owner-profile]) {
+    display: block;
+  }
+  .frame:has([data-account-pane="overview"] [data-owner-profile]) > .sidebar {
+    display: none;
+  }
+  .frame:has([data-account-pane="overview"] [data-owner-profile]) > .main {
+    padding: 0;
+  }
   .sidebar {
     position: sticky;
     top: 0;
