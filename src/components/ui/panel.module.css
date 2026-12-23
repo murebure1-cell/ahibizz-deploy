@@ -9,8 +9,8 @@
   gap: 20px;
   min-width: 0;
 }
-/* The older grouped lists and tables (Rows.tsx, admin-table) bring their own space above and at the
-   sides; directly on this page its gap does that, and deeper inside they keep theirs. */
+/* The older grouped lists (Rows.tsx) bring their own space above and at the sides; directly on
+   this page its gap does that, and deeper inside they keep theirs. */
 .page {
   --rows-inset: 0px;
 }
@@ -167,6 +167,11 @@
 .link[data-quiet] {
   color: var(--ui-text-secondary);
 }
+/* A name that leads somewhere, inside a line of text or a row of facts. */
+.inline {
+  color: var(--ui-accent-text);
+  font-weight: 600;
+}
 :is(.main, .quiet, .danger, .round):active:not(:disabled) {
   scale: 0.97;
 }
@@ -240,7 +245,9 @@
   padding: 0;
   border: 0;
 }
-.chips button {
+.chips > :is(a, button) {
+  display: inline-flex;
+  align-items: center;
   height: 36px;
   padding: 0 14px;
   border: 0;
@@ -250,11 +257,12 @@
   font: inherit;
   font-size: 14px;
   font-weight: 600;
+  text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
   transition: background-color var(--motion-fast) var(--ease-out);
 }
-.chips button[aria-pressed="true"] {
+.chips > :is([aria-current="page"], [aria-pressed="true"]) {
   background: var(--ui-text);
   color: var(--ui-page);
 }
@@ -263,7 +271,7 @@
   opacity: 0.7;
 }
 @media (hover: hover) and (pointer: fine) {
-  .chips button[aria-pressed="false"]:hover {
+  .chips > :is(a, button):not([aria-current="page"], [aria-pressed="true"]):hover {
     background: var(--ui-fill);
   }
   .segment > :is(a, button):not([aria-current="page"], [aria-pressed="true"]):hover {
@@ -313,6 +321,15 @@
   line-height: 18px;
   font-weight: 600;
 }
+/* The fields of one form, one under another, inside a fieldset that locks them together. */
+.fields {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
 .input {
   display: block;
   box-sizing: border-box;
@@ -332,6 +349,19 @@
 textarea.input {
   resize: vertical;
 }
+.input::file-selector-button {
+  margin-inline-end: 12px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--ui-fill);
+  color: var(--ui-text);
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 700;
+  cursor: pointer;
+}
 :is(.search input, .input)::placeholder {
   color: var(--ui-subtle);
   opacity: 1;
@@ -346,6 +376,7 @@ textarea.input {
   display: flex;
   flex-wrap: wrap;
   align-items: stretch;
+  row-gap: 14px;
   margin: 0;
   padding: 18px 0;
   overflow: hidden;
@@ -482,7 +513,7 @@ textarea.input {
   align-items: center;
   gap: 12px;
   width: 100%;
-  min-height: 44px;
+  min-height: 66px;
   padding: 11px 16px;
   border: 0;
   background: transparent;
@@ -494,7 +525,8 @@ textarea.input {
 :is(a, button).item {
   cursor: pointer;
 }
-.item:not(:last-child)::after {
+/* A row's own closed sheet may stand after it: that row is still the last one. */
+.item:not(:last-child, :has(+ dialog:last-child))::after {
   position: absolute;
   inset-block-end: 0;
   inset-inline: 16px 0;
@@ -502,7 +534,7 @@ textarea.input {
   background: var(--ui-border);
   content: "";
 }
-.item[data-icon]:not(:last-child)::after {
+.item[data-icon]:not(:last-child, :has(+ dialog:last-child))::after {
   inset-inline-start: 56px;
 }
 .item[aria-current="true"] {
@@ -549,6 +581,10 @@ textarea.input {
   line-height: 18px;
   font-weight: 500;
 }
+/* A second line that is read to its end instead of being cut. */
+.wrap {
+  white-space: normal;
+}
 .itemEnd {
   flex: none;
   color: var(--ui-muted);
@@ -569,7 +605,7 @@ textarea.input {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  min-height: 44px;
+  min-height: 45px;
   padding: 6px 16px;
   box-sizing: border-box;
   font-size: 14px;
@@ -606,6 +642,11 @@ textarea.input {
   height: 8px;
   border-radius: 50%;
   background: currentColor;
+}
+
+/* The arrow of "up", turned for "down". */
+.down {
+  rotate: 180deg;
 }
 
 /* Colours that mean something: broken, waiting, the reader's own turn, the word Business. */
@@ -689,7 +730,7 @@ textarea.input {
   line-height: 20px;
   font-weight: 500;
 }
-.error button {
+.error > :is(a, button) {
   min-height: 32px;
   padding: 0;
   border: 0;
@@ -786,8 +827,8 @@ textarea.input {
 
 :is(.main, .quiet, .danger, .round, .link, .crumb, .item, .who):focus-visible,
 .segment > :is(a, button):focus-visible,
-.chips button:focus-visible,
-.error button:focus-visible {
+.chips > :is(a, button):focus-visible,
+.error > :is(a, button):focus-visible {
   outline: 2px solid var(--ui-focus);
   outline-offset: 2px;
 }
@@ -828,6 +869,18 @@ textarea.input {
   .segment > :is(a, button) {
     flex: none;
   }
+  .round {
+    border-radius: 50%;
+  }
+  /* The columns are measured for a computer; here the first takes what the others leave. */
+  .table th {
+    /* biome-ignore lint/complexity/noImportantStyles: Must outrank the width a column names itself. */
+    width: auto !important;
+  }
+  .table th:first-child {
+    /* biome-ignore lint/complexity/noImportantStyles: Must outrank the width a column names itself. */
+    width: 100% !important;
+  }
   .columns,
   .halves {
     gap: 20px;
@@ -836,8 +889,9 @@ textarea.input {
   .halves > * {
     flex-basis: 100%;
   }
-  /* A phone shows the first column and what matters most; the rest is on the opened screen. */
-  .wide,
+  /* A phone shows the first column and what matters most; the rest is on the opened screen. The
+     doubled name holds against a screen's own display, whichever sheet the build loads last. */
+  .wide.wide,
   .table [data-wide],
   .list[data-short] > .item:nth-child(n + 5):not(:last-child) {
     display: none;

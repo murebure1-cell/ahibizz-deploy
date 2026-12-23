@@ -44,7 +44,7 @@ Gornji dio ovog dokumenta je stanje od 23. 11. i ostaje kao zapis. Od 5. 12. na 
 - **Server** (`src/server/billing/`): Dodo pozivi samo kroz `fetch`; potpisani webhook `POST /api/checkout/webhook` s trajnim sandučetom; uplata uključuje paket tek kad se slažu valuta, iznos i proizvod, inače čeka provjeru u administraciji; paket se vraća na Basic kad plaćeno vrijeme istekne ili kad se uplata u cijelosti vrati; ručna dodjela administratora se ne poništava.
 - **Ekrani**: `/naplata/placanje` (Dodo okvir unutar naše stranice), `/naplata/povratak` („Plaćeno“ i čekanje), `/naplata` („Moj paket“: stanje, promjena paketa od sljedećeg plaćanja, otkazivanje, računi, nova kartica nakon neuspjele naplate), `/naplata/basic` (besplatna godina).
 - **Basic**: besplatna godina od prve prijave uz otvorenu aplikaciju, samo dok je naplata uključena; podsjetnici emailom 30 i 7 dana prije kraja i na kraju. Ko ne plati, ništa ne gubi osim mogućnosti da doda novu djelatnost, sobu ili vozilo. Za pretprijavljene i dalje važi pravilo iz migracije 0078, nezavisno od naplate.
-- **Administracija**: u „Članarine“ kolona „Naplata“ i blok „Za provjeru“ (`/api/checkout/admin`).
+- **Administracija**: „Članarine“ (kolone „Plaćena do“ i „Zadnja uplata“) i „Krediti i uplate“ (`/api/admin/uplate`), gdje se uplata koja čeka provjeru označi kao riješena, uz bilješku (`/api/checkout/admin/resolve`).
 - **Paket ne daje oznaku provjere ni Halal oznaku.** Povrat novca se radi samo u Dodo panelu.
 
 ### Zatvorena aplikacija

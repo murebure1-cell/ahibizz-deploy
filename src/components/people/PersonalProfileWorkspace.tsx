@@ -9,7 +9,13 @@ import {
   connectionError,
   connectionRequest,
 } from "../../lib/connections-client";
-import type { PersonalProfile, PersonalProfileFields, ProfileImageKind } from "../../lib/people";
+import { shareDockAccount } from "../../lib/header-access";
+import {
+  type PersonalProfile,
+  type PersonalProfileFields,
+  type ProfileImageKind,
+  profileImageUrl,
+} from "../../lib/people";
 import {
   ProfileRequestError,
   peopleAccountRequest,
@@ -233,6 +239,7 @@ function ProfileWorkspace({
           current ? { ...current, profileVersion: next.version } : current,
         );
         changed.current?.(next);
+        if (intent?.kind === "photo") shareDockAccount({ photo: profileImageUrl(next, "photo") });
         if (intent?.fields) {
           setEditing(false);
           setNotice(t("Profil je sačuvan."));

@@ -1,12 +1,13 @@
 "use client";
 import { useMemo } from "react";
+import type { AccountOverviewFacts } from "../../lib/account-overview";
 import type { bookingRequest } from "../../lib/booking-client";
 import type { MessagingRequest } from "../../lib/messaging-client";
 import type { VisualDesign } from "../../lib/visual-design";
+import { AccountHome } from "../account/AccountHome";
 import { AccountSummary } from "../account/AccountOverview";
 import account from "../account/account.module.css";
-import { AccountApprovals, type AdminAccountRequest } from "../admin/AccountApprovals";
-import admin from "../admin/admin.module.css";
+import { useWide } from "../account/use-wide";
 import { AuthForm } from "../auth/AuthForm";
 import { PublicBooking } from "../booking/PublicBooking";
 import { DirectoryResultCard } from "../directory/DirectoryResultCard";
@@ -15,7 +16,6 @@ import { PublicBusinessProfile } from "../directory/PublicBusinessProfile";
 import search from "../directory/public-search.module.css";
 import { HomeCategoryRow } from "../home/HomeCategoryRow";
 import { HomeBusinessRail, HomeSurface } from "../home/HomeSurface";
-import { Icon } from "../Icon";
 import { MessagingInbox } from "../messaging/MessagingInbox";
 import { PersonalProfileCard } from "../people/PersonalProfileCard";
 import { useBookingPreview } from "../preview/BookingPreviewState";
@@ -67,17 +67,46 @@ const rowSlots = {
   ),
   sponsored: null,
 };
-const readFixtureAccounts: AdminAccountRequest = async (path, init) => {
-  if (init?.method && init.method !== "GET") return Response.json({}, { status: 405 });
-  const query = new URL(path, "https://fixture.invalid").searchParams;
-  const approval = query.get("approval") || "pending";
-  return Response.json({
-    approval,
-    page: Number(query.get("page") || 1),
-    accounts: [],
-    limit: 30,
-    hasMore: false,
-  });
+const ownBusinesses = [
+  {
+    id: "00000000-0000-4000-8000-000000000001",
+    title: "Pekara Zlatno zrno",
+    status: "published",
+  },
+  {
+    id: "00000000-0000-4000-8000-000000000002",
+    title: "Zlatno zrno catering",
+    status: "pending",
+  },
+] as const;
+const accountFacts: Omit<AccountOverviewFacts, "accountId"> = {
+  joinedAt: "2026-11-01T09:00:00Z",
+  businesses: 2,
+  businessList: [...ownBusinesses],
+  package: "business",
+  businessLimit: 10,
+  unreadThreads: 1,
+  promotedBusinesses: 1,
+  home: {
+    week: { views: 128, bookings: 6, contacts: 14 },
+    waiting: [
+      {
+        kind: "message",
+        at: "2026-12-20T09:00:00Z",
+        href: "/nalog?odjeljak=poruke",
+        name: "Amra",
+        text: "Selam, radite li u petak?",
+        content: "text",
+      },
+    ],
+    requests: 0,
+    businesses: ownBusinesses.map((business) => ({
+      ...business,
+      category: "Hrana i piće",
+      changes: false,
+      suspended: false,
+    })),
+  },
 };
 const sampleThreadTarget = { kind: "person", targetId: "preview-designer" } as const;
 function FixtureBooking() {
@@ -131,6 +160,7 @@ export function SimulatorScreens({
   design: VisualDesign;
 }) {
   const person = usePeoplePreview();
+  const wide = useWide();
   if (screen === "home")
     return (
       <HomeSurface
@@ -167,114 +197,32 @@ export function SimulatorScreens({
         <FixtureBooking />
       </PublicBusinessProfile>
     );
-  if (screen === "admin")
+  const profile = person.getProfile();
+  if (screen === "profile")
     return (
-      <main className={admin.layout}>
-        <aside className={admin.sidebar}>
-          <div className={admin.identity}>
-            <span>
-              <Icon name="shield" />
-            </span>
-            <div>
-              <strong>Administracija</strong>
-              <small>Administrator</small>
-            </div>
-          </div>
-          <nav aria-label="Administratorski odjeljci">
-            <button type="button" aria-current="page">
-              <Icon name="people" />
-              Nalozi
-            </button>
-            <a href="/pretraga">
-              <Icon name="shop" />
-              Djelatnosti
-            </a>
-          </nav>
-        </aside>
-        <section className={admin.content} data-design="admin-panel">
-          <header className={admin.pageHeading} data-design="admin-heading">
-            <h1>Korisnički nalozi</h1>
-          </header>
-          <AccountApprovals
-            embedded
-            expectedAccountId="design-owner-fixture"
-            request={readFixtureAccounts}
-          />
-        </section>
+      <main className={search.page}>
+        <PersonalProfileCard profile={profile} photoUrl={null} coverUrl={null} />
       </main>
     );
-  const profile = (
-    <PersonalProfileCard profile={person.getProfile()} photoUrl={null} coverUrl={null} />
-  );
-  if (screen === "profile") return <main className={search.page}>{profile}</main>;
   if (screen === "booking")
     return (
       <main className={search.page}>
         <FixtureBooking />
       </main>
     );
+  const facts = { ...accountFacts, accountId: profile.id };
   return (
     <main className={account.layout}>
-      <aside className={account.sidebar} data-design="account-sidebar">
-        <div className={account.identity}>
-          <span aria-hidden="true">A</span>
-          <div>
-            <strong>{person.getProfile().name}</strong>
-            <small>Moj AhiBizz</small>
-          </div>
-        </div>
-        <div className={account.navigationViewport}>
-          <nav aria-label="Moj profil">
-            <a href="/nalog" aria-current={screen === "account" ? "page" : undefined}>
-              <Icon name="home" />
-              Pregled
-            </a>
-            <a href="/nalog?odjeljak=djelatnosti">
-              <Icon name="shop" />
-              Djelatnosti
-            </a>
-            <a
-              href="/nalog?odjeljak=poruke"
-              aria-current={screen === "messages" ? "page" : undefined}
-            >
-              <Icon name="message" />
-              Poruke
-            </a>
-            <a href="/nalog?odjeljak=termini">
-              <Icon name="calendar" />
-              Moji termini
-            </a>
-          </nav>
-        </div>
-      </aside>
       <section className={account.content} data-design="account-panel">
         {screen === "messages" ? (
           <FixtureInbox />
+        ) : wide ? (
+          <AccountHome accountId={profile.id} name={profile.name} facts={facts} />
         ) : (
           <AccountSummary
-            facts={{
-              accountId: person.getProfile().id,
-              joinedAt: "2026-11-01T09:00:00Z",
-              businesses: 2,
-              businessList: [
-                {
-                  id: "00000000-0000-4000-8000-000000000001",
-                  title: "Pekara Zlatno zrno",
-                  status: "published",
-                },
-                {
-                  id: "00000000-0000-4000-8000-000000000002",
-                  title: "Zlatno zrno catering",
-                  status: "pending",
-                },
-              ],
-              package: "business",
-              businessLimit: 10,
-              unreadThreads: 1,
-              promotedBusinesses: 1,
-            }}
-            name={person.getProfile().name}
-            profile={person.getProfile()}
+            facts={facts}
+            name={profile.name}
+            profile={profile}
             onSection={() => {}}
             onAddBusiness={() => {}}
           />

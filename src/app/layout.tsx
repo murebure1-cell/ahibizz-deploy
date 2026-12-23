@@ -8,6 +8,7 @@ import { localeMessages } from "../lib/i18n/translate-catalog";
 import { wwwAliasBootstrap } from "../lib/origin-alias";
 import { installCaptureBootstrap } from "../lib/pwa-install";
 import { configuredOrigin } from "../server/auth-availability";
+import { contentTextOverrides } from "../server/content-texts";
 import { getLocale, getTranslator } from "../server/i18n";
 import { siteOrigin } from "../server/site-origin";
 import "./globals.css";
@@ -96,7 +97,11 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <a className="skip-link" href="#glavni-sadrzaj">
           {t("Preskoči na sadržaj")}
         </a>
-        <LocaleProvider locale={locale} messages={localeMessages(locale)}>
+        <LocaleProvider
+          locale={locale}
+          messages={localeMessages(locale)}
+          overrides={await contentTextOverrides(locale)}
+        >
           <AppProviders>{children}</AppProviders>
         </LocaleProvider>
       </body>

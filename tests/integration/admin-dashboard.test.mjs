@@ -4,14 +4,19 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { loadMigrations, runMigrations } from "../../scripts/migrate.mjs";
+import { readAdminStatistics } from "../../src/lib/admin-overview.ts";
 import { readAnalytics } from "../../src/server/account-analytics.ts";
 import { readAdminHome } from "../../src/server/admin/home.ts";
-import { membershipsCsv, readAdminMembershipRows } from "../../src/server/admin-memberships.ts";
+import { readAdminMembershipRows } from "../../src/server/admin-memberships.ts";
 import { readPositive } from "../../src/server/admin-overview.ts";
 import { readAdminStatisticsRows, statisticsCsv } from "../../src/server/admin-statistics.ts";
 import { readAdminTodayQueues } from "../../src/server/admin-today.ts";
 import { recordView } from "../../src/server/views.ts";
+import { contentCases } from "./admin-content-cases.mjs";
+import { decisionCases } from "./admin-decision-cases.mjs";
 import { memberCases } from "./admin-member-cases.mjs";
+import { numberCases } from "./admin-numbers-cases.mjs";
+import { systemCases } from "./admin-system-cases.mjs";
 import { integrationConfiguration } from "./postgres.test.mjs";
 
 /**
@@ -142,8 +147,15 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         assert.equal(home.figures.viewsYesterday, 10);
         assert.equal(home.figures.bookingsWeek, 1);
         assert.equal(home.figures.paidMonth, null);
-        // b4 has neither a pin nor a picture; m3 and m7 have not confirmed for over three days.
-        assert.deepEqual(home.attention, { noPhoto: 1, noPin: 1, unconfirmed: 2, ending: 0 });
+        // b4 has no pin, no picture and one word for a description; m3 and m7 have not confirmed
+        // for over three days.
+        assert.deepEqual(home.attention, {
+          noPhoto: 1,
+          noPin: 1,
+          noDescription: 1,
+          unconfirmed: 2,
+          ending: 0,
+        });
         assert.deepEqual(home.reminders, []);
         assert.deepEqual(home.cases.map((item) => item.kind).sort(), [
           "accounts",
@@ -176,20 +188,31 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         assert.ok(waited > 47 * 3600_000 && waited < 49 * 3600_000, `waited ${waited} ms`);
 
         await memberCases(client, { b1, b4 });
+        await numberCases(client, { b1, b4, b5 });
+        await decisionCases(client, { b1, b4, b5 });
+        await contentCases(client, { b1, b4 });
+        await systemCases(client);
 
+        // Billing off, nobody chose a membership: everyone holds Basic, the administration none.
         const memberships = await readAdminMembershipRows(client);
-        assert.deepEqual(memberships.counts, { basic: 3, startup: 0, business: 0 });
+        assert.deepEqual(memberships.members, { basic: 7, startup: 0, business: 0 });
+        assert.equal(memberships.counts.svi, 8);
+        assert.equal(memberships.paidMonth, null);
         assert.deepEqual(
-          memberships.rows.map((row) => [row.userId, row.package, row.businesses, row.limit]),
+          memberships.rows
+            .filter((row) => row.businesses)
+            .map((row) => [row.userId, row.package, row.businesses, row.limit]),
           [
             ["m1", "basic", 1, 1],
             ["m4", "basic", 1, 1],
             ["m5", "basic", 1, 1],
           ],
         );
-        assert.doesNotMatch(membershipsCsv(memberships), /kraj|isti[cč]e|uplat/i);
 
         const statistics = await readAdminStatisticsRows(client, 7);
+        assert.deepEqual(readAdminStatistics(JSON.parse(JSON.stringify(statistics))), statistics);
+        assert.deepEqual(statistics.packages, memberships.members);
+        assert.deepEqual(statistics.positive, await readPositive(client));
         assert.equal(statistics.registrations.length, 7);
         assert.equal(statistics.registrations.reduce((sum, row) => sum + row.count, 0) >= 5, true);
         assert.deepEqual(statistics.funnel, { views: 45, messageTouches: 4, bookings: 1 });

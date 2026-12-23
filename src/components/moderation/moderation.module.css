@@ -1,80 +1,8 @@
 /*
- * Warnings and inspection as drawn (board "Opomene, inspekcija i recenzije"). The bar, the groups
- * and the rows are the list screens' own (ui/rows.module.css); notices, state links and pages are
- * the administration's (admin/investor-applications.module.css). This holds the rest: the tabs,
- * a card per report or finding, rule chips, form fields, photos and the account's head.
+ * Reporting a business, an inspector's task and what an owner reads about warnings. The bar, the
+ * groups and the rows are the list screens' own (ui/rows.module.css); the administration's side
+ * has its own (admin/reports.module.css, ui/panel.module.css).
  */
-.tabs {
-  display: flex;
-  gap: 8px;
-  padding: var(--rows-gap, 14px) var(--rows-inset, 20px) 0;
-}
-.tabs button {
-  min-height: 40px;
-  padding: 0 16px;
-  border: 1px solid var(--ui-border-strong);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--ui-text);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.tabs button[aria-pressed="true"] {
-  border-color: var(--ui-inverse);
-  background: var(--ui-inverse);
-  color: var(--ui-on-inverse);
-}
-
-.list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: var(--rows-gap, 14px) var(--rows-inset, 20px) 0;
-}
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 14px 16px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-lg);
-  background: var(--ui-surface);
-}
-.card h3 {
-  margin: 0;
-  font-size: 16px;
-  line-height: 22px;
-  font-weight: 800;
-  overflow-wrap: anywhere;
-}
-.card p {
-  margin: 0;
-  color: var(--ui-text-secondary);
-  font-size: 14px;
-  line-height: 20px;
-  overflow-wrap: anywhere;
-  white-space: pre-line;
-}
-.card .meta {
-  color: var(--ui-muted);
-  font-size: 13px;
-  line-height: 18px;
-  white-space: normal;
-}
-.cardTop {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
-}
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 6px;
-}
 .button {
   display: inline-flex;
   align-items: center;
@@ -127,13 +55,6 @@
   font-size: 13px;
   line-height: 18px;
 }
-.empty {
-  margin: 0;
-  padding: var(--rows-gap, 18px) var(--rows-inset, 24px) 0;
-  color: var(--ui-muted);
-  font-size: 14px;
-  line-height: 20px;
-}
 
 /* A form in a card or in a sheet: labelled fields one under another. */
 .form {
@@ -175,12 +96,6 @@
   font-size: 16px;
   outline-offset: 2px;
 }
-.fieldEmpty {
-  margin: 0;
-  color: var(--ui-muted);
-  font-size: 14px;
-  line-height: 20px;
-}
 .field textarea {
   resize: vertical;
 }
@@ -188,19 +103,6 @@
   color: var(--ui-muted);
   font-size: 13px;
   line-height: 18px;
-}
-.value {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  min-height: 48px;
-  padding: 10px 14px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-surface);
-  font-weight: 700;
-  overflow-wrap: anywhere;
 }
 
 /* Choices drawn as chips: one rule, one finding, one source, a city. */
@@ -356,81 +258,12 @@
   color: var(--ui-accent-text);
 }
 
-/* The account's head on screens 1 and 7. */
-.who {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: var(--rows-gap, 16px) var(--rows-inset, 20px) 0;
-}
-.avatar {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  background: var(--ui-inverse);
-  color: var(--ui-on-inverse);
-  font-size: 16px;
-  font-weight: 800;
-}
-.who strong {
-  display: block;
-  font-size: 18px;
-  line-height: 24px;
-  overflow-wrap: anywhere;
-}
-/* The line under the name; the avatar is a span of its own and keeps its colours. */
-.who div span {
-  color: var(--ui-muted);
-  font-size: 13px;
-  line-height: 18px;
-}
-.who div span[data-tone="danger"] {
-  color: var(--ui-danger);
-}
-
-/* "Cijeli nalog" and other cards of one danger action. */
-.dangerCard {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin: var(--rows-gap, 18px) var(--rows-inset, 20px) 0;
-  padding: 16px;
-  border: 1px solid var(--ui-danger-border);
-  border-radius: var(--ui-radius-lg);
-  background: var(--ui-danger-soft);
-}
-.dangerCard h2 {
-  margin: 0;
-  color: var(--ui-danger);
-  font-size: 15px;
-  line-height: 20px;
-  font-weight: 800;
-}
-.dangerCard p {
-  margin: 0;
-  color: var(--ui-text-secondary);
-  font-size: 14px;
-  line-height: 20px;
-}
-.dangerCard .button {
-  align-self: flex-start;
-}
-
 /* Text in a sheet. */
 .sheetText {
   margin: 0;
   color: var(--ui-text-secondary);
   font-size: 15px;
   line-height: 22px;
-}
-.sheetActions {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 4px;
 }
 
 .alert {
@@ -560,29 +393,6 @@
   white-space: nowrap;
 }
 
-/* Evidence of a finding in a sheet. */
-.gallery {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-.gallery img {
-  width: 100%;
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-surface-soft);
-}
-.evidence {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 0;
-}
-.evidence figcaption {
-  color: var(--ui-text-secondary);
-  font-size: 12px;
-  font-weight: 700;
-}
-
 /* A reported review, quoted: in the owner's sheet and on the administration's card. */
 .quote {
   display: flex;
@@ -611,8 +421,6 @@
 }
 
 @media (min-width: 761px) {
-  .tabs,
-  .list,
   .form {
     padding-inline: var(--rows-inset, 20px);
   }

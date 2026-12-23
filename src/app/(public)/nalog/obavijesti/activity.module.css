@@ -50,14 +50,14 @@
 .count,
 .notice {
   margin: 0;
-  padding: 0 var(--space-5);
+  padding: 0 var(--rows-inset, var(--space-5));
   color: var(--ui-muted);
   font-size: var(--fs-meta);
   line-height: var(--lh-meta);
   font-weight: var(--fw-semibold);
 }
 .group {
-  padding: 28px var(--space-4) 0;
+  padding: 28px var(--rows-inset, var(--space-4)) 0;
 }
 .group h2 {
   margin: 0 0 var(--space-2);
@@ -183,7 +183,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-5) var(--space-4) 0;
+  padding: var(--space-5) var(--rows-inset, var(--space-4)) 0;
 }
 .secondary {
   display: inline-flex;

@@ -301,6 +301,19 @@ export const content: Messages = {
       "يظهر الفيديو وصورة الغلاف 24 ساعة كحد أقصى بعد النشر، ثم يُحذفان تلقائيًا. يُحذف الرفع غير المكتمل بعد 24 ساعة.",
       "video ve kapak yayından sonra en fazla 24 saat görünür. Ardından otomatik olarak silinir. Tamamlanmamış yükleme 24 saat sonra silinir.",
     ],
+  "Pitanja podršci": [
+    "Questions to support",
+    "Fragen an den Support",
+    "الأسئلة إلى الدعم",
+    "Desteğe sorular",
+  ],
+  "pitanje i odgovor vidiš samo ti i administracija. Uz nalog administracija može zapisati kratku bilješku o dogovoru s tobom i podsjetnik; to vidi samo ona. Sve se briše s nalogom.":
+    [
+      "only you and the administration see the question and the answer. The administration can keep a short note with your account about what was agreed with you, and a reminder; only it sees them. Everything is deleted with the account.",
+      "die Frage und die Antwort siehst nur du und die Verwaltung. Die Verwaltung kann zu deinem Konto eine kurze Notiz über das mit dir Vereinbarte und eine Erinnerung festhalten; das sieht nur sie. Alles wird mit dem Konto gelöscht.",
+      "لا يرى السؤال والجواب إلا أنت والإدارة. ويمكن للإدارة أن تدوّن مع حسابك ملاحظة قصيرة عمّا اتُّفق عليه معك وتذكيرًا؛ ولا يراهما سواها. ويُحذف كل ذلك مع الحساب.",
+      "soruyu ve yanıtı yalnızca sen ve yönetim görür. Yönetim, hesabının yanına seninle varılan anlaşma hakkında kısa bir not ve bir hatırlatma yazabilir; bunları yalnızca o görür. Hepsi hesapla birlikte silinir.",
+    ],
   "Recenzije, poruke i prijave sadržaja": [
     "Reviews, messages and content reports",
     "Bewertungen, Nachrichten und Inhaltsmeldungen",

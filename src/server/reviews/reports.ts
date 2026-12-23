@@ -284,9 +284,18 @@ export function createReviewReports(auth: AuthService, pool: Pool) {
       });
     },
 
-    /** Recenzije, screen 4: open (with an inspector out) or resolved, 30 a page. */
-    async list(headers: Headers, stateInput: unknown, page: number): Promise<ReviewReportPage> {
+    /**
+     * Recenzije, screen 4: open (with an inspector out) or resolved, 30 a page; with `idInput`
+     * only that one, while it is in that state.
+     */
+    async list(
+      headers: Headers,
+      stateInput: unknown,
+      page: number,
+      idInput: string | null = null,
+    ): Promise<ReviewReportPage> {
       const state = readReviewReportState(stateInput);
+      const id = idInput === null ? null : moderationUuid(idInput);
       if (!Number.isSafeInteger(page) || page < 0 || page > 9999) refuse(400, "INVALID_REQUEST");
       return admin(headers, "read", async (client, actor) => {
         const order = state === "open" ? "rr.created_at, rr.id" : "rr.decided_at DESC, rr.id DESC";
@@ -313,9 +322,9 @@ export function createReviewReports(auth: AuthService, pool: Pool) {
            JOIN business_review r ON r.id = rr.review_id
            JOIN directory_business b ON b.id = rr.business_id
            LEFT JOIN auth_user a ON a.id = r.author_user_id
-           WHERE rr.status = ANY($1::text[])
+           WHERE rr.status = ANY($1::text[]) AND ($4::uuid IS NULL OR rr.id = $4)
            ORDER BY ${order} LIMIT $2 OFFSET $3`,
-          [stateStatuses[state], reviewReportPageSize + 1, page * reviewReportPageSize],
+          [stateStatuses[state], reviewReportPageSize + 1, page * reviewReportPageSize, id],
         );
         const counted = await client.query<{ count: number }>(
           `SELECT count(*)::int AS count FROM business_review_report

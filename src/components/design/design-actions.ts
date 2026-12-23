@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath, updateTag } from "next/cache";
 import { headers } from "next/headers";
+import { contentPaths } from "../../lib/admin-navigation";
 import type { VisualDesign } from "../../lib/visual-design";
 import { AccountAccessError } from "../../server/auth/accounts";
 import {
@@ -28,6 +29,8 @@ export async function saveVisualDesign(
       updateTag(visualDesignTag);
       revalidatePath("/", "layout");
     }
+    // The browser's way back would otherwise show the designer as it was first opened.
+    revalidatePath(contentPaths.design);
     return { ok: true, state };
   } catch (error) {
     const status = error instanceof AccountAccessError ? error.status : 503;

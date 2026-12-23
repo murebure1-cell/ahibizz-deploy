@@ -34,7 +34,7 @@ export function AdminToday({ accountId }: { accountId: string }) {
   const now = new Date();
   return (
     <>
-      <AdminHead title="Danas" lead={homeDayLine(now, "bs")}>
+      <AdminHead title="Danas" lead={<span className={panel.wide}>{homeDayLine(now, "bs")}</span>}>
         {shell && (
           <Link
             href={adminSectionPath("system")}
@@ -116,12 +116,23 @@ function Figures({ figures, now }: { figures: AdminHome["figures"]; now: Date })
                   id: "paid",
                   label: "Uplate",
                   value: kmText(figures.paidMonth),
-                  note: inThisMonth(now),
+                  note: `${inThisMonth(now)}${figures.trial ? ", probno" : ""}`,
                 },
               ]),
         ]}
       />
     </div>
+  );
+}
+
+/** "prije 2 h", and on a phone "2 h". */
+function Waiting({ since }: { since: string }) {
+  const words = since.replace(/^prije /, "");
+  return (
+    <>
+      {words !== since && <span className={panel.wide}>prije </span>}
+      {words}
+    </>
   );
 }
 
@@ -139,7 +150,7 @@ function Cases({ cases, total, now }: { cases: AdminCase[]; total: number; now: 
             tone={item.kind === "payments" ? "danger" : undefined}
             title={item.title}
             sub={item.detail}
-            end={waitingSince(item.at, now)}
+            end={<Waiting since={waitingSince(item.at, now)} />}
             href={item.href}
           />
         ))}
@@ -194,9 +205,14 @@ function Attention({ attention }: { attention: AdminHome["attention"] }) {
       href: adminListPath("businesses", "bez-tacke"),
     },
     {
+      title: "Bez opisa ili s kratkim opisom",
+      count: attention.noDescription,
+      href: adminListPath("businesses", "kratak-opis"),
+    },
+    {
       title: "Email nije potvrđen duže od 3 dana",
       count: attention.unconfirmed,
-      href: adminListPath("accounts", "email"),
+      href: adminListPath("accounts", "email-dugo"),
     },
     {
       title: "Plaćeno mjesto ističe ove sedmice",

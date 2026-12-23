@@ -27,6 +27,7 @@ export async function memberCases(client, { b1, b4 }) {
       svi: 8,
       odobrenje: 1,
       email: 3,
+      "email-dugo": 2,
       "bez-djelatnosti": 0,
       nacrt: 0,
       objavljena: 2,
@@ -49,6 +50,7 @@ export async function memberCases(client, { b1, b4 }) {
     assert.equal(row(first, "owner").membership, null);
     for (const [show, expected] of [
       ["email", ["m3", "m6", "m7"]],
+      ["email-dugo", ["m3", "m7"]],
       ["odobrenje", ["m2"]],
       ["objavljena", ["m1", "m4"]],
       ["suspendovani", []],
@@ -165,10 +167,7 @@ export async function memberCases(client, { b1, b4 }) {
     assert.equal(told("Plaćena članarina Startup").detail, "80,00 KM");
     assert.equal(told("Plaćena članarina Business"), undefined);
     assert.equal(told("Kupljeno 550 kredita").detail, "50,00 KM");
-    assert.equal(
-      told("Izmjene poslane na pregled").detail,
-      "Djelatnost m1: opis i adresa",
-    );
+    assert.equal(told("Izmjene poslane na pregled").detail, "Djelatnost m1: opis i adresa");
     assert.deepEqual(
       card.events.filter((event) => event.title === "Pitanje za pomoć").map((item) => item.detail),
       ["Gdje su računi? Čeka odgovor.", "Kako da dodam reel? Odgovoreno za 2 sata."],
@@ -176,7 +175,10 @@ export async function memberCases(client, { b1, b4 }) {
     assert.equal(told("Nalog napravljen").detail, "Prijava emailom");
     assert.deepEqual(
       card.events.map((event) => event.at),
-      card.events.map((event) => event.at).sort().reverse(),
+      card.events
+        .map((event) => event.at)
+        .sort()
+        .reverse(),
     );
     // What m1 reported about the business of m4 stands on the card of m1 only.
     assert.equal(told("Poslana prijava: djelatnost").detail, "Pogrešna adresa. Čeka odgovor.");

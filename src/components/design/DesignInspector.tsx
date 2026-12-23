@@ -1,13 +1,14 @@
 "use client";
+import { type ComponentProps, Fragment, useState } from "react";
 import {
   type DesignProperty,
   type DesignVariant,
   designProperties,
-  homeCoverId,
-  homeCoverPhotos,
   homeSections,
   type VisualDesign,
 } from "../../lib/visual-design";
+import { phArrowBendUpLeft, phArrowUp, phCaretDown } from "../ph-icons";
+import { Ph, panel } from "../ui/Panel";
 import styles from "./visual-designer.module.css";
 
 const groups = [
@@ -71,6 +72,33 @@ function optionLabel(property: DesignProperty, value: string, index: number) {
   if (property.name === "backdrop-filter") return value.replace("blur(", "").replace(")", "");
   return value;
 }
+/** The "1" on the way to "16" is no size yet: it stays in the field, and counts once it is one. */
+function LengthInput({
+  value,
+  onLength,
+  ...input
+}: Omit<ComponentProps<"input">, "value"> & {
+  value: string;
+  onLength: (length: string | undefined) => void;
+}) {
+  const [typed, setTyped] = useState<string | null>(null);
+  return (
+    <input
+      {...input}
+      type="number"
+      className={panel.input}
+      step={1}
+      value={typed ?? value}
+      onChange={(e) => {
+        const n = e.target.valueAsNumber;
+        setTyped(e.target.value);
+        if (Number.isNaN(n)) onLength(undefined);
+        else if (Number.isInteger(n) && e.target.validity.valid) onLength(`${n}px`);
+      }}
+      onBlur={() => setTyped(null)}
+    />
+  );
+}
 export function StyleInspector({
   target,
   variant,
@@ -103,8 +131,11 @@ export function StyleInspector({
         .filter((g) => g.label !== "Fotografija" || target.endsWith("photo"))
         .map((group, index) => (
           <details key={group.label} className={styles.group} open={index === 0 || undefined}>
-            <summary>{group.label}</summary>
-            <div className={styles.fieldList}>
+            <summary>
+              {group.label}
+              <Ph icon={phCaretDown} size={16} />
+            </summary>
+            <div className={styles.properties}>
               {designProperties
                 .filter((prop) => group.matches(prop.name))
                 .map((prop) => {
@@ -114,79 +145,71 @@ export function StyleInspector({
                   const hex = toHex(value ?? current) ?? "#23364a",
                     alpha = hex.length === 9 ? Number.parseInt(hex.slice(7), 16) : 255;
                   return (
-                    <div key={prop.name} className={styles.field}>
-                      <label htmlFor={id}>{prop.label}</label>
-                      <div className={styles.propertyValue}>
-                        {prop.kind === "color" ? (
-                          <input
-                            id={id}
-                            type="color"
-                            value={hex.slice(0, 7)}
-                            onChange={(e) =>
-                              set(
-                                prop.name,
-                                e.target.value +
-                                  (prop.name === "background-color" && alpha < 255
-                                    ? alpha.toString(16).padStart(2, "0")
-                                    : ""),
-                              )
-                            }
-                          />
-                        ) : prop.kind === "length" ? (
-                          <input
-                            id={id}
-                            type="number"
-                            min={prop.min}
-                            max={prop.max}
-                            step={1}
-                            placeholder={current?.split(" ")[0]?.replace("px", "") || "–"}
-                            value={value?.slice(0, -2) ?? ""}
-                            onChange={(e) => {
-                              const v = e.target.value;
-                              if (v === "") {
-                                set(prop.name, undefined);
-                                return;
+                    <Fragment key={prop.name}>
+                      <div className={styles.property}>
+                        <label className={panel.field} htmlFor={id}>
+                          <span>{prop.label}</span>
+                          {prop.kind === "color" ? (
+                            <input
+                              id={id}
+                              type="color"
+                              className={panel.input}
+                              value={hex.slice(0, 7)}
+                              onChange={(e) =>
+                                set(
+                                  prop.name,
+                                  e.target.value +
+                                    (prop.name === "background-color" && alpha < 255
+                                      ? alpha.toString(16).padStart(2, "0")
+                                      : ""),
+                                )
                               }
-                              const n = Number(v);
-                              if (
-                                Number.isInteger(n) &&
-                                n >= (prop.min ?? 0) &&
-                                n <= (prop.max ?? 99)
-                              )
-                                set(prop.name, `${n}px`);
-                            }}
-                          />
-                        ) : (
-                          <select
-                            id={id}
-                            value={value ?? ""}
-                            onChange={(e) => set(prop.name, e.target.value || undefined)}
-                          >
-                            <option value="">Iz teme</option>
-                            {prop.options?.map((option, i) => (
-                              <option key={option} value={option}>
-                                {optionLabel(prop, option, i)}
-                              </option>
-                            ))}
-                          </select>
-                        )}
-                        {value !== undefined && (
+                            />
+                          ) : prop.kind === "length" ? (
+                            <LengthInput
+                              id={id}
+                              min={prop.min}
+                              max={prop.max}
+                              placeholder={current?.split(" ")[0]?.replace("px", "") || "–"}
+                              value={value?.slice(0, -2) ?? ""}
+                              onLength={(length) => set(prop.name, length)}
+                            />
+                          ) : (
+                            <select
+                              id={id}
+                              className={panel.input}
+                              value={value ?? ""}
+                              onChange={(e) => set(prop.name, e.target.value || undefined)}
+                            >
+                              <option value="">Iz teme</option>
+                              {prop.options?.map((option, i) => (
+                                <option key={option} value={option}>
+                                  {optionLabel(prop, option, i)}
+                                </option>
+                              ))}
+                            </select>
+                          )}
+                        </label>
+                        {/* A list has "Iz teme" among its choices. */}
+                        {value !== undefined && !prop.options && (
                           <button
                             type="button"
-                            className={styles.clear}
-                            aria-label={`Vrati iz teme — ${prop.label}`}
+                            className={panel.round}
+                            aria-label={`Vrati iz teme: ${prop.label}`}
                             title="Vrati iz teme"
                             onClick={() => set(prop.name, undefined)}
                           >
-                            ↺
+                            <Ph icon={phArrowBendUpLeft} size={20} />
                           </button>
                         )}
                       </div>
                       {prop.name === "background-color" && (
-                        <div className={styles.alpha}>
-                          <label htmlFor="surface-alpha">Neprozirnost</label>
+                        <label className={`${panel.field} ${styles.alpha}`}>
+                          <span>
+                            Neprozirnost pozadine
+                            <output>{Math.round((alpha / 255) * 100)}%</output>
+                          </span>
                           <input
-                            id="surface-alpha"
                             type="range"
                             min="0"
                             max="100"
@@ -200,10 +223,9 @@ export function StyleInspector({
                               );
                             }}
                           />
-                          <output>{Math.round((alpha / 255) * 100)}%</output>
-                        </div>
+                        </label>
                       )}
-                    </div>
+                    </Fragment>
                   );
                 })}
             </div>
@@ -227,86 +249,70 @@ export function HomeEditor({
     change({ ...design, homeOrder: order });
   }
   return (
-    <details className={styles.group}>
-      <summary>Sadržaj početne</summary>
-      <div className={styles.fieldList}>
-        <label className={styles.textField}>
-          Naslovna fotografija
-          <select
-            value={homeCoverId(design.heroImage)}
-            onChange={(event) => change({ ...design, heroImage: homeCoverId(event.target.value) })}
-          >
-            {Object.entries(homeCoverPhotos).map(([id, photo]) => (
-              <option key={id} value={id}>
-                {photo.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className={styles.textField}>
-          Glavni naslov
-          <textarea
-            aria-label="Glavni naslov"
-            maxLength={100}
-            rows={2}
-            value={design.heroTitle}
-            onChange={(e) => change({ ...design, heroTitle: e.target.value })}
-          />
-        </label>
-        <label className={styles.textField}>
-          Podnaslov
-          <textarea
-            aria-label="Podnaslov"
-            maxLength={160}
-            rows={2}
-            value={design.heroSubtitle ?? ""}
-            onChange={(e) => change({ ...design, heroSubtitle: e.target.value })}
-          />
-        </label>
-        <h3>Redoslijed sekcija</h3>
-        <ol className={styles.orderList}>
-          {design.homeOrder.map((id, i) => {
-            const label = homeSections.find((s) => s.id === id)?.label ?? id;
-            return (
-              <li key={id}>
-                <label>
-                  <span>{label}</span>
-                  <input
-                    aria-label={`Naslov sekcije — ${label}`}
-                    placeholder={label}
-                    maxLength={75}
-                    value={design.sectionTitles?.[id] ?? ""}
-                    onChange={(e) =>
-                      change({
-                        ...design,
-                        sectionTitles: { ...design.sectionTitles, [id]: e.target.value },
-                      })
-                    }
-                  />
-                </label>
-                <div>
-                  <button
-                    type="button"
-                    disabled={i === 0}
-                    aria-label={`Pomjeri gore — ${label}`}
-                    onClick={() => move(i, -1)}
-                  >
-                    ↑
-                  </button>
-                  <button
-                    type="button"
-                    disabled={i === design.homeOrder.length - 1}
-                    aria-label={`Pomjeri dolje — ${label}`}
-                    onClick={() => move(i, 1)}
-                  >
-                    ↓
-                  </button>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-      </div>
-    </details>
+    <>
+      <label className={panel.field}>
+        <span>Glavni naslov</span>
+        <textarea
+          className={panel.input}
+          maxLength={100}
+          rows={2}
+          value={design.heroTitle}
+          onChange={(e) => change({ ...design, heroTitle: e.target.value })}
+        />
+      </label>
+      <label className={panel.field}>
+        <span>Podnaslov</span>
+        <textarea
+          className={panel.input}
+          maxLength={160}
+          rows={2}
+          value={design.heroSubtitle ?? ""}
+          onChange={(e) => change({ ...design, heroSubtitle: e.target.value })}
+        />
+      </label>
+      <h3>Redoslijed i naslovi</h3>
+      <ol className={styles.order}>
+        {design.homeOrder.map((id, i) => {
+          const label = homeSections.find((s) => s.id === id)?.label ?? id;
+          return (
+            <li key={id} className={styles.titled}>
+              <label className={panel.field}>
+                <span>{label}</span>
+                <input
+                  className={panel.input}
+                  placeholder={label}
+                  maxLength={75}
+                  value={design.sectionTitles?.[id] ?? ""}
+                  onChange={(e) =>
+                    change({
+                      ...design,
+                      sectionTitles: { ...design.sectionTitles, [id]: e.target.value },
+                    })
+                  }
+                />
+              </label>
+              <button
+                type="button"
+                className={panel.round}
+                disabled={i === 0}
+                aria-label={`Pomjeri gore: ${label}`}
+                onClick={() => move(i, -1)}
+              >
+                <Ph icon={phArrowUp} size={20} />
+              </button>
+              <button
+                type="button"
+                className={panel.round}
+                disabled={i === design.homeOrder.length - 1}
+                aria-label={`Pomjeri dolje: ${label}`}
+                onClick={() => move(i, 1)}
+              >
+                <Ph icon={phArrowUp} size={20} className={panel.down} />
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </>
   );
 }

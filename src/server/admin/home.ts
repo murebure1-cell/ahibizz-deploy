@@ -13,19 +13,19 @@ import {
   adminSectionPath,
   investorApplicationsPath,
   memberCardPath,
-  moderationQueuePath,
   reportPath,
-  reviewReportsPath,
   sponsoredBannersPath,
 } from "../../lib/admin-navigation";
 import type { AdminQueueId } from "../../lib/admin-today";
-import { type FindingKind, findingKinds, moderationRules } from "../../lib/moderation";
-import { type ReviewReportReason, reviewReportReasons } from "../../lib/reviews";
+import { findingKinds, moderationRules } from "../../lib/moderation";
+import { reviewReportReasons } from "../../lib/reviews";
 import { type SupportSubject, supportCaseTitle } from "../../lib/support-requests";
 import { localToday, weekStart } from "../admin-overview";
 import { readHeldEvents, readPaidThisMonth } from "../billing/admin";
 import { billingMode } from "../billing/config";
 import { listPendingBanners } from "../promotions/sponsored";
+import { describedSql } from "./businesses";
+import { readWaitingReports, requestKind } from "./reports";
 
 type Query = Pick<PoolClient, "query">;
 
@@ -39,13 +39,6 @@ const line = (...parts: (string | null | undefined)[]) =>
     .filter(Boolean)
     .join(" · ")
     .slice(0, 200);
-
-export const requestKind = (subject: SupportSubject): AdminCaseKind =>
-  subject === "help"
-    ? "question"
-    : subject === "verification" || subject === "deletion"
-      ? subject
-      : "report";
 
 /** The same rows readAdminTodayQueues counts, one reader for each of its queues. */
 const queues: Record<AdminQueueId, (client: Query) => Promise<Waiting[]>> = {
@@ -159,46 +152,31 @@ const queues: Record<AdminQueueId, (client: Query) => Promise<Waiting[]>> = {
     }));
   },
   async reviews(client) {
-    const { rows } = await client.query<{
-      id: string;
-      business: string;
-      reason: ReviewReportReason;
-      at: Date;
-    }>(
-      `SELECT r.id, b.title AS business, r.reason, r.created_at AS at
-       FROM business_review_report r JOIN directory_business b ON b.id=r.business_id
-       WHERE r.status='open' ORDER BY r.created_at DESC LIMIT ${perQueue}`,
+    return (await readWaitingReports(client)).flatMap(({ id, business, reason, at }) =>
+      reason
+        ? {
+            id,
+            title: "Prijavljena recenzija",
+            detail: line(business, reviewReportReasons[reason]),
+            at,
+            href: reportPath(id),
+          }
+        : [],
     );
-    return rows.map(({ id, business, reason, at }) => ({
-      id,
-      title: "Prijavljena recenzija",
-      detail: line(business, reviewReportReasons[reason]),
-      at,
-      href: reviewReportsPath,
-    }));
   },
   async moderation(client) {
-    const { rows } = await client.query<{
-      id: string;
-      business: string;
-      rule: keyof typeof moderationRules | null;
-      finding: FindingKind | null;
-      at: Date;
-    }>(
-      `SELECT r.id, b.title AS business, r.rule, NULL::text AS finding, r.created_at AS at
-         FROM business_report r JOIN directory_business b ON b.id=r.business_id WHERE r.status='open'
-       UNION ALL
-       SELECT i.id, b.title, NULL, i.finding, i.reported_at
-         FROM inspection i JOIN directory_business b ON b.id=i.business_id WHERE i.status='reported'
-       ORDER BY at DESC LIMIT ${perQueue}`,
+    return (await readWaitingReports(client)).flatMap(
+      ({ id, kind, business, rule, finding, at }) =>
+        kind === "moderation"
+          ? {
+              id,
+              title: rule ? "Prijavljen prekršaj pravila" : "Inspektor je poslao nalaz",
+              detail: line(business, rule ? moderationRules[rule] : findingKinds[finding]),
+              at,
+              href: reportPath(id),
+            }
+          : [],
     );
-    return rows.map(({ id, business, rule, finding, at }) => ({
-      id,
-      title: rule ? "Prijavljen prekršaj pravila" : "Inspektor je poslao nalaz",
-      detail: line(business, rule ? moderationRules[rule] : finding && findingKinds[finding]),
-      at,
-      href: moderationQueuePath,
-    }));
   },
   async payments(client) {
     const mode = billingMode();
@@ -252,8 +230,9 @@ export async function readAdminHome(client: Query): Promise<AdminHome> {
       cases.push({ kind: queue as AdminCaseKind, ...row, at: row.at.toISOString() });
   cases.sort((a, b) => b.at.localeCompare(a.at));
 
+  const mode = billingMode();
   const { rows } = await client.query<
-    Omit<AdminHome["figures"], "paidMonth"> & AdminHome["attention"]
+    Omit<AdminHome["figures"], "paidMonth" | "trial"> & AdminHome["attention"]
   >(
     `WITH week AS (SELECT ${weekStart} AS start, ${weekStart} + interval '7 days' AS finish)
      SELECT
@@ -279,20 +258,27 @@ export async function readAdminHome(client: Query): Promise<AdminHome> {
          AND NOT EXISTS (SELECT 1 FROM directory_business_image i WHERE i.business_id=b.id AND i.kind<>'logo')) AS "noPhoto",
       (SELECT count(*)::int FROM directory_business WHERE status='published' AND deleted_at IS NULL
          AND (latitude IS NULL OR longitude IS NULL)) AS "noPin",
+      (SELECT count(*)::int FROM directory_business b WHERE b.status='published' AND b.deleted_at IS NULL
+         AND NOT ${describedSql}) AS "noDescription",
       (SELECT count(*)::int FROM auth_user WHERE NOT "emailVerified" AND role='member' AND erased_at IS NULL
          AND approval<>'suspended' AND "createdAt" < now() - make_interval(days => $1)) AS unconfirmed,
+      -- The places "Plaćena mjesta" lists (admin/places.ts).
       (SELECT count(*)::int FROM promotion_order WHERE status='active' AND ends_at > now()
-         AND ends_at <= now() + make_interval(days => $2)) AS ending`,
-    [attentionRules.emailDays, attentionRules.promotionDays],
+         AND ends_at <= now() + make_interval(days => $2)
+         AND (credit_mode IS DISTINCT FROM 'test' OR $3)) AS ending`,
+    [attentionRules.emailDays, attentionRules.promotionDays, mode === "test"],
   );
   const row = rows[0];
   if (!row) throw new Error("admin_home_unavailable");
-  const { noPhoto, noPin, unconfirmed, ending, ...figures } = row;
-  const mode = billingMode();
+  const { noPhoto, noPin, noDescription, unconfirmed, ending, ...figures } = row;
   return {
-    figures: { ...figures, paidMonth: mode && (await readPaidThisMonth(client, mode)) },
+    figures: {
+      ...figures,
+      paidMonth: mode && (await readPaidThisMonth(client, mode)),
+      trial: mode === "test",
+    },
     cases,
     reminders: await readReminders(client),
-    attention: { noPhoto, noPin, unconfirmed, ending },
+    attention: { noPhoto, noPin, noDescription, unconfirmed, ending },
   };
 }

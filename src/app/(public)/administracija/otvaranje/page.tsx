@@ -4,12 +4,11 @@ import { OpeningMail } from "../../../../components/admin/OpeningMail";
 import { openingMailPath, systemBack } from "../../../../lib/admin-navigation";
 import type { OpeningMailStatus } from "../../../../lib/opening-mail";
 import { administrator } from "../../../../server/administrator";
-import { titled } from "../../../../server/i18n";
 import { requireOpen } from "../../../../server/opening-gate";
 import { getOpeningMail } from "../../../../server/opening-mail/service";
 
 export const dynamic = "force-dynamic";
-export const generateMetadata = titled("Email o otvaranju");
+export const metadata = { title: "Email „AhiBizz je otvoren”" };
 
 /**
  * "AhiBizz je otvoren", for the administration only: who would get which form of the message,
@@ -18,7 +17,7 @@ export const generateMetadata = titled("Email o otvaranju");
 export default async function OpeningMailPage() {
   await requireOpen();
   const profile = await administrator(openingMailPath);
-  if (!profile) return <AdminUnavailable title="Email o otvaranju" back={systemBack} />;
+  if (!profile) return <AdminUnavailable title="Email „AhiBizz je otvoren”" back={systemBack} />;
   let status: OpeningMailStatus | null = null;
   try {
     // Bound to the administrator the page is drawn for, as the action of the screen is.

@@ -1,0 +1,26 @@
+/* "Pregled" on a computer (drawing of 2026-12-23): its parts 22 px apart, then two lists. */
+.page {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 22px;
+}
+.lists {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 24px;
+}
+/* The column with notes under its list; a list alone keeps the panel's own gap to its title. */
+.lists > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 12px;
+}
+.lists > :first-child {
+  flex: 1 1 400px;
+}
+.lists > :last-child {
+  flex: 1 1 330px;
+}

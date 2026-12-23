@@ -145,20 +145,21 @@
     padding: max(20px, env(safe-area-inset-top, 0px)) 16px
       calc(110px + env(safe-area-inset-bottom, 0px));
   }
+  /* The same bar as the member's (mobile-dock.module.css). */
   .dock {
     position: fixed;
     z-index: 20;
     inset-inline: 16px;
-    bottom: max(22px, env(safe-area-inset-bottom, 0px));
+    bottom: max(24px, env(safe-area-inset-bottom, 0px));
     display: flex;
-    align-items: center;
-    justify-content: space-around;
-    max-width: 460px;
-    height: 60px;
+    max-width: 468px;
+    box-sizing: border-box;
+    height: 48px;
     margin-inline: auto;
-    border-radius: 30px;
+    padding: 4px;
+    border-radius: var(--ui-radius-pill);
     background: var(--ui-dock);
-    box-shadow: 0 12px 32px var(--ui-shadow);
+    box-shadow: var(--ui-dock-shadow);
   }
   /* While something is being typed the phone's keyboard needs the room. */
   .layout:has(:is(textarea, input:not([type="checkbox"], [type="radio"], [type="file"])):focus)
@@ -166,25 +167,27 @@
     visibility: hidden;
   }
   .dock a {
+    --dock-ground: var(--ui-dock);
     position: relative;
     display: grid;
+    flex: 1;
     place-items: center;
-    width: 52px;
-    height: 52px;
-    border-radius: 50%;
-    color: var(--ui-muted);
+    border-radius: var(--ui-radius-pill);
+    color: var(--ui-text);
   }
   .dock a[aria-current="page"] {
-    color: var(--ui-accent);
+    --dock-ground: var(--ui-dock-on);
+    background: var(--ui-dock-on);
   }
   .dock i {
     position: absolute;
-    top: 10px;
-    inset-inline-end: 10px;
-    width: 8px;
-    height: 8px;
+    top: 7px;
+    inset-inline-start: calc(50% + 8px);
+    width: 7px;
+    height: 7px;
     border-radius: 50%;
-    background: var(--ui-danger);
+    background: var(--ui-dock-mark);
+    box-shadow: 0 0 0 2px var(--dock-ground);
   }
 }
 

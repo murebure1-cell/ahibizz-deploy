@@ -147,7 +147,7 @@ export function createDirectoryHttpHandler({
           return reply(
             await service.listAdmin(
               request.headers,
-              query(url, ["q", "page", "pageSize", "status", "map", "id", "changes"]),
+              query(url, ["q", "page", "pageSize", "status", "id"]),
             ),
           );
         if (id && !action) {

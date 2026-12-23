@@ -5,8 +5,8 @@ import test from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { loadMigrations, runMigrations } from "../../scripts/migrate.mjs";
-import { decisionHref } from "../../src/components/admin/decision-actions.ts";
-import { readAdminDecisionRows } from "../../src/server/admin-decisions.ts";
+import { readAdminHome } from "../../src/server/admin/home.ts";
+import { readLog } from "../../src/server/admin/log.ts";
 import { migrationVersions } from "../migration-versions.mjs";
 import { testAccountPackages } from "./account-package-cases.mjs";
 import { testAdministration } from "./administration-cases.mjs";
@@ -24,6 +24,7 @@ import { testMenuAndOffer } from "./menu-offer-cases.mjs";
 import { testModeration } from "./moderation-cases.mjs";
 import { testNoticeMail } from "./notice-mail-cases.mjs";
 import { testOpeningMail } from "./opening-mail-cases.mjs";
+import { testOwnBusinesses } from "./own-businesses-cases.mjs";
 import { integrationConfiguration } from "./postgres.test.mjs";
 import { testPreregistrations } from "./preregistration-cases.mjs";
 import { testSisterLed } from "./sister-led-cases.mjs";
@@ -38,6 +39,11 @@ const emails = [
   "other@directory-fixture.invalid",
 ];
 
+/** The row of Danas for a business that waits for a look. */
+async function waitsForReview(pool, id) {
+  const { cases } = await readAdminHome(pool);
+  return cases.find((item) => item.kind === "businesses" && item.id === id);
+}
 async function outsideTables(pool, schema) {
   return (
     await pool.query(
@@ -584,11 +590,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             expectedVersion: memberBusiness.version,
           });
           assert.equal(memberBusiness.status, "pending");
-          const submitted = (await readAdminDecisionRows(pool)).rows.find(
-            (row) =>
-              row.column === "novo" && row.kind === "djelatnost" && row.id === memberBusiness.id,
-          );
-          assert.equal(submitted?.at, memberBusiness.updatedAt);
+          const submitted = await waitsForReview(pool, memberBusiness.id);
+          assert.equal(new Date(submitted.at).toISOString(), memberBusiness.updatedAt);
           await denied(() => directory.readPublic(memberBusiness.id), 404, "BUSINESS_NOT_FOUND");
           assert.ok(
             (await directory.pending(owner.headers)).items.some(
@@ -846,15 +849,18 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           assert.equal(memberBusiness.status, "draft");
           assert.equal(memberBusiness.version, before.version + 1);
           assert.equal(note.reason, reason);
-          const returnedDecisions = (await readAdminDecisionRows(pool)).rows.filter(
-            (row) => row.kind === "djelatnost" && row.id === before.id && row.reason === reason,
-          );
-          // This listing was already published when it was returned, so its decision is historical.
-          assert.deepEqual(
-            returnedDecisions.map((row) => row.column),
-            ["rijeseno"],
-          );
-          assert.equal(decisionHref(returnedDecisions[0]), null);
+          // This listing was already published when it was taken down for a correction.
+          const logged = async (words) =>
+            (await readLog(pool, { show: "odluke", q: "", page: 1 })).rows
+              .filter((row) => row.subject === `${before.title}: ${words}`)
+              .map((row) => [row.what, row.href]);
+          assert.deepEqual(await logged(reason), [
+            [
+              "Djelatnost skinuta s objave",
+              `/administracija?odjeljak=pregled&djelatnost=${before.id}`,
+            ],
+          ]);
+          assert.equal(await waitsForReview(pool, before.id), undefined);
           assert.equal(note.version, memberBusiness.version);
           assert.equal(new Date(note.createdAt).toISOString(), note.createdAt);
           assert.equal(await auditCount(), beforeEvents + 1);
@@ -917,18 +923,17 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           });
           assert.equal(memberBusiness.status, "pending");
           assert.equal(memberBusiness.moderationReturn, null);
-          const businessDecisions = (await readAdminDecisionRows(pool)).rows.filter(
-            (row) => row.kind === "djelatnost" && row.id === id,
-          );
-          const resubmitted = businessDecisions.find((row) => row.column === "novo");
-          assert.equal(resubmitted?.at, memberBusiness.updatedAt);
-          const priorReturn = businessDecisions.find(
-            (row) => row.column === "rijeseno" && row.reason === returnReason,
-          );
+          const resubmitted = await waitsForReview(pool, id);
           const reviewPath = `/administracija?odjeljak=pregled&djelatnost=${id}`;
-          assert.equal(decisionHref(resubmitted), reviewPath);
-          assert.ok(priorReturn);
-          assert.equal(decisionHref(priorReturn), reviewPath);
+          assert.equal(new Date(resubmitted.at).toISOString(), memberBusiness.updatedAt);
+          assert.equal(resubmitted.href, reviewPath);
+          const priorReturn = (await readLog(pool, { show: "odluke", q: "", page: 1 })).rows.find(
+            (row) => row.subject.endsWith(`: ${returnReason}`),
+          );
+          assert.deepEqual(
+            [priorReturn.what, priorReturn.href],
+            ["Djelatnost skinuta s objave", reviewPath],
+          );
           memberBusiness = await directory.moderate(owner.headers, id, {
             status: "published",
             expectedVersion: memberBusiness.version,
@@ -1941,140 +1946,31 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       );
 
       await t.test(
-        "admin finds published businesses missing a live pin across pages and owners",
+        "the administration opens one business in any state, with its owner",
         async () => {
-          const ids = Array.from({ length: 22 }, () => randomUUID());
-          const city = "Karta QA";
-          await pool.query(
-            `INSERT INTO directory_business (id,owner_user_id,title,category_id,city,status,editorial_revision)
-          SELECT id,CASE WHEN n % 2 = 0 THEN $2 ELSE $3 END,'Radnja '||n,$4,$5,'published',
-                 CASE WHEN n = 1 THEN '{"fields":{"latitude":44.5,"longitude":18.7}}'::jsonb END
-          FROM unnest($1::uuid[]) WITH ORDINALITY AS fixture(id,n)`,
-            [ids.slice(0, 21), member.user.id, owner.user.id, root.id, city],
-          );
-          await pool.query(
-            `INSERT INTO directory_business (id,owner_user_id,title,category_id,city,status,latitude,longitude)
-           VALUES ($1,$2,'Na mapi',$3,$4,'published',0,0)`,
-            [ids[21], member.user.id, root.id, city],
-          );
           await pool.query(
             `INSERT INTO directory_business (id,owner_user_id,title,category_id,city,status,archived_at)
-           SELECT gen_random_uuid(),$1,'Druga stanja',$2,$3,s,CASE WHEN s='archived' THEN now() END
-           FROM unnest(ARRAY['pending','draft','archived']) AS statuses(s)`,
-            [member.user.id, root.id, city],
+           SELECT gen_random_uuid(),$1,'Druga stanja',$2,'Karta QA',s,CASE WHEN s='archived' THEN now() END
+             FROM unnest(ARRAY['pending','draft','archived']) AS statuses(s)`,
+            [member.user.id, root.id],
           );
-          const route = "/api/directory/admin?map=missing&q=Karta+QA";
-          const first = await directoryRequest("GET", route, { actor: owner });
-          const second = await directoryRequest("GET", `${route}&page=2`, { actor: owner });
-          assert.equal(first.status, 200);
-          assert.equal(first.data.hasMore, true);
-          assert.equal(first.data.items.length, 20);
-          assert.equal(second.status, 200);
-          assert.equal(second.data.hasMore, false);
-          assert.equal(second.data.items.length, 1);
-          assert.deepEqual(
-            [...first.data.items, ...second.data.items].map((row) => row.id).sort(),
-            ids.slice(0, 21).sort(),
-          );
-          assert.equal(
-            (await directoryRequest("GET", `${route}&status=archived`, { actor: owner })).status,
-            400,
-          );
-          assert.equal(
-            (await directoryRequest("GET", "/api/directory/admin?map=invalid", { actor: owner }))
-              .status,
-            400,
-          );
-          assert.equal((await directoryRequest("GET", route, { actor: member })).status, 403);
-          for (const area of ["businesses", "review", "mine"]) {
-            assert.equal(
-              (
-                await directoryRequest("GET", `/api/directory/${area}?map=missing`, {
-                  actor: owner,
-                })
-              ).status,
-              400,
-            );
-          }
-          const empty = await directoryRequest(
-            "GET",
-            "/api/directory/admin?map=missing&q=Na+mapi+Karta+QA",
-            { actor: owner },
-          );
-          assert.equal(empty.status, 200);
-          assert.deepEqual(empty.data.items, []);
-          // "Djelatnosti" (2026-12-11): counts per state for the same search, the owners of the
-          // page, a search by the owner's name, one business by id in any state, and changes.
-          const counted = await directoryRequest("GET", "/api/directory/admin?page=1&q=Karta+QA", {
-            actor: owner,
-          });
-          assert.equal(counted.status, 200);
-          assert.equal(counted.data.counts.missingMap, 21);
-          assert.equal(counted.data.counts.archived, 1);
-          assert.equal(counted.data.owners[member.user.id].email, member.user.email);
-          const others = await directoryRequest(
-            "GET",
-            "/api/directory/admin?page=1&q=Druga+stanja",
-            {
-              actor: owner,
-            },
-          );
-          assert.deepEqual(
-            [others.data.counts.pending, others.data.counts.draft, others.data.counts.archived],
-            [1, 1, 1],
-          );
-          assert.equal(others.data.counts.all, 2);
-          const byOwner = await directoryRequest(
-            "GET",
-            `/api/directory/admin?page=1&q=${encodeURIComponent(`${member.user.email} Druga`)}`,
-            { actor: owner },
-          );
-          assert.equal(byOwner.data.items.length, 2);
+          const read = (rest, actor = owner) =>
+            directoryRequest("GET", `/api/directory/admin?page=1&${rest}`, { actor });
+          const found = await read(`q=${encodeURIComponent(`${member.user.email} Druga`)}`);
+          assert.equal(found.data.items.length, 2);
+          assert.equal(found.data.owners[member.user.id].email, member.user.email);
           const archivedId = (
             await pool.query(
               "SELECT id FROM directory_business WHERE title='Druga stanja' AND status='archived'",
             )
           ).rows[0].id;
-          const one = await directoryRequest(
-            "GET",
-            `/api/directory/admin?page=1&id=${archivedId}`,
-            {
-              actor: owner,
-            },
-          );
+          const one = await read(`id=${archivedId}`);
           assert.deepEqual(
             one.data.items.map((row) => [row.id, row.status]),
             [[archivedId, "archived"]],
           );
-          assert.equal(
-            (
-              await directoryRequest(
-                "GET",
-                `/api/directory/admin?page=1&id=${archivedId}&status=draft`,
-                { actor: owner },
-              )
-            ).status,
-            400,
-          );
-          assert.equal(
-            (
-              await directoryRequest("GET", `/api/directory/admin?page=1&id=${archivedId}`, {
-                actor: member,
-              })
-            ).status,
-            403,
-          );
-          const changed = await directoryRequest(
-            "GET",
-            "/api/directory/admin?page=1&changes=1&q=Karta+QA",
-            {
-              actor: owner,
-            },
-          );
-          assert.deepEqual(
-            changed.data.items.map((row) => row.id),
-            [ids[0]],
-          );
+          assert.equal((await read(`id=${archivedId}&status=draft`)).status, 400);
+          assert.equal((await read(`id=${archivedId}`, member)).status, 403);
         },
       );
       await testDirectoryRemoval(t, {
@@ -2138,6 +2034,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           directory.create(actor.headers, { ...valid(), title }, randomUUID()),
         baseURL,
         DirectoryAccessError,
+      });
+      await testOwnBusinesses(t, {
+        pool,
+        directory,
+        owner,
+        member,
+        other,
+        categoryId: root.id,
       });
       await testMemberNumbers(t, { pool, owner, member });
       // Before the administration is separated: `owner` still holds the administrator's role.

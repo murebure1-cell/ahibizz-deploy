@@ -3,7 +3,6 @@ import type { Pool, PoolClient } from "pg";
 import type { StatisticsPeriod } from "../../lib/admin-overview";
 import { authReturnLinks } from "../../lib/auth-return";
 import { readOwnerOverview } from "../account-overview";
-import { readAdminMembershipRows } from "../admin-memberships";
 import { readAdminStatisticsRows } from "../admin-statistics";
 import { readAdminNow } from "../admin-today";
 import { readBusinessToday } from "../business-today";
@@ -34,6 +33,8 @@ export type AccountNavigationProfile = {
   founder: boolean;
   /** The administration marked the account "Inspektor": the menus show its tasks. */
   inspector: boolean;
+  /** The version of the person's own picture, or null while there is none. */
+  photoVersion: number | null;
 };
 /**
  * "Članovi": one list of every account. `all`, `unverified` (no confirmed address, whatever the
@@ -342,16 +343,25 @@ export function createAccountService({ auth, pool }: { auth: AuthService; pool: 
             account_kind: AccountNavigationProfile["kind"];
             founder: boolean;
             inspector: boolean;
+            photoVersion: number | null;
           }
         >(
-          `SELECT ${profileColumns}, u.account_kind, u.founder, EXISTS (SELECT 1 FROM inspector WHERE user_id = u.id) AS inspector FROM ${profileJoin} WHERE u.id=$1`,
+          `SELECT ${profileColumns}, u.account_kind, u.founder, EXISTS (SELECT 1 FROM inspector WHERE user_id = u.id) AS inspector,
+                  (SELECT version FROM personal_profile_image WHERE user_id = u.id AND kind = 'photo') AS "photoVersion"
+             FROM ${profileJoin} WHERE u.id=$1`,
           [user.id],
         );
         const row = rows[0];
         if (!row || (row.account_kind !== "personal" && row.account_kind !== "administration"))
           fail(503, "ACCOUNT_UNAVAILABLE");
-        const { account_kind: kind, founder, inspector, ...profile } = row;
-        return { profile, kind, founder, inspector: inspector === true };
+        const { account_kind: kind, founder, inspector, photoVersion, ...profile } = row;
+        return {
+          profile,
+          kind,
+          founder,
+          inspector: inspector === true,
+          photoVersion: photoVersion ?? null,
+        };
       });
     },
     async changePassword(headers: Headers, input: unknown): Promise<void> {
@@ -411,7 +421,7 @@ export function createAccountService({ auth, pool }: { auth: AuthService; pool: 
         });
       });
     },
-    async overview(headers: Headers) {
+    async overview(headers: Headers, home = false) {
       const current = await session(headers);
       return accountTransaction(pool, async (client) => {
         const actor = await authority(client, current, false, "read");
@@ -425,7 +435,7 @@ export function createAccountService({ auth, pool }: { auth: AuthService; pool: 
         } catch {
           await client.query("ROLLBACK TO SAVEPOINT first_access");
         }
-        return readOwnerOverview(client, actor.id);
+        return readOwnerOverview(client, actor.id, home);
       });
     },
     async businessToday(headers: Headers, selected: string | null) {
@@ -481,9 +491,6 @@ export function createAccountService({ auth, pool }: { auth: AuthService; pool: 
     },
     adminToday(headers: Headers) {
       return adminRead(headers, readAdminNow);
-    },
-    adminMemberships(headers: Headers, download = false) {
-      return adminRead(headers, readAdminMembershipRows, !download);
     },
     adminStatistics(headers: Headers, days: StatisticsPeriod, download = false) {
       return adminRead(headers, (client) => readAdminStatisticsRows(client, days), !download);

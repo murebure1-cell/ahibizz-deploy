@@ -15,6 +15,7 @@ import { CountUp } from "../ui/CountUp";
 import { NoBusiness, ScreenBar } from "../ui/Rows";
 import styles from "./analytics.module.css";
 import look from "./overview.module.css";
+import { useWide } from "./use-wide";
 
 const weekdays = [
   msg("ponedjeljak"),
@@ -74,6 +75,7 @@ export function AnalyticsScreen({
   days: AnalyticsPeriod;
 }) {
   const t = useT();
+  const wide = useWide();
   const router = useRouter();
   const [data, setData] = useState<AccountAnalytics | null>(null),
     [failed, setFailed] = useState(false);
@@ -129,7 +131,12 @@ export function AnalyticsScreen({
 
   return (
     <>
-      <ScreenBar title={t("Analitika")} backHref="/nalog" backLabel={t("Moj profil")}>
+      {/* On a computer the page is called as its item of the side menu. */}
+      <ScreenBar
+        title={wide ? t("Statistika") : t("Analitika")}
+        backHref="/nalog"
+        backLabel={t("Moj profil")}
+      >
         {data?.package && (
           <span className={look.package} data-package={data.package}>
             {t("Članarina")} <strong>{packageName(data.package)}</strong>

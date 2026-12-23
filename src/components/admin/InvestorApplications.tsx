@@ -1,6 +1,5 @@
 import Link from "next/link";
-import { localDate } from "../../lib/display-date";
-import { msg } from "../../lib/i18n/translate";
+import { plainDate } from "../../lib/admin-overview";
 import {
   type InvestorApplication,
   type InvestorCounts,
@@ -13,24 +12,20 @@ import {
   investorListPath,
   investorStatuses,
   investorStatusLabel,
-  investorStatusPill,
 } from "../../lib/investment";
-import { getLocale, getTranslator } from "../../server/i18n";
-import { panel } from "../ui/Panel";
-import { Row, RowGroup, RowPill } from "../ui/Rows";
+import { PanelFact, PanelGroup, PanelItem, PanelList, panel } from "../ui/Panel";
 import { AdminScreen } from "./AdminScreen";
-import table from "./admin-table.module.css";
+import styles from "./content-admin.module.css";
 import { InvestorSearch, type InvestorSearchAction } from "./InvestorSearch";
-import styles from "./investor-applications.module.css";
 
 type Action = (form: FormData) => Promise<void>;
 
 /** What the pages say after an action, by the word in the address. */
 export const investorNotices = {
-  sacuvano: { text: msg("Sačuvano."), bad: false },
-  obrisano: { text: msg("Prijava je obrisana."), bad: false },
-  potvrdi: { text: msg("Za brisanje označi potvrdu."), bad: true },
-  provjeri: { text: msg("Izmjena nije sačuvana. Provjeri prijavu i pokušaj ponovo."), bad: true },
+  sacuvano: { text: "Sačuvano.", bad: false },
+  obrisano: { text: "Prijava je obrisana.", bad: false },
+  potvrdi: { text: "Za brisanje označi potvrdu.", bad: true },
+  provjeri: { text: "Izmjena nije sačuvana. Provjeri prijavu i pokušaj ponovo.", bad: true },
 } as const;
 export type InvestorNotice = keyof typeof investorNotices;
 export function investorNotice(value: unknown): InvestorNotice | null {
@@ -39,25 +34,28 @@ export function investorNotice(value: unknown): InvestorNotice | null {
     : null;
 }
 
-async function Notice({ notice }: { notice: InvestorNotice | null }) {
+function Notice({ notice }: { notice: InvestorNotice | null }) {
   if (!notice) return null;
-  const t = await getTranslator();
   const { text, bad } = investorNotices[notice];
   return (
-    <p className={styles.notice} data-bad={bad ? "" : undefined} role={bad ? "alert" : "status"}>
-      {t(text)}
+    <p className={bad ? panel.error : panel.done} role={bad ? "alert" : "status"}>
+      {text}
     </p>
   );
 }
 
+const statusTones: Partial<Record<InvestorStatus, string>> = { new: "warn", accepted: "accent" };
+
+const unavailable =
+  "Prijave trenutno nisu dostupne. Osvježi stranicu ili pokušaj za nekoliko minuta.";
+
 /**
- * The administration's list of investors' applications (AHI Investment, first phase): how many
- * are new, a search by the e-mail address of an application, one state at a time with the
- * oldest first, and the way to each. A row names the person and the address, so one is found
- * without opening every application. The screen is not drawn yet; it is built from the list
- * screens' own rows, like the lists beside it.
+ * The administration's list of investors' applications (AHI Investment, first phase): a search
+ * by the e-mail address of an application, one state at a time with the oldest first, and the
+ * way to each. A row names the person and the address, so one is found without opening every
+ * application.
  */
-export async function InvestorApplicationList({
+export function InvestorApplicationList({
   status,
   page,
   data,
@@ -77,19 +75,17 @@ export async function InvestorApplicationList({
   find: InvestorSearchAction;
   notice?: InvestorNotice | null;
 }) {
-  const [t, locale] = await Promise.all([getTranslator(), getLocale()]);
   return (
     <AdminScreen design="investor-applications">
       {!data ? (
-        <p className={styles.notice} data-bad="" role="alert">
-          {t("Prijave trenutno nisu dostupne. Osvježi stranicu ili pokušaj za nekoliko minuta.")}
+        <p className={panel.error} role="alert">
+          {unavailable}
         </p>
       ) : (
         <>
-          <p className={panel.lead}>{t("Nove prijave: {count}", { count: data.counts.new })}</p>
           <Notice notice={notice} />
           <InvestorSearch find={find} operatorId={data.operatorId} />
-          <nav className={styles.states} aria-label={t("Stanje prijave")}>
+          <nav className={panel.chips} aria-label="Stanje prijave">
             {investorStatuses.map((item) => (
               <Link
                 key={item.id}
@@ -97,59 +93,53 @@ export async function InvestorApplicationList({
                 aria-current={item.id === status ? "page" : undefined}
                 prefetch={false}
               >
-                {t(item.label)} <span>{data.counts[item.id]}</span>
+                {item.label}
+                <span>{data.counts[item.id]}</span>
               </Link>
             ))}
           </nav>
-          {data.applications.length ? (
-            <ul
-              className={`${table.box} ${table.inset}`}
-              aria-label={t(investorStatusLabel(status))}
-            >
-              <li className={`${table.tr} ${table.th}`} aria-hidden="true">
-                <span className={table.c}>{t("Investitor")}</span>
-                <span className={table.c}>{t("Okvirni iznos")}</span>
-                <span className={table.fix}>{t("Poslano")}</span>
-                <span className={table.end} />
-              </li>
-              {data.applications.map((item) => (
-                <li key={item.id} className={table.tr}>
-                  <span className={table.c}>
-                    <b dir="auto">{item.name}</b>
-                    <small>
-                      <span dir="ltr">{item.email}</span> · <span dir="auto">{item.town}</span>
-                    </small>
-                  </span>
-                  <span className={table.c}>{t(investmentAmountLabel(item.amount))}</span>
-                  <span className={table.fix}>{localDate(item.createdAt, locale)}</span>
-                  <span className={table.end}>
-                    <Link
-                      className={styles.open}
-                      href={investorDetailPath(item.id)}
-                      prefetch={false}
-                      aria-label={`${t("Otvori")}: ${item.name}`}
-                    >
-                      {t("Otvori")}
-                    </Link>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className={styles.empty}>{t("Nema prijava u ovom stanju.")}</p>
-          )}
+          <PanelList>
+            {data.applications.map((item) => (
+              <PanelItem
+                key={item.id}
+                title={<bdi>{item.name}</bdi>}
+                sub={
+                  <>
+                    <bdi>{item.town}</bdi> · {investmentAmountLabel(item.amount)} ·{" "}
+                    <bdi>{item.email}</bdi>
+                  </>
+                }
+                end={plainDate(item.createdAt)}
+                href={investorDetailPath(item.id)}
+              />
+            ))}
+            {data.applications.length === 0 && (
+              <p className={panel.empty}>Nema prijava u ovom stanju.</p>
+            )}
+          </PanelList>
           {(page > 1 || data.more) && (
-            <nav className={styles.pages} aria-label={t("Stranice prijava")}>
-              {page > 1 && (
-                <Link href={investorListPath(status, page - 1)} prefetch={false}>
-                  {t("Prethodna")}
-                </Link>
-              )}
-              {data.more && (
-                <Link href={investorListPath(status, page + 1)} prefetch={false}>
-                  {t("Sljedeća")}
-                </Link>
-              )}
+            <nav className={panel.pager} aria-label="Stranice prijava">
+              <span>Strana {page}</span>
+              <span>
+                {page > 1 && (
+                  <Link
+                    href={investorListPath(status, page - 1)}
+                    prefetch={false}
+                    className={panel.quiet}
+                  >
+                    Prethodna
+                  </Link>
+                )}
+                {data.more && (
+                  <Link
+                    href={investorListPath(status, page + 1)}
+                    prefetch={false}
+                    className={panel.quiet}
+                  >
+                    Sljedeća
+                  </Link>
+                )}
+              </span>
             </nav>
           )}
         </>
@@ -163,9 +153,9 @@ export async function InvestorApplicationList({
  * deleting it for good, which is confirmed on the page itself and never in a browser dialog.
  * Nothing here sends an e-mail; "Piši emailom" opens the administrator's own mail program.
  */
-export async function InvestorApplicationDetail({
+export function InvestorApplicationDetail({
   application,
-  unavailable = false,
+  unavailable: unread = false,
   operatorId,
   save,
   remove,
@@ -180,119 +170,124 @@ export async function InvestorApplicationDetail({
   remove: Action;
   notice?: InvestorNotice | null;
 }) {
-  const [t, locale] = await Promise.all([getTranslator(), getLocale()]);
-  if (!application || unavailable)
+  if (!application || unread)
     return (
       <AdminScreen
-        title={t("Prijava investitora")}
-        back={{ href: investmentPaths.admin, label: t("Prijave investitora") }}
+        title="Prijava investitora"
+        back={{ href: investmentPaths.admin, label: "Investitori" }}
         design="investor-application"
       >
-        {unavailable ? (
-          <p className={styles.notice} data-bad="" role="alert">
-            {t("Prijave trenutno nisu dostupne. Osvježi stranicu ili pokušaj za nekoliko minuta.")}
+        {unread ? (
+          <p className={panel.error} role="alert">
+            {unavailable}
           </p>
         ) : (
-          <p className={styles.empty}>{t("Ove prijave više nema.")}</p>
+          <PanelList>
+            <p className={panel.empty}>Ove prijave više nema.</p>
+          </PanelList>
         )}
       </AdminScreen>
     );
   const mail = `mailto:${encodeURIComponent(application.email).replace("%40", "@")}`;
   return (
     <AdminScreen
-      title={t("Prijava investitora")}
-      back={{ href: investorListPath(application.status), label: t("Prijave investitora") }}
+      title={application.name}
+      back={{ href: investorListPath(application.status), label: "Investitori" }}
       design="investor-application"
+      tools={
+        <a className={panel.quiet} href={mail}>
+          Piši emailom
+        </a>
+      }
     >
       <Notice notice={notice} />
-      <RowGroup title={t("Podaci iz prijave")}>
-        <Row
-          title={t("Ime i prezime")}
-          sub={<span dir="auto">{application.name}</span>}
-          end={
-            <RowPill kind={investorStatusPill[application.status]}>
-              {t(investorStatusLabel(application.status))}
-            </RowPill>
-          }
-        />
-        <Row title={t("Email")} sub={<span dir="ltr">{application.email}</span>} />
-        <Row title={t("Telefon")} sub={<span dir="ltr">{application.phone}</span>} />
-        <Row title={t("Grad")} sub={<span dir="auto">{application.town}</span>} />
-        <Row title={t("Okvirni iznos")} sub={t(investmentAmountLabel(application.amount))} />
-        <Row
-          title={t("Modeli koji te zanimaju")}
-          sub={application.models.map((id) => t(investmentModelName(id))).join(", ")}
-        />
-        <Row title={t("Poslano")} sub={localDate(application.createdAt, locale)} />
-        <Row title={t("Saglasnost za kontakt")} sub={localDate(application.consentAt, locale)} />
-        {application.updatedAt && (
-          <Row
-            title={t("Zadnja izmjena")}
-            sub={
-              <>
-                {localDate(application.updatedAt, locale)}
+      <div className={panel.halves}>
+        <div>
+          <PanelGroup title="Podaci iz prijave">
+            <PanelFact label="Stanje prijave">
+              <span className={panel.tone} data-tone={statusTones[application.status]}>
+                {investorStatusLabel(application.status)}
+              </span>
+            </PanelFact>
+            <PanelFact label="Email">
+              <bdi>{application.email}</bdi>
+            </PanelFact>
+            <PanelFact label="Telefon">
+              <bdi>{application.phone}</bdi>
+            </PanelFact>
+            <PanelFact label="Grad">
+              <bdi>{application.town}</bdi>
+            </PanelFact>
+            <PanelFact label="Okvirni iznos">{investmentAmountLabel(application.amount)}</PanelFact>
+            <PanelFact label="Modeli">
+              {application.models.map(investmentModelName).join(", ")}
+            </PanelFact>
+            <PanelFact label="Poslano">{plainDate(application.createdAt)}</PanelFact>
+            <PanelFact label="Saglasnost za kontakt">{plainDate(application.consentAt)}</PanelFact>
+            {application.updatedAt && (
+              <PanelFact label="Zadnja izmjena">
+                {plainDate(application.updatedAt)}
                 {application.updatedBy && (
                   <>
                     {" · "}
-                    <span dir="auto">{application.updatedBy}</span>
+                    <bdi>{application.updatedBy}</bdi>
                   </>
                 )}
-              </>
-            }
-          />
-        )}
-      </RowGroup>
-      <p className={styles.link}>
-        <a className="text-link" href={mail}>
-          {t("Piši emailom")}
-        </a>
-      </p>
-
-      <form action={save} className={styles.form}>
-        <input type="hidden" name="operator" value={operatorId} />
-        <input type="hidden" name="id" value={application.id} />
-        <label htmlFor="investor-status">{t("Stanje prijave")}</label>
-        <select id="investor-status" name="status" defaultValue={application.status}>
-          {investorStatuses.map((item) => (
-            <option key={item.id} value={item.id}>
-              {t(item.label)}
-            </option>
-          ))}
-        </select>
-        <label htmlFor="investor-note">{t("Bilješka administracije")}</label>
-        <textarea
-          id="investor-note"
-          name="note"
-          rows={4}
-          maxLength={investorLimits.note}
-          defaultValue={application.note}
-          aria-describedby="investor-note-hint"
-        />
-        <small id="investor-note-hint">{t("Bilješku vidi samo administracija.")}</small>
-        <button className="button button-primary" type="submit">
-          {t("Sačuvaj")}
-        </button>
-      </form>
-
-      <details className={styles.remove}>
-        <summary>{t("Obriši prijavu")}</summary>
-        <p>
-          {t(
-            "Brisanje je trajno: prijava i bilješka nestaju i ne mogu se vratiti. Radi se na zahtjev osobe koja je prijavu poslala.",
-          )}
-        </p>
-        <form action={remove}>
-          <input type="hidden" name="operator" value={operatorId} />
-          <input type="hidden" name="id" value={application.id} />
-          <label>
-            <input type="checkbox" name="confirm" required />
-            <span>{t("Potvrđujem trajno brisanje ove prijave.")}</span>
-          </label>
-          <button className={`button ${styles.danger}`} type="submit">
-            {t("Trajno obriši prijavu")}
-          </button>
-        </form>
-      </details>
+              </PanelFact>
+            )}
+          </PanelGroup>
+        </div>
+        <div>
+          <form action={save} className={panel.card}>
+            <h2 className={panel.cardTitle}>Stanje i bilješka</h2>
+            <input type="hidden" name="operator" value={operatorId} />
+            <input type="hidden" name="id" value={application.id} />
+            <label className={panel.field}>
+              <span>Stanje prijave</span>
+              <select className={panel.input} name="status" defaultValue={application.status}>
+                {investorStatuses.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className={panel.field}>
+              <span>Bilješka, vidi je samo administracija</span>
+              <textarea
+                className={panel.input}
+                name="note"
+                rows={4}
+                maxLength={investorLimits.note}
+                defaultValue={application.note}
+              />
+            </label>
+            <div className={styles.actions}>
+              <button className={panel.main} type="submit">
+                Sačuvaj
+              </button>
+            </div>
+          </form>
+          <form action={remove} className={panel.card}>
+            <h2 className={panel.cardTitle}>Obriši prijavu</h2>
+            <p className={styles.hint}>
+              Brisanje je trajno: prijava i bilješka nestaju i ne mogu se vratiti. Radi se na
+              zahtjev osobe koja je prijavu poslala.
+            </p>
+            <input type="hidden" name="operator" value={operatorId} />
+            <input type="hidden" name="id" value={application.id} />
+            <label className={styles.check}>
+              <input type="checkbox" name="confirm" required />
+              Potvrđujem trajno brisanje ove prijave.
+            </label>
+            <div className={styles.actions}>
+              <button className={panel.danger} type="submit">
+                Trajno obriši prijavu
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
     </AdminScreen>
   );
 }

@@ -304,7 +304,6 @@ export const business: Messages = {
   Vrsta: ["Type", "Art", "النوع", "Tür"],
   "Zauzeto vrijeme": ["Blocked time", "Belegte Zeit", "وقت محجوز", "Dolu zaman"],
   Datum: ["Date", "Datum", "التاريخ", "Tarih"],
-  Početak: ["Start", "Beginn", "البداية", "Başlangıç"],
   "Izaberi uslugu": ["Choose a service", "Leistung wählen", "اختر خدمة", "Hizmet seç"],
   "Prvo dodaj dostupnu uslugu u postavkama.": [
     "First add an available service in the settings.",
@@ -313,7 +312,6 @@ export const business: Messages = {
     "Önce ayarlarda uygun bir hizmet ekle.",
   ],
   "Datum završetka": ["End date", "Enddatum", "تاريخ الانتهاء", "Bitiş tarihi"],
-  Kraj: ["End", "Ende", "النهاية", "Bitiş"],
   "Označi kao zauzeto": [
     "Mark as taken",
     "Als belegt markieren",
@@ -872,12 +870,6 @@ export const business: Messages = {
     "Geri döndürmeden vazgeç",
   ],
   "Naziv ili grad": ["Name or city", "Name oder Stadt", "الاسم أو المدينة", "Ad ya da şehir"],
-  "Bez lokacije na mapi": [
-    "No location on the map",
-    "Ohne Standort auf der Karte",
-    "بدون موقع على الخريطة",
-    "Haritada konumu yok",
-  ],
   Arhivirane: ["Archived", "Archiviert", "المؤرشفة", "Arşivlenenler"],
   "Prvo dodaj kategoriju u administraciji.": [
     "First add a category in administration.",
@@ -896,12 +888,6 @@ export const business: Messages = {
     "Keine Betriebe in Prüfung.",
     "لا توجد أنشطة تجارية قيد المراجعة.",
     "İncelemede işletme yok.",
-  ],
-  "Sve objavljene djelatnosti imaju lokaciju na mapi.": [
-    "All published businesses have a location on the map.",
-    "Alle veröffentlichten Betriebe haben einen Standort auf der Karte.",
-    "كل الأنشطة التجارية المنشورة لها موقع على الخريطة.",
-    "Yayımlanan tüm işletmelerin haritada konumu var.",
   ],
   "Nema arhiviranih djelatnosti.": [
     "No archived businesses.",
@@ -1586,4 +1572,96 @@ export const business: Messages = {
     "Üç tane var. Başkasını seçmek için birini kaldır.",
   ],
   "Također: {names}": ["Also: {names}", "Auch: {names}", "أيضًا: {names}", "Ayrıca: {names}"],
+  // "Moje djelatnosti" on a computer (drawing of 2026-12-23).
+  Objavljene: ["Published", "Veröffentlicht", "المنشورة", "Yayında"],
+  Nacrti: ["Drafts", "Entwürfe", "المسودات", "Taslaklar"],
+  "Nema nacrta.": ["No drafts.", "Keine Entwürfe.", "لا توجد مسودات.", "Taslak yok."],
+  Arhivirana: ["Archived", "Archiviert", "مؤرشف", "Arşivlendi"],
+  "Izmjene čekaju pregled": [
+    "Changes awaiting review",
+    "Änderungen warten auf Prüfung",
+    "التغييرات بانتظار المراجعة",
+    "Değişiklikler inceleme bekliyor",
+  ],
+  "Razlog odbijanja izmjena": [
+    "Why the changes were declined",
+    "Grund für die Ablehnung der Änderungen",
+    "سبب رفض التغييرات",
+    "Değişikliklerin reddedilme nedeni",
+  ],
+  "Pregledi ove sedmice": [
+    "Views this week",
+    "Aufrufe diese Woche",
+    "المشاهدات هذا الأسبوع",
+    "Bu haftaki görüntülenme",
+  ],
+  Radnje: ["Actions", "Aktionen", "الإجراءات", "İşlemler"],
+  "Uredi {name}": ["Edit {name}", "{name} bearbeiten", "تعديل {name}", "{name} düzenle"],
+  "Još radnji: {name}": [
+    "More actions: {name}",
+    "Weitere Aktionen: {name}",
+    "المزيد من الإجراءات: {name}",
+    "Diğer işlemler: {name}",
+  ],
+  "Za sve djelatnosti": [
+    "For all businesses",
+    "Für alle Betriebe",
+    "لكل الأنشطة التجارية",
+    "Tüm işletmeler için",
+  ],
+  "Radno vrijeme, stolovi, vozila i sobe": [
+    "Opening hours, tables, vehicles and rooms",
+    "Öffnungszeiten, Tische, Fahrzeuge und Zimmer",
+    "ساعات العمل والطاولات والمركبات والغرف",
+    "Çalışma saatleri, masalar, araçlar ve odalar",
+  ],
+  "Popust s QR kodom": [
+    "Discount with a QR code",
+    "Rabatt mit QR-Code",
+    "خصم برمز QR",
+    "QR kodlu indirim",
+  ],
+  "{count} aktivna": [
+    "{count} active",
+    "{count} aktiv",
+    "{count} {count|نشط|نشطة}",
+    "{count} etkin",
+  ],
+  "{count} aktivne": [
+    "{count} active",
+    "{count} aktiv",
+    "{count} {count|نشط|نشطة}",
+    "{count} etkin",
+  ],
+  "{count} aktivnih": [
+    "{count} active",
+    "{count} aktiv",
+    "{count} {count|نشط|نشطة}",
+    "{count} etkin",
+  ],
+  "Ostao ti je {count} ove sedmice": [
+    "You have {count} left this week",
+    "Du hast diese Woche noch {count}",
+    "بقي لك {count} هذا الأسبوع",
+    "Bu hafta {count} hakkın kaldı",
+  ],
+  "Ostala su ti {count} ove sedmice": [
+    "You have {count} left this week",
+    "Du hast diese Woche noch {count}",
+    "بقي لك {count} هذا الأسبوع",
+    "Bu hafta {count} hakkın kaldı",
+  ],
+  "Ostalo ti je {count} ove sedmice": [
+    "You have {count} left this week",
+    "Du hast diese Woche noch {count}",
+    "بقي لك {count} هذا الأسبوع",
+    "Bu hafta {count} hakkın kaldı",
+  ],
+  Povjerenje: ["Trust", "Vertrauen", "الثقة", "Güven"],
+  "Pošalji dokaz da je djelatnost tvoja": [
+    "Send proof that the business is yours",
+    "Schick einen Nachweis, dass der Betrieb dir gehört",
+    "أرسل ما يثبت أن النشاط التجاري لك",
+    "İşletmenin sana ait olduğunu kanıtla",
+  ],
 };

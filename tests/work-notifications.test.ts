@@ -56,10 +56,10 @@ test("each waiting thing has a label and leads to the place it is decided", () =
   assert.equal(adminActivityPath("business"), "/administracija?odjeljak=pregled");
   // A fault and a held payment (0132) carry no business.
   assert.equal(activityTarget({ ...row, action: "problem" }), "/administracija/stanje");
-  assert.equal(activityTarget({ ...row, action: "payment" }), "/administracija?odjeljak=clanarine");
+  assert.equal(activityTarget({ ...row, action: "payment" }), "/administracija?odjeljak=uplate");
   assert.equal(
     activityText({ ...row, action: "payment", businessTitle: null }, (text) => text),
-    "Otvori Članarine i provjeri je: član možda nema ono što je platio.",
+    "Otvori Kredite i uplate i provjeri je: član možda nema ono što je platio.",
   );
   assert.equal(
     activityLabel({ kind: "business", action: "published" }),

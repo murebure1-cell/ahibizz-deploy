@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
 import { accountSectionPath } from "../lib/account-return";
-import { adminActivityPath } from "../lib/activity";
+import { adminActivityPath, ownQuestionsPath } from "../lib/activity";
 import { heldReasons } from "../lib/admin-billing";
 import { helpTicketLabel } from "../lib/help-center";
 import { messageLink } from "../lib/messaging";
@@ -406,6 +406,16 @@ async function compose(
         topic: help ? helpTicketLabel(row.reference) : supportSubjects[row.subject],
         question: help && row.details ? row.details : null,
       };
+    }
+    case "support-answered": {
+      const { rows } = await pool.query<{ question: string; answer: string }>(
+        "SELECT details AS question, answer FROM support_request WHERE id=$1 AND actor_id=$2 AND answer IS NOT NULL",
+        [item.support_request_id, item.recipient_user_id],
+      );
+      const row = rows[0];
+      if (!row) return null;
+      const url = href(`${ownQuestionsPath}#${item.support_request_id}`, baseURL);
+      return { kind: item.kind, ...common, url, ...row };
     }
     case "profile-deleted":
       return { kind: item.kind, ...common, url: href("/", baseURL), at };

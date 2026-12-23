@@ -1,11 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
 import {
   type MemberRow,
-  type MemberView,
   memberFilterIds,
   memberFilters,
   memberListPath,
@@ -21,15 +18,11 @@ import { packageName } from "../../lib/packages";
 import { PanelChips, PanelFace, PanelSearch, panel } from "../ui/Panel";
 import { AdminHead, AdminPager, AdminState } from "./AdminScreen";
 import { useAdminResource } from "./admin-data";
-
-function show(next: Partial<MemberView>) {
-  const view = readMemberView(new URLSearchParams(window.location.search));
-  window.history.replaceState(null, "", memberListPath({ ...view, page: 1, ...next }));
-}
+import { useListView } from "./list-view";
 
 /** Svi članovi: how far each one has come. The filter, the search and the page are the address. */
 export function AdminMembers({ accountId }: { accountId: string }) {
-  const view = readMemberView(new URLSearchParams(useSearchParams()?.toString() ?? ""));
+  const { view, show, words, setWords } = useListView(readMemberView, memberListPath);
   const query = memberViewQuery(view);
   const members = useAdminResource(
     accountId,
@@ -37,12 +30,6 @@ export function AdminMembers({ accountId }: { accountId: string }) {
     "members",
     readMemberPage,
   );
-  const [words, setWords] = useState(view.q);
-  useEffect(() => {
-    if (words.trim() === view.q) return;
-    const typed = setTimeout(() => show({ q: words.trim() }), 300);
-    return () => clearTimeout(typed);
-  }, [words, view.q]);
   const now = new Date();
   const data = members.data;
   return (
@@ -65,8 +52,13 @@ export function AdminMembers({ accountId }: { accountId: string }) {
       <PanelChips
         label="Dokle je član"
         chips={memberFilterIds
-          // Accounts have opened by themselves since the opening; the old queue shows if it holds any.
-          .filter((id) => id !== "odobrenje" || view.show === id || data?.counts[id])
+          // Accounts have opened by themselves since the opening; the old queue shows if it holds
+          // any. The long wait for a confirmed e-mail is opened from Danas.
+          .filter(
+            (id) =>
+              view.show === id ||
+              (id === "odobrenje" ? Boolean(data?.counts[id]) : id !== "email-dugo"),
+          )
           .map((id) => ({ id, label: memberFilters[id], count: data?.counts[id] }))}
         value={view.show}
         onChange={(next) => show({ show: next })}
@@ -82,7 +74,7 @@ export function AdminMembers({ accountId }: { accountId: string }) {
                     <th scope="col" style={{ width: "27%" }}>
                       Član
                     </th>
-                    <th scope="col" style={{ width: "18%" }}>
+                    <th scope="col" data-wide="" style={{ width: "18%" }}>
                       Dokle je
                     </th>
                     <th scope="col" data-wide="" style={{ width: "10%" }}>
@@ -133,11 +125,17 @@ function Member({ row, now }: { row: MemberRow; now: Date }) {
           <PanelFace name={row.name} />
           <span className={panel.two}>
             <span>{row.name}</span>
-            <span>{row.email}</span>
+            <span>
+              <span className={panel.wide}>{row.email}</span>
+              {/* A phone has no room for the column that says it. */}
+              <span className={`${panel.tone} ${panel.narrow}`} data-tone={stage.tone}>
+                {stage.label}
+              </span>
+            </span>
           </span>
         </Link>
       </td>
-      <td>
+      <td data-wide="">
         <span className={panel.tone} data-tone={stage.tone}>
           {stage.label}
         </span>

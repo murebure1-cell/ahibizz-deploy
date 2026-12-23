@@ -1,63 +1,31 @@
+/* "Plaćena mjesta": the banners that wait, each with its picture and the decision under it. */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr));
+  align-items: start;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 .preview {
   display: block;
   width: 100%;
   height: auto;
-  border-radius: var(--ui-radius-lg);
-}
-
-/* The banners waiting for approval as cards (drawing "Računar", 2026-12-16). */
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 18px;
-  margin: var(--rows-gap, 20px) var(--rows-inset, var(--space-4)) 0;
-  padding: 0;
-  list-style: none;
-}
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 14px;
-  border: 1px solid var(--ui-border);
-  border-radius: 18px;
-  background: var(--ui-surface);
-}
-.card .preview {
   border-radius: 14px;
 }
-.head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
+.name {
+  margin: 0;
 }
-.text {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 2px;
-  overflow-wrap: anywhere;
+.terms {
+  margin: 0;
+  color: var(--ui-text-secondary);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
 }
-.text small {
-  color: var(--ui-muted);
-  font-size: 12px;
-  line-height: 16px;
-}
-.chip {
-  flex: none;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--ui-accent-soft);
-  color: var(--ui-accent-text);
-  font-size: 12px;
-  font-weight: 800;
-}
-.actions {
+.acts {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-}
-.reject {
-  color: var(--ui-danger);
 }

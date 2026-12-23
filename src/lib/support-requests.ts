@@ -27,6 +27,17 @@ export const supportSubjects = {
   help: msg("Korisnička podrška"),
 } as const;
 export type SupportSubject = keyof typeof supportSubjects;
+/** The longest answer of the administration to a question (support_request.answer, 0134). */
+export const supportAnswerLimit = 2000;
+/** One question the person sent through Pomoć: open, answered, or closed without an answer. */
+export type OwnQuestion = {
+  id: string;
+  reference: string;
+  details: string;
+  answer: string | null;
+  askedAt: Date;
+  closedAt: Date | null;
+};
 export type SupportTarget = {
   subject: Exclude<SupportSubject, "verification">;
   reference: string;

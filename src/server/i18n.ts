@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { cookies, headers } from "next/headers";
 import { cache } from "react";
 import { localeCookie, resolveLocale } from "../lib/i18n/locales";
-import { translator } from "../lib/i18n/translate-catalog";
+import { overridingTranslator } from "../lib/i18n/translate-catalog";
 import { publicPageMetadata } from "../lib/seo";
+import { contentTextOverrides } from "./content-texts";
 
 /** The visitor's interface language: a hand-picked one, otherwise the device language. */
 export const getLocale = cache(async () => {
@@ -11,8 +12,10 @@ export const getLocale = cache(async () => {
   return resolveLocale(cookieStore.get(localeCookie)?.value, headerStore.get("accept-language"));
 });
 
+/** The built words, with the ones the administration changed (Sadržaj → Prijevodi) over them. */
 export async function getTranslator() {
-  return translator(await getLocale());
+  const locale = await getLocale();
+  return overridingTranslator(locale, await contentTextOverrides(locale));
 }
 
 /**

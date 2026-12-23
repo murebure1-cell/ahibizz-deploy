@@ -1,0 +1,121 @@
+/*
+ * "Članarina i krediti" on a computer (drawing of 2026-12-23). Below 1000 px none of it is drawn
+ * and the screens stay as on the phone; from there on it is the other way round.
+ */
+.wide {
+  display: none;
+}
+@media (min-width: 1000px) {
+  /* Doubled: the older sheets set these boxes too, and the order of the sheets is not fixed. */
+  .host.host {
+    width: auto;
+    margin: 0;
+    padding: 0;
+  }
+  /* The sheets (dialogs) serve both widths, so they stand outside the part that is hidden. */
+  .host.host > :not(.wide, dialog) {
+    display: none;
+  }
+  .wide {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+}
+
+/* The memberships, and the packs of credits, side by side. */
+.plans {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 14px;
+}
+.plan {
+  display: flex;
+  box-sizing: border-box;
+  flex: 1 1 220px;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 20px;
+  border-radius: 20px;
+  background: var(--ui-surface);
+}
+.plan[data-own] {
+  background: var(--ui-fill);
+}
+/* Takes the room that is left, so the buttons of a row stand level. */
+.facts {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: 14px;
+}
+.facts > :is(h2, h3) {
+  margin: 0;
+  font-size: 18px;
+  line-height: 25px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.facts > [data-gold] {
+  color: var(--landing-gold-text);
+}
+.facts > p,
+.help {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 14px;
+  line-height: 19px;
+  font-weight: 500;
+}
+.facts > .price {
+  color: var(--ui-text);
+  font-size: 22px;
+  line-height: 30px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.help {
+  color: var(--ui-text-secondary);
+}
+/* As high as the button beside it. */
+.own {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 19px;
+}
+
+.groups {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 24px;
+}
+.groups > :first-child {
+  flex: 1 1 400px;
+}
+.groups > :nth-child(2) {
+  flex: 1 1 330px;
+}
+
+/* A sentence with its own action. */
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+}
+.balance.balance {
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+.balance > .facts {
+  flex: 1 1 400px;
+  padding: 0;
+}

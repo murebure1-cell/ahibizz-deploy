@@ -1,12 +1,10 @@
 import type { AdminReminder } from "./admin-home";
+import { type ListView, listViewQuery, readListView } from "./admin-list";
 import { adminSectionPath } from "./admin-navigation";
 import { numbers } from "./admin-today";
 import type { PackageId } from "./packages";
 
-/**
- * "Članovi": every account in one list, with the one thing it stands at (src/server/admin/members.ts).
- * The list's place (filter, search, page) is in the address, so Back returns to the same rows.
- */
+/** "Članovi": every account in one list, with the one thing it stands at (src/server/admin/members.ts). */
 export const memberStages = {
   admin: { label: "Administracija" },
   suspended: { label: "Suspendovan nalog", tone: "danger" },
@@ -23,6 +21,7 @@ export const memberFilters = {
   svi: "Svi",
   odobrenje: "Čeka odobrenje",
   email: "Email nije potvrđen",
+  "email-dugo": "Email nije potvrđen duže od 3 dana",
   "bez-djelatnosti": "Bez djelatnosti",
   nacrt: "Nacrt nije poslan",
   objavljena: "Objavljena djelatnost",
@@ -33,26 +32,13 @@ export type MemberFilter = keyof typeof memberFilters;
 export const memberFilterIds = Object.keys(memberFilters) as MemberFilter[];
 
 export const membersPerPage = 30;
-export type MemberView = { show: MemberFilter; q: string; page: number };
-
-/** The view an address asks for; the same names in the page's address and in its read. */
+export type MemberView = ListView<MemberFilter>;
 export function readMemberView(params: URLSearchParams): MemberView {
   // The older queue of accounts that wait for approval is this list with one filter.
-  const asked = params.get("odjeljak") === "odobrenja" ? "odobrenje" : params.get("prikaz");
-  const page = Number(params.get("strana") ?? 1);
-  return {
-    show: asked && Object.hasOwn(memberFilters, asked) ? (asked as MemberFilter) : "svi",
-    q: (params.get("trazi") ?? "").trim().slice(0, 100),
-    page: Number.isSafeInteger(page) && page > 0 && page <= 1000 ? page : 1,
-  };
+  const first = params.get("odjeljak") === "odobrenja" ? "odobrenje" : "svi";
+  return readListView(params, memberFilters, first);
 }
-export function memberViewQuery({ show, q, page }: MemberView): string {
-  const query = new URLSearchParams();
-  if (show !== "svi") query.set("prikaz", show);
-  if (q) query.set("trazi", q);
-  if (page > 1) query.set("strana", String(page));
-  return query.toString();
-}
+export const memberViewQuery = (view: MemberView) => listViewQuery(view, "svi");
 export function memberListPath(view: MemberView): string {
   const query = memberViewQuery(view);
   return `${adminSectionPath("accounts")}${query ? `&${query}` : ""}`;

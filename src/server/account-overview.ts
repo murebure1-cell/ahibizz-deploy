@@ -6,6 +6,7 @@ import {
 } from "../lib/account-overview";
 import { type CompletenessFacts, missingBusinessParts } from "../lib/business-completeness";
 import { isPackageId, packageBusinessLimit } from "../lib/packages";
+import { readAccountHome } from "./account-home";
 import { billingConfiguration, billingOffered, creditsOffered } from "./billing/config";
 import { accountLapsed } from "./billing/free-term";
 import { readNextAppointment } from "./customer-next-appointment";
@@ -13,10 +14,14 @@ import { activePromotionSql } from "./promotions/read";
 import { reviewVisibility } from "./reviews/projection";
 import { businessViews30, profileViews30 } from "./views";
 
-/** The caller has verified and locked this signed-in actor in the same transaction. */
+/**
+ * The caller has verified and locked this signed-in actor in the same transaction. `home` adds
+ * what "Pregled" on a computer shows (account-home.ts).
+ */
 export async function readOwnerOverview(
   client: PoolClient,
   accountId: string,
+  home = false,
 ): Promise<AccountOverviewFacts> {
   // With billing off the overview is as it always was: neither the lapse nor the way to "Moj
   // paket" is read or sent, and a free term is shown only for a pre-registered person (migration
@@ -141,5 +146,14 @@ export async function readOwnerOverview(
     package: founder ? "business" : limited,
     businessLimit: limited ? packageBusinessLimit(limited) : null,
     nextAppointment: await readNextAppointment(client, accountId),
+    ...(home
+      ? {
+          home: await readAccountHome(client, accountId, {
+            hasBusiness: facts.businesses > 0,
+            // "Statistika" gives Basic the views alone.
+            contacts: limited !== "basic",
+          }),
+        }
+      : {}),
   };
 }

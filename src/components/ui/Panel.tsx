@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { profileInitials } from "../../lib/people";
 import { type PhIconData, phCaretLeft, phCaretRight, phMagnifyingGlass } from "../ph-icons";
 import styles from "./panel.module.css";
@@ -77,9 +77,17 @@ export type SegmentPart = { label: string; count?: number | null } & (
   | { onSelect: () => void; current: boolean }
 );
 /** The parts of one screen: links where each has its own address, buttons where it has not. */
-export function PanelSegment({ label, parts }: { label: string; parts: readonly SegmentPart[] }) {
+export function PanelSegment({
+  label,
+  parts,
+  ref,
+}: {
+  label: string;
+  parts: readonly SegmentPart[];
+  ref?: Ref<HTMLElement>;
+}) {
   return (
-    <nav className={styles.segment} aria-label={label}>
+    <nav ref={ref} className={styles.segment} aria-label={label}>
       {parts.map((part) => {
         const inside = (
           <>
@@ -255,12 +263,11 @@ type ItemLook = {
   current?: boolean;
 };
 type ItemTarget =
-  | { href: string; onClick?: undefined }
-  | { onClick: () => void; href?: undefined }
-  | { href?: undefined; onClick?: undefined };
+  | { href?: string; onClick?: undefined }
+  | { onClick: () => void; href?: undefined };
 
-/** One row: a link, a button, or plain text when it leads nowhere. */
-export function PanelItem({
+/** What a row shows; on its own inside a control that brings its own button (AccountSwitch). */
+export function PanelItemBody({
   icon,
   tone,
   title,
@@ -268,12 +275,8 @@ export function PanelItem({
   end,
   plain,
   chevron,
-  current,
-  href,
-  onClick,
-}: ItemLook & ItemTarget) {
-  const leads = href !== undefined || onClick !== undefined;
-  const inside = (
+}: Omit<ItemLook, "current">) {
+  return (
     <>
       {icon && (
         <span className={styles.itemIcon} data-tone={tone}>
@@ -286,13 +289,18 @@ export function PanelItem({
         </span>
         {sub && <span className={styles.itemSub}>{sub}</span>}
       </span>
-      {end !== undefined && end !== null && end !== "" && (
+      {end !== undefined && end !== null && end !== "" && end !== false && (
         <span className={styles.itemEnd}>{end}</span>
       )}
-      {(chevron ?? leads) && <Ph icon={phCaretRight} size={16} className={styles.chevron} />}
+      {chevron && <Ph icon={phCaretRight} size={16} className={styles.chevron} />}
     </>
   );
-  const shared = { className: styles.item, "data-icon": icon ? "" : undefined };
+}
+
+/** One row: a link, a button, or plain text when it leads nowhere. */
+export function PanelItem({ current, href, onClick, ...look }: ItemLook & ItemTarget) {
+  const inside = <PanelItemBody chevron={href !== undefined || onClick !== undefined} {...look} />;
+  const shared = { className: styles.item, "data-icon": look.icon ? "" : undefined };
   if (href !== undefined)
     return (
       <Link {...shared} href={href} prefetch={false} aria-current={current ? "true" : undefined}>

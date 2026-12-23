@@ -42,14 +42,12 @@ export const moderation: Messages = {
   // Screens and entries (spec section 7): shared words
   Opomene: ["Warnings", "Verwarnungen", "الإنذارات", "Uyarılar"],
   Inspekcija: ["Inspection", "Inspektion", "التفتيش", "Denetim"],
-  Inspektori: ["Inspectors", "Inspektoren", "المفتشون", "Müfettişler"],
   "Opomene i inspekcija": [
     "Warnings and inspection",
     "Verwarnungen und Inspektion",
     "الإنذارات والتفتيش",
     "Uyarılar ve denetim",
   ],
-  "{count} od 3": ["{count} of 3", "{count} von 3", "{count} من 3", "{count}/3"],
   "Opomena {count} od 3": [
     "Warning {count} of 3",
     "Verwarnung {count} von 3",
@@ -57,15 +55,10 @@ export const moderation: Messages = {
     "Uyarı {count}/3",
   ],
   Suspendovana: ["Suspended", "Gesperrt", "موقوف", "Askıya alındı"],
-  suspendovana: ["suspended", "gesperrt", "موقوف", "askıya alındı"],
   "Bez opomena": ["No warnings", "Keine Verwarnungen", "لا إنذارات", "Uyarı yok"],
-  "bez opomena": ["no warnings", "keine Verwarnungen", "لا إنذارات", "uyarı yok"],
   Dokaz: ["Evidence", "Nachweis", "الدليل", "Kanıt"],
   Nalaz: ["Finding", "Befund", "النتيجة", "Bulgu"],
   Pravila: ["Rules", "Regeln", "القواعد", "Kurallar"],
-  Odbaci: ["Dismiss", "Verwerfen", "رفض", "Reddet"],
-  Riješeni: ["Resolved", "Erledigt", "المحسومة", "Çözülenler"],
-  Stranice: ["Pages", "Seiten", "الصفحات", "Sayfalar"],
   "Koje pravilo": ["Which rule", "Welche Regel", "أي قاعدة", "Hangi kural"],
   "Najmanje 10 znakova.": [
     "At least 10 characters.",
@@ -106,100 +99,13 @@ export const moderation: Messages = {
   ],
 
   // Screen 4: findings and reports
-  "Nalazi i prijave": [
-    "Findings and reports",
-    "Befunde und Meldungen",
-    "النتائج والبلاغات",
-    "Bulgular ve bildirimler",
-  ],
-  "Otvoreni · {count}": ["Open · {count}", "Offen · {count}", "مفتوحة · {count}", "Açık · {count}"],
-  "Prijava gosta · {date}": [
-    "Guest report · {date}",
-    "Meldung eines Gastes · {date}",
-    "بلاغ من زائر · {date}",
-    "Misafir bildirimi · {date}",
-  ],
-  "Prijava člana · {date}": [
-    "Member report · {date}",
-    "Meldung eines Mitglieds · {date}",
-    "بلاغ من عضو · {date}",
-    "Üye bildirimi · {date}",
-  ],
   "Pošalji inspektora": [
     "Send an inspector",
     "Inspektor schicken",
     "أرسل مفتشًا",
     "Müfettiş gönder",
   ],
-  "Nalaz inspektora · nenajavljena posjeta {date}": [
-    "Inspector's finding · unannounced visit {date}",
-    "Befund des Inspektors · unangekündigter Besuch {date}",
-    "نتيجة المفتش · زيارة دون إعلان {date}",
-    "Müfettiş bulgusu · habersiz ziyaret {date}",
-  ],
-  "Inspektor poslan · čeka nalaz": [
-    "Inspector sent · awaiting the finding",
-    "Inspektor geschickt · Befund ausstehend",
-    "تم إرسال المفتش · بانتظار النتيجة",
-    "Müfettiş gönderildi · bulgu bekleniyor",
-  ],
-  "Inspektor poslan {date}": [
-    "Inspector sent {date}",
-    "Inspektor geschickt {date}",
-    "تم إرسال المفتش {date}",
-    "Müfettiş gönderildi {date}",
-  ],
   "Opomena data": ["Warning given", "Verwarnung erteilt", "تم توجيه إنذار", "Uyarı verildi"],
-  Odbačeno: ["Dismissed", "Verworfen", "مرفوض", "Reddedildi"],
-  "Zatvoreno bez opomene": [
-    "Closed without a warning",
-    "Ohne Verwarnung geschlossen",
-    "أُغلق دون إنذار",
-    "Uyarı olmadan kapatıldı",
-  ],
-  "Prijava je odbačena.": [
-    "The report was dismissed.",
-    "Die Meldung wurde verworfen.",
-    "تم رفض البلاغ.",
-    "Bildirim reddedildi.",
-  ],
-  "Nalaz je zatvoren bez opomene.": [
-    "The finding was closed without a warning.",
-    "Der Befund wurde ohne Verwarnung geschlossen.",
-    "أُغلقت النتيجة دون إنذار.",
-    "Bulgu uyarı olmadan kapatıldı.",
-  ],
-  "Inspektor je opozvan. Prijava je ponovo otvorena.": [
-    "The inspector was called off. The report is open again.",
-    "Der Inspektor wurde abberufen. Die Meldung ist wieder offen.",
-    "تم استدعاء المفتش. البلاغ مفتوح من جديد.",
-    "Müfettiş geri çağrıldı. Bildirim yeniden açık.",
-  ],
-  "Inspektor je poslan. Dobija zadatak emailom.": [
-    "The inspector was sent. They get the task by email.",
-    "Der Inspektor wurde geschickt. Er erhält die Aufgabe per E-Mail.",
-    "تم إرسال المفتش. يصله المهمة بالبريد الإلكتروني.",
-    "Müfettiş gönderildi. Görevi e-postayla alır.",
-  ],
-  "Nema otvorenih prijava ni nalaza.": [
-    "No open reports or findings.",
-    "Keine offenen Meldungen oder Befunde.",
-    "لا توجد بلاغات أو نتائج مفتوحة.",
-    "Açık bildirim veya bulgu yok.",
-  ],
-  "Još ništa nije riješeno.": [
-    "Nothing has been resolved yet.",
-    "Noch nichts erledigt.",
-    "لم يُحسم شيء بعد.",
-    "Henüz hiçbir şey çözülmedi.",
-  ],
-  "Prijavu šalje bilo ko, i gost. Na prijavu ide nenajavljena inspekcija; opomenu daje administracija na osnovu nalaza.":
-    [
-      "Anyone can send a report, also a guest. A report gets an unannounced inspection; the administration gives a warning based on the finding.",
-      "Jede und jeder kann melden, auch ein Gast. Auf eine Meldung folgt eine unangekündigte Inspektion; die Verwarnung erteilt die Administration aufgrund des Befunds.",
-      "يمكن لأي شخص الإبلاغ، حتى الزائر. يتبع البلاغ تفتيش دون إعلان؛ وتوجه الإدارة الإنذار بناءً على النتيجة.",
-      "Herkes, misafir de bildirim gönderebilir. Bildirimin ardından habersiz denetim yapılır; uyarıyı bulguya göre yönetim verir.",
-    ],
   "Zadatak za inspektora": [
     "Task for the inspector",
     "Aufgabe für den Inspektor",
@@ -232,56 +138,6 @@ export const moderation: Messages = {
     "الإنذارات حسب النشاط",
     "İşletmeye göre uyarılar",
   ],
-  "Nalog aktivan": ["Account active", "Konto aktiv", "الحساب نشط", "Hesap etkin"],
-  "Nalog suspendovan": ["Account suspended", "Konto gesperrt", "الحساب موقوف", "Hesap askıda"],
-  "Nalog nema djelatnosti.": [
-    "The account has no businesses.",
-    "Das Konto hat keine Betriebe.",
-    "لا توجد أنشطة في الحساب.",
-    "Hesabın işletmesi yok.",
-  ],
-  "Daj opomenu": ["Give a warning", "Verwarnung erteilen", "وجّه إنذارًا", "Uyarı ver"],
-  "Opomene se broje za svaku djelatnost posebno. Treća opomena suspenduje tu djelatnost; nalog i ostale djelatnosti ostaju.":
-    [
-      "Warnings are counted for each business separately. The third warning suspends that business; the account and the other businesses stay.",
-      "Verwarnungen werden für jeden Betrieb einzeln gezählt. Die dritte Verwarnung sperrt diesen Betrieb; das Konto und die anderen Betriebe bleiben.",
-      "تُحسب الإنذارات لكل نشاط على حدة. الإنذار الثالث يوقف ذلك النشاط؛ ويبقى الحساب والأنشطة الأخرى.",
-      "Uyarılar her işletme için ayrı sayılır. Üçüncü uyarı o işletmeyi askıya alır; hesap ve diğer işletmeler kalır.",
-    ],
-  "Cijeli nalog": ["Whole account", "Ganzes Konto", "الحساب بالكامل", "Tüm hesap"],
-  "Ako se kršenje nastavi i poslije suspenzije djelatnosti, administracija suspenduje cijeli nalog.":
-    [
-      "If the breaches continue after the business is suspended, the administration suspends the whole account.",
-      "Gehen die Verstöße nach der Sperre des Betriebs weiter, sperrt die Administration das ganze Konto.",
-      "إذا استمرت المخالفات بعد إيقاف النشاط، توقف الإدارة الحساب بالكامل.",
-      "İhlaller işletme askıya alındıktan sonra da sürerse yönetim tüm hesabı askıya alır.",
-    ],
-  "Suspenduj cijeli nalog": [
-    "Suspend the whole account",
-    "Ganzes Konto sperren",
-    "أوقف الحساب بالكامل",
-    "Tüm hesabı askıya al",
-  ],
-  "Suspenduj nalog": ["Suspend account", "Konto sperren", "أوقف الحساب", "Hesabı askıya al"],
-  "Razlog koji vlasnik vidi": [
-    "Reason the owner sees",
-    "Grund, den der Inhaber sieht",
-    "السبب الذي يراه المالك",
-    "Sahibin göreceği neden",
-  ],
-  "{name} se ne može prijaviti, a sve djelatnosti naloga nestaju iz pretrage. Vlasnik odmah dobija email s razlogom.":
-    [
-      "{name} cannot sign in, and all of the account's businesses disappear from search. The owner gets an email with the reason right away.",
-      "{name} kann sich nicht anmelden, und alle Betriebe des Kontos verschwinden aus der Suche. Der Inhaber erhält sofort eine E-Mail mit dem Grund.",
-      "لا يمكن لـ {name} تسجيل الدخول، وتختفي كل أنشطة الحساب من البحث. يتلقى المالك فورًا بريدًا إلكترونيًا بالسبب.",
-      "{name} giriş yapamaz ve hesabın tüm işletmeleri aramadan kaybolur. Sahibi nedeni içeren bir e-postayı hemen alır.",
-    ],
-  "Nalog je suspendovan. Vlasnik dobija email s razlogom.": [
-    "The account is suspended. The owner gets an email with the reason.",
-    "Das Konto ist gesperrt. Der Inhaber erhält eine E-Mail mit dem Grund.",
-    "تم إيقاف الحساب. يتلقى المالك بريدًا إلكترونيًا بالسبب.",
-    "Hesap askıya alındı. Sahibi nedeni içeren bir e-posta alır.",
-  ],
   "Nalog nije aktivan.": [
     "The account is not active.",
     "Das Konto ist nicht aktiv.",
@@ -306,88 +162,14 @@ export const moderation: Messages = {
     "هذا الإنذار غير موجود.",
     "Bu uyarı yok.",
   ],
-  "Otvori opomene djelatnosti": [
-    "Open the business's warnings",
-    "Verwarnungen des Betriebs öffnen",
-    "افتح إنذارات النشاط",
-    "İşletmenin uyarılarını aç",
-  ],
 
   // Screens 2 and 3: a new warning, the third one
   "Nova opomena": ["New warning", "Neue Verwarnung", "إنذار جديد", "Yeni uyarı"],
-  "Šta je utvrđeno": [
-    "What was found",
-    "Was festgestellt wurde",
-    "ما تم التحقق منه",
-    "Ne tespit edildi",
-  ],
-  "Ko je utvrdio": ["Who found it", "Wer es festgestellt hat", "من تحقق منه", "Kim tespit etti"],
-  "Nalaz inspektora, nenajavljena posjeta {date}": [
-    "Inspector's finding, unannounced visit {date}",
-    "Befund des Inspektors, unangekündigter Besuch {date}",
-    "نتيجة المفتش، زيارة دون إعلان {date}",
-    "Müfettiş bulgusu, habersiz ziyaret {date}",
-  ],
-  "Opomenu daje administracija kad inspektor potvrdi nalaz. Vlasnik dobija email s pravilom i opisom.":
-    [
-      "The administration gives a warning when the inspector confirms the finding. The owner gets an email with the rule and the description.",
-      "Die Administration erteilt die Verwarnung, wenn der Inspektor den Befund bestätigt. Der Inhaber erhält eine E-Mail mit Regel und Beschreibung.",
-      "توجه الإدارة الإنذار عندما يؤكد المفتش النتيجة. يتلقى المالك بريدًا إلكترونيًا بالقاعدة والوصف.",
-      "Müfettiş bulguyu doğrulayınca uyarıyı yönetim verir. Sahibi kuralı ve açıklamayı içeren bir e-posta alır.",
-    ],
-  "Treća opomena za {title}": [
-    "Third warning for {title}",
-    "Dritte Verwarnung für {title}",
-    "الإنذار الثالث لـ {title}",
-    "{title} için üçüncü uyarı",
-  ],
-  "{title} se suspenduje: ne vidi se u pretrazi, na mapi ni na profilu.": [
-    "{title} is suspended: it is not shown in search, on the map or on its profile.",
-    "{title} wird gesperrt: nicht mehr in der Suche, auf der Karte oder im Profil sichtbar.",
-    "يتم إيقاف {title}: لا يظهر في البحث ولا على الخريطة ولا في الملف.",
-    "{title} askıya alınır: aramada, haritada ve profilde görünmez.",
-  ],
-  "Nalog i ostale djelatnosti ostaju. Vlasnik odmah dobija email s razlogom.": [
-    "The account and the other businesses stay. The owner gets an email with the reason right away.",
-    "Das Konto und die anderen Betriebe bleiben. Der Inhaber erhält sofort eine E-Mail mit dem Grund.",
-    "يبقى الحساب والأنشطة الأخرى. يتلقى المالك فورًا بريدًا إلكترونيًا بالسبب.",
-    "Hesap ve diğer işletmeler kalır. Sahibi nedeni içeren bir e-postayı hemen alır.",
-  ],
-  "Daj opomenu i suspenduj djelatnost": [
-    "Give the warning and suspend the business",
-    "Verwarnung erteilen und Betrieb sperren",
-    "وجّه الإنذار وأوقف النشاط",
-    "Uyarı ver ve işletmeyi askıya al",
-  ],
-  "Opomena {count} od 3 je data. Vlasnik dobija email.": [
-    "Warning {count} of 3 was given. The owner gets an email.",
-    "Verwarnung {count} von 3 wurde erteilt. Der Inhaber erhält eine E-Mail.",
-    "تم توجيه الإنذار {count} من 3. يتلقى المالك بريدًا إلكترونيًا.",
-    "Uyarı {count}/3 verildi. Sahibi bir e-posta alır.",
-  ],
-  "Treća opomena je data i djelatnost je suspendovana. Vlasnik dobija email.": [
-    "The third warning was given and the business is suspended. The owner gets an email.",
-    "Die dritte Verwarnung wurde erteilt und der Betrieb gesperrt. Der Inhaber erhält eine E-Mail.",
-    "تم توجيه الإنذار الثالث وإيقاف النشاط. يتلقى المالك بريدًا إلكترونيًا.",
-    "Üçüncü uyarı verildi ve işletme askıya alındı. Sahibi bir e-posta alır.",
-  ],
-  "Neke fotografije nisu dodane. Dokaz se dodaje najkasnije 24 sata nakon opomene.": [
-    "Some photos were not added. Evidence can be added up to 24 hours after the warning.",
-    "Einige Fotos wurden nicht hinzugefügt. Nachweise können bis 24 Stunden nach der Verwarnung ergänzt werden.",
-    "لم تُضف بعض الصور. يمكن إضافة الدليل خلال 24 ساعة من الإنذار.",
-    "Bazı fotoğraflar eklenmedi. Kanıt uyarıdan sonra en geç 24 saat içinde eklenir.",
-  ],
   "Dokaz se dodaje najkasnije 24 sata nakon opomene.": [
     "Evidence can be added up to 24 hours after the warning.",
     "Nachweise können bis 24 Stunden nach der Verwarnung ergänzt werden.",
     "يمكن إضافة الدليل خلال 24 ساعة من الإنذار.",
     "Kanıt uyarıdan sonra en geç 24 saat içinde eklenir.",
-  ],
-  "Djelatnost je suspendovana. Nova opomena nije moguća.": [
-    "The business is suspended. A new warning is not possible.",
-    "Der Betrieb ist gesperrt. Eine neue Verwarnung ist nicht möglich.",
-    "النشاط موقوف. لا يمكن توجيه إنذار جديد.",
-    "İşletme askıda. Yeni uyarı verilemez.",
   ],
   "Djelatnost je suspendovana.": [
     "The business is suspended.",
@@ -400,12 +182,6 @@ export const moderation: Messages = {
     "Ein Betrieb der Administration erhält keine Verwarnungen.",
     "لا يتلقى نشاط الإدارة إنذارات.",
     "Yönetimin işletmesi uyarı almaz.",
-  ],
-  "Ovaj nalaz više ne čeka opomenu.": [
-    "This finding no longer awaits a warning.",
-    "Dieser Befund wartet nicht mehr auf eine Verwarnung.",
-    "هذه النتيجة لم تعد بانتظار إنذار.",
-    "Bu bulgu artık uyarı beklemiyor.",
   ],
   "Ove djelatnosti nema.": [
     "This business does not exist.",
@@ -571,109 +347,11 @@ export const moderation: Messages = {
 
   // Screen 7: the inspector's mark
   "Oznaka Inspektor": ["Inspector mark", "Kennzeichnung Inspektor", "صفة مفتش", "Müfettiş işareti"],
-  Volonter: ["Volunteer", "Ehrenamtlich", "متطوع", "Gönüllü"],
-  Uloga: ["Role", "Rolle", "الدور", "Rol"],
-  "Prima zadatke i šalje nalaze": [
-    "Receives tasks and sends findings",
-    "Erhält Aufgaben und sendet Befunde",
-    "يتلقى المهام ويرسل النتائج",
-    "Görev alır ve bulgu gönderir",
-  ],
-  Područje: ["Area", "Gebiet", "المنطقة", "Bölge"],
-  "Dodaj grad": ["Add a city", "Stadt hinzufügen", "أضف مدينة", "Şehir ekle"],
-  "Ukloni {city}": ["Remove {city}", "{city} entfernen", "إزالة {city}", "{city} kaldır"],
-  "Dodaj barem jedan grad.": [
-    "Add at least one city.",
-    "Füge mindestens eine Stadt hinzu.",
-    "أضف مدينة واحدة على الأقل.",
-    "En az bir şehir ekle.",
-  ],
-  "Grad ima od 2 do 60 slova.": [
-    "A city has 2 to 60 letters.",
-    "Eine Stadt hat 2 bis 60 Zeichen.",
-    "يتكون اسم المدينة من 2 إلى 60 حرفًا.",
-    "Şehir 2 ile 60 harf arasında olmalı.",
-  ],
-  "Najviše 10 gradova.": [
-    "At most 10 cities.",
-    "Höchstens 10 Städte.",
-    "10 مدن كحد أقصى.",
-    "En fazla 10 şehir.",
-  ],
-  "Označi kao inspektora": [
-    "Mark as inspector",
-    "Als Inspektor kennzeichnen",
-    "عيّن كمفتش",
-    "Müfettiş olarak işaretle",
-  ],
-  "Ukloni oznaku Inspektor": [
-    "Remove the inspector mark",
-    "Kennzeichnung Inspektor entfernen",
-    "إزالة صفة المفتش",
-    "Müfettiş işaretini kaldır",
-  ],
-  "Ukloni oznaku": ["Remove the mark", "Kennzeichnung entfernen", "إزالة الصفة", "İşareti kaldır"],
-  "Otvoreni zadaci se otkazuju, a prijave vraćaju u red.": [
-    "Open tasks are cancelled and their reports go back to the queue.",
-    "Offene Aufgaben werden storniert, die Meldungen kehren in die Warteschlange zurück.",
-    "تُلغى المهام المفتوحة وتعود البلاغات إلى قائمة الانتظار.",
-    "Açık görevler iptal edilir, bildirimler sıraya döner.",
-  ],
-  "Oznaka Inspektor je uklonjena.": [
-    "The inspector mark was removed.",
-    "Die Kennzeichnung Inspektor wurde entfernt.",
-    "تمت إزالة صفة المفتش.",
-    "Müfettiş işareti kaldırıldı.",
-  ],
   "Inspektor može biti samo odobren lični nalog s potvrđenim emailom.": [
     "Only an approved personal account with a confirmed email can be an inspector.",
     "Inspektor kann nur ein freigegebenes persönliches Konto mit bestätigter E-Mail sein.",
     "يمكن أن يكون المفتش حسابًا شخصيًا معتمدًا ببريد إلكتروني مؤكد فقط.",
     "Yalnızca e-postası doğrulanmış, onaylı kişisel hesap müfettiş olabilir.",
-  ],
-  "Oznaku Inspektor dodjeljuje samo administracija. Inspektor ne vidi ko je poslao prijavu i ne daje opomene.":
-    [
-      "Only the administration gives the inspector mark. An inspector does not see who sent a report and gives no warnings.",
-      "Die Kennzeichnung Inspektor vergibt nur die Administration. Ein Inspektor sieht nicht, wer gemeldet hat, und erteilt keine Verwarnungen.",
-      "تمنح الإدارة وحدها صفة المفتش. لا يرى المفتش من أرسل البلاغ ولا يوجه إنذارات.",
-      "Müfettiş işaretini yalnızca yönetim verir. Müfettiş bildirimi kimin gönderdiğini görmez ve uyarı vermez.",
-    ],
-  "Ne prima zadatke": [
-    "Takes no tasks",
-    "Nimmt keine Aufgaben an",
-    "لا يتلقى مهام",
-    "Görev almıyor",
-  ],
-  "Još nema inspektora.": [
-    "No inspectors yet.",
-    "Noch keine Inspektoren.",
-    "لا يوجد مفتشون بعد.",
-    "Henüz müfettiş yok.",
-  ],
-  "Dodaj inspektora": ["Add an inspector", "Inspektor hinzufügen", "أضف مفتشًا", "Müfettiş ekle"],
-  "Ime ili email odobrenog naloga": [
-    "Name or email of an approved account",
-    "Name oder E-Mail eines freigegebenen Kontos",
-    "اسم حساب معتمد أو بريده الإلكتروني",
-    "Onaylı hesabın adı veya e-postası",
-  ],
-  "Odobreni nalozi": [
-    "Approved accounts",
-    "Freigegebene Konten",
-    "الحسابات المعتمدة",
-    "Onaylı hesaplar",
-  ],
-  "Nema takvog naloga.": [
-    "No such account.",
-    "Kein solches Konto.",
-    "لا يوجد حساب كهذا.",
-    "Böyle bir hesap yok.",
-  ],
-  "Pretraga nije uspjela. Pokušaj ponovo.": [
-    "The search failed. Try again.",
-    "Die Suche ist fehlgeschlagen. Versuch es erneut.",
-    "فشل البحث. حاول مجددًا.",
-    "Arama başarısız oldu. Tekrar dene.",
   ],
 
   // P: anyone's report of a business
@@ -828,7 +506,6 @@ export const moderation: Messages = {
     "أُرسل الإثبات إلى الإدارة.",
     "Kanıt yönetime gönderildi.",
   ],
-  "Razlog: {reason}": ["Reason: {reason}", "Grund: {reason}", "السبب: {reason}", "Sebep: {reason}"],
   "Potvrdi recenziju": [
     "Confirm the review",
     "Bewertung bestätigen",
@@ -860,46 +537,6 @@ export const moderation: Messages = {
     "Die Bewertung erscheint, wenn du auf die Schaltfläche tippst.",
     "يُنشر التقييم عندما تضغط على الزر.",
     "Değerlendirme düğmeye dokunduğunda yayımlanır.",
-  ],
-  "gost, email potvrđen": [
-    "guest, email confirmed",
-    "Gast, E-Mail bestätigt",
-    "ضيف، البريد مؤكَّد",
-    "misafir, e-posta onaylı",
-  ],
-  "gost, čeka potvrdu emaila": [
-    "guest, waiting for email confirmation",
-    "Gast, wartet auf E-Mail-Bestätigung",
-    "ضيف، بانتظار تأكيد البريد",
-    "misafir, e-posta onayı bekleniyor",
-  ],
-  "Dokaz odbijen": ["Proof rejected", "Nachweis abgelehnt", "رُفض الإثبات", "Kanıt reddedildi"],
-  "Dokaz čeka odluku": [
-    "Proof awaits a decision",
-    "Nachweis wartet auf Entscheidung",
-    "الإثبات بانتظار القرار",
-    "Kanıt karar bekliyor",
-  ],
-  "Prihvati dokaz": ["Accept proof", "Nachweis annehmen", "اقبل الإثبات", "Kanıtı kabul et"],
-  "Odbij dokaz": ["Reject proof", "Nachweis ablehnen", "ارفض الإثبات", "Kanıtı reddet"],
-  "Obriši recenziju gosta?": [
-    "Delete the guest's review?",
-    "Bewertung des Gastes löschen?",
-    "حذف تقييم الضيف؟",
-    "Misafirin değerlendirmesi silinsin mi?",
-  ],
-  "Briše se zauvijek, s dokazom, odgovorom vlasnika i prijavama. Radi se samo na zahtjev gosta.": [
-    "It is deleted for good, with its proof, the owner's reply and reports. Do it only at the guest's request.",
-    "Sie wird endgültig gelöscht, mit Nachweis, Antwort des Inhabers und Meldungen. Nur auf Wunsch des Gastes.",
-    "يُحذف نهائيًا مع الإثبات ورد المالك والبلاغات. يتم ذلك فقط بطلب من الضيف.",
-    "Kanıtı, sahibin yanıtı ve bildirimlerle birlikte kalıcı olarak silinir. Yalnızca misafirin isteğiyle yapılır.",
-  ],
-  "Obriši recenziju": ["Delete review", "Bewertung löschen", "احذف التقييم", "Değerlendirmeyi sil"],
-  "Obriši na zahtjev": [
-    "Delete on request",
-    "Auf Wunsch löschen",
-    "احذف بناءً على الطلب",
-    "İstek üzerine sil",
   ],
   // The privacy page (/privatnost): a guest's review, its proof and how long it is kept.
   "Recenzija bez naloga": [
@@ -987,100 +624,12 @@ export const moderation: Messages = {
     "يبقى التقييم",
     "Değerlendirme kalıyor",
   ],
-  "Prijava vlasnika djelatnosti · {date}": [
-    "Report by the business owner · {date}",
-    "Meldung des Betriebsinhabers · {date}",
-    "بلاغ من صاحب النشاط · {date}",
-    "İşletme sahibinin bildirimi · {date}",
-  ],
   Pogledaj: ["View", "Ansehen", "عرض", "Görüntüle"],
-  "Prijavljene recenzije": [
-    "Reported reviews",
-    "Gemeldete Bewertungen",
-    "التقييمات المُبلَّغ عنها",
-    "Bildirilen değerlendirmeler",
-  ],
-  "Otvorene · {count}": ["Open · {count}", "Offen · {count}", "مفتوحة · {count}", "Açık · {count}"],
-  Riješene: ["Resolved", "Erledigt", "محسومة", "Çözülenler"],
-  član: ["member", "Mitglied", "عضو", "üye"],
-  "uz dokaz": ["with proof", "mit Nachweis", "مع إثبات", "kanıtlı"],
   "Vlasnik: {reason}": [
     "Owner: {reason}",
     "Inhaber: {reason}",
     "المالك: {reason}",
     "Sahibi: {reason}",
-  ],
-  "{count} prilog": ["{count} attachment", "{count} Anhang", "{count} مرفق", "{count} ek"],
-  "Nalaz inspektora stigao": [
-    "The inspector's finding has arrived",
-    "Der Befund des Inspektors ist da",
-    "وصلت نتيجة المفتش",
-    "Müfettişin bulgusu geldi",
-  ],
-  Uklonjena: ["Removed", "Entfernt", "أُزيل", "Kaldırıldı"],
-  Ostavljena: ["Kept", "Behalten", "أُبقي", "Bırakıldı"],
-  Dokazi: ["Evidence", "Nachweise", "الأدلة", "Kanıtlar"],
-  Ostavi: ["Keep", "Behalten", "إبقاء", "Bırak"],
-  "Nema prijavljenih recenzija.": [
-    "No reported reviews.",
-    "Keine gemeldeten Bewertungen.",
-    "لا توجد تقييمات مُبلَّغ عنها.",
-    "Bildirilen değerlendirme yok.",
-  ],
-  "Uklonjena recenzija dobija razlog koji autor vidi. Ako recenzija otkrije kršenje pravila, ide nenajavljena inspekcija.":
-    [
-      "A removed review gets a reason its author sees. If a review reveals a rule breach, an unannounced inspection follows.",
-      "Eine entfernte Bewertung erhält einen Grund, den der Verfasser sieht. Deckt eine Bewertung einen Regelverstoß auf, folgt eine unangekündigte Inspektion.",
-      "يحصل التقييم المُزال على سبب يراه كاتبه. وإذا كشف التقييم مخالفة للقواعد، تُجرى معاينة دون إعلان مسبق.",
-      "Kaldırılan değerlendirmeye yazarının göreceği bir gerekçe eklenir. Değerlendirme bir kural ihlalini ortaya çıkarırsa habersiz denetim yapılır.",
-    ],
-  "Prilog vlasnika": [
-    "The owner's attachment",
-    "Anhang des Inhabers",
-    "مرفق المالك",
-    "Sahibinin eki",
-  ],
-  "Ukloni recenziju": [
-    "Remove review",
-    "Bewertung entfernen",
-    "إزالة التقييم",
-    "Değerlendirmeyi kaldır",
-  ],
-  "Ostavi recenziju": [
-    "Keep review",
-    "Bewertung behalten",
-    "إبقاء التقييم",
-    "Değerlendirmeyi bırak",
-  ],
-  "Razlog koji autor vidi": [
-    "Reason the author sees",
-    "Grund, den der Verfasser sieht",
-    "السبب الذي يراه الكاتب",
-    "Yazarın göreceği gerekçe",
-  ],
-  "Napomena (nije obavezno)": [
-    "Note (optional)",
-    "Notiz (optional)",
-    "ملاحظة (اختيارية)",
-    "Not (isteğe bağlı)",
-  ],
-  "Autor dobija ovaj razlog emailom.": [
-    "The author gets this reason by email.",
-    "Der Verfasser erhält diesen Grund per E-Mail.",
-    "يتلقى الكاتب هذا السبب بالبريد الإلكتروني.",
-    "Yazar bu gerekçeyi e-postayla alır.",
-  ],
-  "Recenzija je uklonjena. Autor dobija razlog emailom.": [
-    "The review was removed. The author gets the reason by email.",
-    "Die Bewertung wurde entfernt. Der Verfasser erhält den Grund per E-Mail.",
-    "أُزيل التقييم. يتلقى الكاتب السبب بالبريد الإلكتروني.",
-    "Değerlendirme kaldırıldı. Yazar gerekçeyi e-postayla alır.",
-  ],
-  "Recenzija ostaje objavljena.": [
-    "The review stays published.",
-    "Die Bewertung bleibt veröffentlicht.",
-    "يبقى التقييم منشورًا.",
-    "Değerlendirme yayında kalıyor.",
   ],
   "Iz prijave, ne ide inspektoru": [
     "From the report, not sent to the inspector",
@@ -1099,12 +648,6 @@ export const moderation: Messages = {
     "Die Administration hat die Bewertung entfernt. Grund: {reason}",
     "أزالت الإدارة التقييم. السبب: {reason}",
     "Yönetim değerlendirmeyi kaldırdı. Sebep: {reason}",
-  ],
-  "Dokaz recenzije": [
-    "Review proof",
-    "Nachweis der Bewertung",
-    "إثبات التقييم",
-    "Değerlendirme kanıtı",
   ],
   "Prijave, inspekcija i opomene": [
     "Reports, inspections and warnings",
@@ -1127,11 +670,4 @@ export const moderation: Messages = {
       "Bildirimler, fotoğraflı denetim bulguları ve uyarılar: bunları karar kaydı olarak süresiz saklarız. Hesabını sildiğinde bildirimin artık seninle bağlantılı olmaz.",
     ],
   // The inspector page (2026-12-03): an ordinary member and an empty area.
-  Član: ["Member", "Mitglied", "عضو", "Üye"],
-  "Još nema gradova.": [
-    "No cities yet.",
-    "Noch keine Städte.",
-    "لا توجد مدن بعد.",
-    "Henüz şehir yok.",
-  ],
 };

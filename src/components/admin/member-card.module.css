@@ -80,6 +80,10 @@
 .strip > svg {
   color: var(--ui-warning);
 }
+.strip > button:not(.words) {
+  padding: 0 18px;
+  font-size: 15px;
+}
 .strip[data-tone="danger"] > svg {
   color: var(--ui-danger);
 }
@@ -129,6 +133,7 @@ button.words {
   display: block;
   box-sizing: border-box;
   width: 100%;
+  min-height: 58px;
   max-height: 40dvh;
   padding: 12px 12px 4px 0;
   border: 0;
@@ -316,7 +321,7 @@ a.event:focus-visible {
     min-width: 0;
   }
   /* On a phone the row itself moves the day, and what ends it is plain green text. */
-  .strip > .done {
+  .strip > .done:not(.words) {
     padding: 0;
     background: none;
     color: var(--ui-accent-text);
@@ -334,9 +339,22 @@ a.event:focus-visible {
     line-height: 23px;
   }
   .event {
+    position: relative;
     align-items: center;
     gap: 12px;
     padding: 11px 16px;
+  }
+  /* As drawn for a phone, the line starts after the icon. */
+  .events > li:not(:last-child) > .event {
+    border: 0;
+  }
+  .events > li:not(:last-child) > .event::after {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline: 56px 0;
+    height: 1px;
+    background: var(--ui-border);
+    content: "";
   }
   .happened {
     gap: 0;

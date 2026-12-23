@@ -1,4 +1,5 @@
 import type { PoolClient } from "pg";
+import { attentionRules } from "../../lib/admin-home";
 import {
   type MemberFilter,
   type MemberPage,
@@ -56,6 +57,7 @@ const filters: Record<MemberFilter, string> = {
   svi: "true",
   odobrenje: "stage='approval'",
   email: "stage='email'",
+  "email-dugo": `stage='email' AND joined < now() - interval '${attentionRules.emailDays} days'`,
   "bez-djelatnosti": "stage='none'",
   nacrt: "stage='draft'",
   objavljena: "published AND stage IN ('review','published')",

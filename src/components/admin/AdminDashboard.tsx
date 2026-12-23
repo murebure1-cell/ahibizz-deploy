@@ -2,11 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import {
-  type AdminSection,
-  readAdminBusiness,
-  readAdminNavigation,
-} from "../../lib/admin-navigation";
+import { type AdminSection, readAdminNavigation } from "../../lib/admin-navigation";
 import { ReviewsAdmin } from "../reviews/ReviewsAdmin";
 import { panel } from "../ui/Panel";
 import { AdminBusinesses } from "./AdminBusinesses";
@@ -51,12 +47,7 @@ export function AdminDashboard({
     <main id="glavni-sadrzaj">
       {opened.includes("businesses") && (
         <div className={panel.page} hidden={workspace !== "businesses"}>
-          <AdminBusinesses
-            expectedAccountId={accountId}
-            active={workspace === "businesses"}
-            waiting={section === "businessQueue"}
-            openBusinessId={readAdminBusiness(params)}
-          />
+          <AdminBusinesses accountId={accountId} active={workspace === "businesses"} />
         </div>
       )}
       {opened.includes("reviews") && (

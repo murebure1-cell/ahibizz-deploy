@@ -96,6 +96,12 @@ export default async function PrivacyPage() {
             )}
           </li>
           <li>
+            <strong>{t("Pitanja podršci")}</strong>:{" "}
+            {t(
+              "pitanje i odgovor vidiš samo ti i administracija. Uz nalog administracija može zapisati kratku bilješku o dogovoru s tobom i podsjetnik; to vidi samo ona. Sve se briše s nalogom.",
+            )}
+          </li>
+          <li>
             <strong>{t("Recenzija bez naloga")}</strong>:{" "}
             {t(
               "ime i prezime, datum posjete, ocjena i opis postaju javni kad recenziju potvrdiš linkom iz emaila. Email adresu koristimo samo za taj link i za obavijest ako se recenzija ukloni; ne objavljuje se i ne vidi je djelatnost. Dokaz (račun ili slika), ako ga dodaš, vidi samo administracija, i kod recenzije člana.",

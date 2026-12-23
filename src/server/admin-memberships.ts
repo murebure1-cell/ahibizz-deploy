@@ -1,104 +1,202 @@
 import type { PoolClient } from "pg";
-import { type AdminMemberships, csv, type MembershipRow, overPackage } from "../lib/admin-overview";
+import { billingCell } from "../lib/admin-billing";
+import {
+  type AdminMemberships,
+  csv,
+  type MembershipFilter,
+  type MembershipRow,
+  type MembershipView,
+  membershipsPerPage,
+  overPackage,
+} from "../lib/admin-overview";
+import { accountDate } from "../lib/display-date";
 import {
   isPackageId,
   type PackageId,
   packageBusinessLimit,
+  packageIds,
   packageName,
+  packageReels,
   packageUnitLimit,
 } from "../lib/packages";
 import { localToday, weekStart } from "./admin-overview";
+import {
+  membershipStanding,
+  payingMemberSql,
+  readPaidThisMonth,
+  type StandingRow,
+  standingColumns,
+  standingJoins,
+} from "./billing/admin";
+import { billingMode } from "./billing/config";
+import { liveSubscriptionStatuses } from "./billing/free-term";
+import { chargedKm } from "./billing/invoices";
+import { foldedSearch, privateSearchWords } from "./directory/read-service";
 
 type Query = Pick<PoolClient, "query">;
-const limit = 300;
 
+const allowed = packageIds.map((id) => {
+  const reels = packageReels(id);
+  return `('${id}',${packageBusinessLimit(id)},${packageUnitLimit(id)},${reels.count},'${reels.per}')`;
+});
 /**
- * Who holds which članarina: personal accounts that keep at least one business. The database
- * records only the članarina and its manual changes, no start, end or payment, so this is all
- * the table can say (docs/ADMIN.md). Over-limit facts are information only: the code does not
- * enforce Reels by članarina yet.
+ * Every member's membership (who never chose one holds Basic), until when it lasts and what goes
+ * beyond it. $1 the billing mode, null while it is off, $2 the live statuses, $3 the words: the
+ * owner or a business of theirs. A function, because this file and billing/admin.ts load each
+ * other through auth/accounts.ts: at load time its constants may not be there yet.
  */
-export async function readAdminMembershipRows(client: Query): Promise<AdminMemberships> {
-  const { rows } = await client.query<{
-    user_id: string;
-    name: string;
-    package: PackageId;
-    exempt: boolean;
-    businesses: number;
-    titles: string[];
-    unit_counts: number[];
-    reels_week: number;
-    reels_today: number;
-    changed_at: Date | null;
-    reason: string | null;
-    previous: string | null;
-  }>(
-    `SELECT u.id AS user_id, u.name, COALESCE(p.package,'basic') AS package,
-            (u.role='owner' OR u.founder OR u.account_kind='administration') AS exempt,
-            count(b.id)::int AS businesses,
-            (array_agg(b.title ORDER BY b.created_at, b.id))[1:3] AS titles,
-            array_agg((SELECT count(*)::int FROM stay_unit s WHERE s.business_id=b.id AND s.archived_at IS NULL)
-                    + (SELECT count(*)::int FROM rental_vehicle v WHERE v.business_id=b.id AND v.archived_at IS NULL)
-                      ORDER BY b.id) AS unit_counts,
-            (SELECT count(*)::int FROM business_reel r JOIN directory_business rb ON rb.id=r.business_id
-              WHERE rb.owner_user_id=u.id AND r.published_at >= ${weekStart}) AS reels_week,
-            (SELECT count(*)::int FROM business_reel r JOIN directory_business rb ON rb.id=r.business_id
-              WHERE rb.owner_user_id=u.id AND (r.published_at AT TIME ZONE 'Europe/Sarajevo')::date=${localToday}) AS reels_today,
-            d.decided_at AS changed_at, d.reason, d.previous_package AS previous
-     FROM auth_user u
-     JOIN directory_business b ON b.owner_user_id=u.id AND b.deleted_at IS NULL AND b.status<>'archived'
-     LEFT JOIN account_package p ON p.user_id=u.id
-     LEFT JOIN LATERAL (SELECT decided_at, reason, previous_package FROM account_package_decision d
-                        WHERE d.user_id=u.id ORDER BY d.result_version DESC LIMIT 1) d ON true
+const memberships = () => `
+  WITH allowed(package, businesses, units, reels, per) AS (VALUES ${allowed.join(",")}),
+  listed AS (
+    SELECT business_id, count(*)::int AS n FROM (
+      SELECT business_id FROM stay_unit WHERE archived_at IS NULL
+      UNION ALL SELECT business_id FROM rental_vehicle WHERE archived_at IS NULL) unit GROUP BY 1
+  ), owned AS (
+    SELECT b.owner_user_id AS id, count(*)::int AS n, array_agg(COALESCE(l.n,0)) AS units,
+           array_agg(b.title ORDER BY b.created_at, b.id) AS titles
+      FROM directory_business b LEFT JOIN listed l ON l.business_id=b.id
+     WHERE b.deleted_at IS NULL AND b.status<>'archived' GROUP BY 1
+  ), reel AS (
+    SELECT b.owner_user_id AS id, count(*)::int AS week,
+           (count(*) FILTER (WHERE (r.published_at AT TIME ZONE 'Europe/Sarajevo')::date=${localToday}))::int AS today
+      FROM business_reel r JOIN directory_business b ON b.id=r.business_id
+     WHERE r.published_at >= ${weekStart} GROUP BY 1
+  ), member AS (
+    SELECT u.id, u.name, u.email, ${standingColumns},
+           CASE WHEN s.status IS NOT NULL THEN s.paid_through
+                WHEN a.package='basic' THEN f.free_until END AS until,
+           ${payingMemberSql("u.id", "$1")} AS pays,
+           u.id IN (SELECT i.user_id FROM billing_webhook_inbox i WHERE i.mode=$1 AND i.status='held'
+                       AND i.resolved_at IS NULL AND i.user_id IS NOT NULL) AS waits,
+           COALESCE(o.n,0) AS businesses, COALESCE(o.titles,'{}') AS titles,
+           a.businesses AS "limit", a.reels AS "reelsAllowed", a.per,
+           (SELECT COALESCE(sum(greatest(n-a.units,0)),0)::int FROM unnest(o.units) n) AS "unitsOver",
+           COALESCE(r.week,0) AS "reelsThisWeek", COALESCE(r.today,0) AS "reelsToday",
+           (cardinality($3::text[])=0
+             OR ${foldedSearch("concat_ws(' ',u.name,u.email,array_to_string(o.titles,' '))")}
+                ILIKE ALL ($3::text[])) AS found
+      FROM auth_user u ${standingJoins}
+      JOIN allowed a ON a.package=COALESCE(p.package,'basic')
+      LEFT JOIN owned o ON o.id=u.id LEFT JOIN reel r ON r.id=u.id
      WHERE u.account_kind='personal' AND u.erased_at IS NULL
-     GROUP BY u.id, u.name, p.package, d.decided_at, d.reason, d.previous_package
-     ORDER BY u.name, u.id LIMIT ${limit + 1}`,
+  )`;
+
+const holds = (id: PackageId) => `NOT exempt AND held='${id}'`;
+const filters: Record<MembershipFilter, string> = {
+  svi: "true",
+  placaju: "pays",
+  // One that Dodo renews by itself does not run out.
+  istice: `until > now() AND until <= now() + interval '7 days'
+           AND (status IS DISTINCT FROM 'active' OR cancel_at_period_end)`,
+  provjera: "waits",
+  // The same three rules as `overPackage`, which says them in words.
+  iznad: `NOT exempt AND (businesses > "limit" OR "unitsOver" > 0
+          OR CASE per WHEN 'week' THEN "reelsThisWeek" ELSE "reelsToday" END > "reelsAllowed")`,
+  basic: holds("basic"),
+  startup: holds("startup"),
+  business: holds("business"),
+};
+
+type Stored = StandingRow & {
+  id: string;
+  name: string;
+  email: string;
+  waits: boolean;
+  businesses: number;
+  titles: string[];
+  limit: number;
+  unitsOver: number;
+  reelsThisWeek: number;
+  reelsToday: number;
+  paidAt: Date | null;
+  paidFor: string | null;
+  gross: number | null;
+  changedAt: Date | null;
+  reason: string | null;
+  previous: string | null;
+};
+/** What waits for a look first, then the higher membership, then the one that ends sooner. */
+const order = `waits DESC, array_position('{${packageIds.join(",")}}'::text[],held) DESC,
+               until NULLS LAST, name, id`;
+export async function readAdminMembershipRows(
+  client: Query,
+  { show, q, page }: MembershipView = { show: "svi", q: "", page: 1 },
+  /** Null reads the whole list, for the file. */
+  size: number | null = membershipsPerPage,
+): Promise<AdminMemberships> {
+  const mode = billingMode();
+  const given = [mode, liveSubscriptionStatuses, privateSearchWords(q)];
+  const { rows } = await client.query<Stored>(
+    `${memberships()}
+     SELECT m.*, paid.at AS "paidAt", paid.package AS "paidFor", paid.gross,
+            d.decided_at AS "changedAt", d.reason, d.previous_package AS previous
+       FROM (SELECT * FROM member WHERE found AND ${filters[show]}
+              ORDER BY ${order} LIMIT $4 OFFSET $5) m
+       LEFT JOIN LATERAL (
+         SELECT paid_at AS at, package, gross_minor AS gross FROM billing_payment b
+          WHERE b.user_id=m.id AND b.mode=$1 AND b.status='succeeded' AND b.gross_minor>0
+            AND b.package IS NOT NULL AND b.refunded_minor<b.gross_minor
+          ORDER BY b.paid_at DESC LIMIT 1) paid ON true
+       LEFT JOIN LATERAL (
+         SELECT decided_at, reason, previous_package FROM account_package_decision c
+          WHERE c.user_id=m.id ORDER BY c.result_version DESC LIMIT 1) d ON true
+      ORDER BY ${order}`,
+    [...given, size, size && (page - 1) * size],
   );
-  // Counted apart from the page, so the tiles stay right when the table is cut.
-  const totals = await client.query<{ package: PackageId; n: number }>(
-    `SELECT COALESCE(p.package,'basic') AS package, count(*)::int AS n
-     FROM auth_user u LEFT JOIN account_package p ON p.user_id=u.id
-     WHERE u.account_kind='personal' AND u.erased_at IS NULL AND u.role='member' AND NOT u.founder
-       AND EXISTS (SELECT 1 FROM directory_business b WHERE b.owner_user_id=u.id
-                   AND b.deleted_at IS NULL AND b.status<>'archived')
-     GROUP BY 1`,
+  const { rows: counted } = await client.query<
+    Record<MembershipFilter, number> & { members: Record<PackageId, number> }
+  >(
+    `${memberships()} SELECT ${Object.entries(filters)
+      .map(([id, where]) => `(count(*) FILTER (WHERE found AND ${where}))::int AS "${id}"`)
+      .join(", ")}, json_build_object(${packageIds
+      .map((id) => `'${id}', count(*) FILTER (WHERE ${filters[id]})`)
+      .join(", ")}) AS members FROM member`,
+    given,
   );
-  const counts: Record<PackageId, number> = { basic: 0, startup: 0, business: 0 };
-  for (const row of totals.rows) if (isPackageId(row.package)) counts[row.package] = row.n;
-  const result: MembershipRow[] = rows.slice(0, limit).map((row) => {
-    const pkg = row.exempt ? null : row.package;
-    const unitLimit = pkg ? packageUnitLimit(pkg) : null;
-    return {
-      userId: row.user_id,
-      name: row.name,
-      package: pkg,
-      businesses: row.businesses,
-      businessTitles: row.titles,
-      limit: pkg ? packageBusinessLimit(pkg) : null,
-      unitsOver:
-        unitLimit === null
-          ? 0
-          : row.unit_counts.reduce((sum, units) => sum + Math.max(0, units - unitLimit), 0),
-      reelsThisWeek: row.reels_week,
-      reelsToday: row.reels_today,
-      lastChange:
-        row.changed_at && row.reason && isPackageId(row.previous)
-          ? {
-              at: new Date(row.changed_at).toISOString(),
-              reason: row.reason,
-              previous: row.previous,
-            }
-          : null,
-    };
-  });
-  return { counts, rows: result, truncated: rows.length > limit };
+  if (!counted[0]) throw new Error("memberships_unavailable");
+  const { members, ...counts } = counted[0];
+  const now = new Date();
+  return {
+    members,
+    paidMonth: mode && (await readPaidThisMonth(client, mode)),
+    counts,
+    rows: rows.map((row): MembershipRow => {
+      const pkg = !row.exempt && isPackageId(row.held) ? row.held : null;
+      return {
+        userId: row.id,
+        name: row.name,
+        email: row.email,
+        package: pkg,
+        businesses: row.businesses,
+        businessTitles: row.titles,
+        limit: pkg && row.limit,
+        unitsOver: pkg ? row.unitsOver : 0,
+        reelsThisWeek: row.reelsThisWeek,
+        reelsToday: row.reelsToday,
+        billing: membershipStanding(row, now),
+        held: row.waits,
+        lastPayment:
+          row.paidAt && row.gross && isPackageId(row.paidFor)
+            ? { at: row.paidAt.toISOString(), km: chargedKm(row.paidFor, row.gross) }
+            : null,
+        lastChange:
+          row.changedAt && row.reason && isPackageId(row.previous)
+            ? { at: row.changedAt.toISOString(), reason: row.reason, previous: row.previous }
+            : null,
+      };
+    }),
+  };
 }
 
 export function membershipsCsv(data: AdminMemberships): string {
   return csv([
     [
       "vlasnik",
+      "email",
       "clanarina",
+      "naplata",
+      "zadnja_uplata",
+      "zadnja_uplata_km",
       "djelatnosti",
       "dozvoljeno",
       "jedinice_iznad",
@@ -111,14 +209,18 @@ export function membershipsCsv(data: AdminMemberships): string {
     ],
     ...data.rows.map((row) => [
       row.name,
+      row.email,
       row.package ? packageName(row.package) : "bez ograničenja",
+      row.held ? "Čeka provjeru" : billingCell(row.billing),
+      row.lastPayment && accountDate(row.lastPayment.at),
+      row.lastPayment?.km ?? null,
       row.businesses,
       row.limit,
       row.unitsOver,
       row.reelsThisWeek,
       row.reelsToday,
       overPackage(row).join("; "),
-      row.lastChange?.at.slice(0, 10) ?? null,
+      row.lastChange && accountDate(row.lastChange.at),
       row.lastChange?.reason ?? null,
       row.businessTitles.join("; "),
     ]),

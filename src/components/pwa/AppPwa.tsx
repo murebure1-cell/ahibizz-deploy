@@ -180,6 +180,7 @@ export function AppPwaProvider({ children }: { children: ReactNode }) {
           !offersInstall({
             installed: standalone,
             playEdition: IS_PLAY_EDITION,
+            framed: window.parent !== window,
             way: installWay(navigator.userAgent, navigator.maxTouchPoints),
             pathname: window.location.pathname,
             lastOffered: window.localStorage.getItem(installOfferKey),

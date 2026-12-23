@@ -47,6 +47,7 @@ test("only the current SMTP kinds are marked as active", () => {
       "notice-person-verified",
       "notice-profile-deleted",
       "notice-reel-decided",
+      "notice-support-answered",
       "notice-support-received",
       "opening-confirm",
       "opening-set-password",

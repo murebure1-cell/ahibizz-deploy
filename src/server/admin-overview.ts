@@ -1,5 +1,5 @@
 import type { PoolClient } from "pg";
-import type { PositiveItem, PromotionItem } from "../lib/admin-overview";
+import type { PositiveItem } from "../lib/admin-overview";
 
 type Query = Pick<PoolClient, "query">;
 
@@ -11,8 +11,6 @@ export const weekStart = `(date_trunc('week', ${localNow}) AT TIME ZONE 'Europe/
 
 /** Good news needs a real lead: a leader with a handful of views is never congratulated. */
 export const positiveFloor = { views: 20, bookings: 5, growthPrevious: 20, growthPercent: 25 };
-
-const iso = (value: Date | string) => new Date(value).toISOString();
 
 export async function readPositive(client: Query): Promise<PositiveItem[]> {
   const leaders = await client.query<{
@@ -128,31 +126,4 @@ export async function readPositive(client: Query): Promise<PositiveItem[]> {
       percent: Math.round(((row.value - previous) / previous) * 100),
     })),
   ];
-}
-
-/** Active sponsored placements that end within the given number of days. */
-export async function readEndingPromotions(
-  client: Query,
-  days: number,
-): Promise<(PromotionItem & { published: boolean })[]> {
-  const { rows } = await client.query<{
-    id: string;
-    businessId: string;
-    title: string;
-    ownerName: string;
-    kind: PromotionItem["kind"];
-    endsAt: Date;
-    published: boolean;
-  }>(
-    `SELECT p.id, b.id AS "businessId", b.title, u.name AS "ownerName", p.kind, p.ends_at AS "endsAt",
-            (b.status='published' AND b.deleted_at IS NULL) AS published
-     FROM promotion_order p
-     JOIN directory_business b ON b.id=p.business_id
-     JOIN auth_user u ON u.id=b.owner_user_id
-     WHERE p.status='active' AND p.ends_at > clock_timestamp()
-       AND p.ends_at <= clock_timestamp() + make_interval(days => $1)
-     ORDER BY p.ends_at, p.id LIMIT 200`,
-    [days],
-  );
-  return rows.map((row) => ({ ...row, endsAt: iso(row.endsAt) }));
 }

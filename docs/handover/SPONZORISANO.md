@@ -39,8 +39,8 @@ nedostaje gasi ponudu (503 / 404), ne zaokružuje se.
   odbijanje desi tek u okidaču baze, bez datuma.
 - Jedno mjesto iste vrste po djelatnosti dok traje.
 - Baner: slika JPG/PNG/WebP do 1 MB, sprema se kao WebP do 1600 × 1200 (`promotion_banner_image`).
-  Čeka (`pending`) odobrenje u `/administracija/sponzorisano` (red „Sponzorisani baneri” pod
-  Objave). Dok čeka, drži svoje mjesto u kapacitetu. Odobren: plaćeni dani počinju u trenutku
+  Čeka (`pending`) odobrenje u `/administracija/sponzorisano` („Plaćena mjesta” pod Članarine i
+  brojke). Dok čeka, drži svoje mjesto u kapacitetu. Odobren: plaćeni dani počinju u trenutku
   odobrenja (okidač dopušta pomak `starts_at`/`ends_at` samo pri `pending → active` reda plaćenog
   kreditima). Odbijen: `cancelled`, slika se briše, krediti se vraćaju.
 - Povrat: okidač `promotion_credit_return` u bazi upisuje `spend_reversal`
@@ -78,7 +78,8 @@ nedostaje gasi ponudu (503 / 404), ne zaokružuje se.
   pregled naloga (red „Sponzorisano” umjesto „Uskoro”).
 - `/oglasavanje`: javna stranica, i bez prijave i dok je aplikacija zatvorena; postoji dok server
   ima proizvode kredita. Veza u podnožju stranica pored naslovne.
-- `/administracija/sponzorisano`: baneri koji čekaju odobrenje.
+- `/administracija/sponzorisano`: baneri koji čekaju odobrenje, pa sva mjesta koja sada stoje, s
+  vlasnikom, dometom i krajem; odatle ide poruka vlasniku.
 
 ## Nije izgrađeno
 

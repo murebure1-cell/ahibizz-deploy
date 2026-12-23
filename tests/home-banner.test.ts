@@ -186,11 +186,10 @@ test("the home reads one live banner, of a public business, and nothing of money
   assert.equal(outside.image, null);
 });
 
-test("the administration's page has its closed return path and every text is translated", () => {
+test("the administration's page has its closed return path, and the banner's words on the home are translated", () => {
   assert.equal(adminReturnPath(homeBannerPath), homeBannerPath);
   assert.equal(adminReturnPath(`${homeBannerPath}/x`), null);
-  for (const text of ["Sponzorisano", "Pošalji upit", "Reklamni baner", "Uživo", "Naslov"])
-    assert.ok(catalog[text], text);
+  for (const text of ["Sponzorisano", "Pošalji upit"]) assert.ok(catalog[text], text);
 });
 
 type Script = { role: "owner" | "member"; businessExists?: boolean; updated?: number };

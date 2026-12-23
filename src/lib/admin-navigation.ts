@@ -104,6 +104,9 @@ export function adminBusinessPath(businessId: string): string {
   return `${adminSectionPath("businessQueue")}&djelatnost=${encodeURIComponent(businessId)}`;
 }
 
+/** The form for a new one, over the list. */
+export const newBusinessPath = `${adminSectionPath("businesses")}&nova=1`;
+
 /** The business named in the address, when it is one well-formed id; otherwise none. */
 export function readAdminBusiness(params: URLSearchParams): string | null {
   const values = params.getAll("djelatnost");
@@ -181,7 +184,7 @@ const account = "[A-Za-z0-9_-]{1,128}";
 const oneSubjectReturn = new RegExp(
   `^(?:/administracija/clanovi/${account}` +
     `|/administracija/opomene/nalog/${account}|/administracija/opomene/opomena/${uuid}` +
-    `|/administracija/inspektori/${account}` +
+    `|/administracija/inspektori/${account}|${reportsPath}\\?zahtjev=${uuid}` +
     `|/administracija/opomene/nova\\?djelatnost=${uuid}(?:&(?:inspekcija|prijava)=${uuid})?)$`,
 );
 export function adminReturnPath(value: unknown): string | null {
@@ -220,12 +223,17 @@ export function adminReturnPath(value: unknown): string | null {
   if (typeof value !== "string") return null;
   if (oneSubjectReturn.test(value)) return value;
   const match = new RegExp(
-    `^/administracija\\?odjeljak=([a-z]+)(?:&djelatnost=${uuid}|&prikaz=[a-z-]{1,30})?$`,
+    `^/administracija\\?odjeljak=([a-z]+)(?:&djelatnost=${uuid}|&prikaz=[a-z-]{1,30}|&clan=${account})?$`,
   ).exec(value);
   if (!match?.[1] || !Object.hasOwn(adminSections, match[1])) return null;
-  // A business is named only in its review queue.
+  // A business is named only in its review queue, a member only over the payments of one.
   if (value.includes("&djelatnost=") && match[1] !== "pregled") return null;
-  if (value.includes("&prikaz=") && match[1] !== "nalozi" && match[1] !== "djelatnosti") return null;
+  if (value.includes("&clan=") && match[1] !== "uplate") return null;
+  if (
+    value.includes("&prikaz=") &&
+    !["nalozi", "djelatnosti", "dnevnik", "clanarine", "uplate"].includes(match[1])
+  )
+    return null;
   return value;
 }
 
@@ -308,6 +316,10 @@ export type AdminBack = { href: string; label: string };
 export const contentBack: AdminBack = { href: adminSectionPath("content"), label: "Sadržaj" };
 export const systemBack: AdminBack = { href: adminSectionPath("system"), label: "Sistem" };
 export const membersBack: AdminBack = { href: adminSectionPath("accounts"), label: "Članovi" };
+export const businessesBack: AdminBack = {
+  href: adminSectionPath("businesses"),
+  label: "Djelatnosti",
+};
 export const mapBack: AdminBack = { href: mapPointsPath, label: "Mapa i lokacije" };
 export const categoryBack: AdminBack = { href: businessCategoryPath, label: "Kategorije" };
 

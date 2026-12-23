@@ -1,6 +1,6 @@
 import { getTranslator } from "../../server/i18n";
 import { AdminScreen } from "../admin/AdminScreen";
-import investor from "../admin/investor-applications.module.css";
+import { panel } from "../ui/Panel";
 
 /**
  * A moderation screen that could not be read: what is missing is said as missing (404), and
@@ -24,7 +24,7 @@ export async function ModerationUnavailable({
   const t = await getTranslator();
   return (
     <AdminScreen title={t(title)} back={{ href: backHref, label: t(backLabel) }}>
-      <p className={investor.notice} data-bad="" role="alert">
+      <p className={panel.error} role="alert">
         {status === 404
           ? t(missing)
           : t("Podaci trenutno nisu dostupni. Osvježi stranicu ili pokušaj za nekoliko minuta.")}

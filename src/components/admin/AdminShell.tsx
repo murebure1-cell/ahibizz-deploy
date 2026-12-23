@@ -35,7 +35,7 @@ import { PanelFace, Ph } from "../ui/Panel";
 import { useAdminResource } from "./admin-data";
 import styles from "./admin-shell.module.css";
 
-const icons: Record<AdminMenuItem, PhIconData> = {
+export const adminIcons: Record<AdminMenuItem, PhIconData> = {
   today: phHouse,
   members: phUsers,
   businesses: phStorefront,
@@ -52,12 +52,15 @@ const dock = [
 ];
 
 type Shell = {
+  /** The administrator's name, as the account switch shows it. */
+  name: string;
   now: AdminNow | null;
   refresh: () => void;
   /** The address of a list as it was last seen, with its filter, search and page. */
   asLeft: (href: string) => string;
 };
 const ShellContext = createContext<Shell>({
+  name: "",
   now: null,
   refresh: () => {},
   asLeft: (href) => href,
@@ -94,10 +97,15 @@ export function AdminShell({
   const left = useRef(new Map<string, string>());
   useEffect(() => {
     const part = place?.part;
-    if (part && part.split("?", 1)[0] === path) left.current.set(part, `${path}?${query}`);
+    // One opened from a list is not the list, and a word about the last step belongs to it alone.
+    const one = /(?:^|&)(?:djelatnost|nova|zahtjev|status)=/.test(query);
+    if (part && !one && part.split("?", 1)[0] === path) left.current.set(part, `${path}?${query}`);
   }, [place, path, query]);
   const asLeft = useCallback((href: string) => left.current.get(href) ?? href, []);
-  const shell = useMemo(() => ({ now: data, refresh: reload, asLeft }), [data, reload, asLeft]);
+  const shell = useMemo(
+    () => ({ name, now: data, refresh: reload, asLeft }),
+    [name, data, reload, asLeft],
+  );
   if (!place) return children;
 
   /** Between the sections of /administracija nothing is loaded again: unsaved work stays. */
@@ -132,7 +140,7 @@ export function AdminShell({
                 prefetch={false}
                 aria-current={place.item === item.id ? "page" : undefined}
               >
-                <Ph icon={icons[item.id]} />
+                <Ph icon={adminIcons[item.id]} />
                 <span>{item.label}</span>
                 {number(item.id) > 0 && (
                   <b>
@@ -161,7 +169,7 @@ export function AdminShell({
               aria-label={`${item.short ?? item.label}${number(item.id) > 0 ? `, čeka ${number(item.id)}` : ""}`}
               aria-current={docked === item.id ? "page" : undefined}
             >
-              <Ph icon={icons[item.id]} size={26} />
+              <Ph icon={adminIcons[item.id]} size={26} />
               {number(item.id) > 0 && <i aria-hidden="true" />}
             </Link>
           ))}

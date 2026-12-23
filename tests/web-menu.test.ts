@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { accountInitials } from "../src/components/WebTopMenu";
-import { headerMenuRequest } from "../src/lib/header-access";
+import {
+  dockAccountShown,
+  headerMenuRequest,
+  shareDockAccount,
+  subscribeDockAccount,
+} from "../src/lib/header-access";
 import {
   administrationDockDestinations,
   dockDestinations,
@@ -12,28 +17,19 @@ import {
   webMenuDestinations,
 } from "../src/lib/header-navigation";
 
-test("the web menu shows a guest four destinations and an account six", () => {
-  for (const access of ["guest", "unknown"] as const)
+test("the web menu shows a guest and a member the same four destinations", () => {
+  // What is a member's own stands in her side menu and under her initials (drawing of 2026-12-23).
+  for (const access of ["guest", "unknown", "member", "owner"] as const)
     assert.deepEqual(
-      webMenuDestinations(access).map((item) => item.href),
-      ["/pocetna", "/pretraga", "/mapa", "/reels"],
-    );
-  for (const access of ["member", "owner"] as const)
-    assert.deepEqual(
-      webMenuDestinations(access).map((item) => item.href),
+      webMenuDestinations(access).map((item) => [item.href, item.label]),
       [
-        "/pocetna",
-        "/pretraga",
-        "/mapa",
-        "/reels",
-        "/nalog?odjeljak=poruke",
-        "/nalog?odjeljak=termini",
+        ["/pocetna", "Početna"],
+        ["/pretraga", "Djelatnosti"],
+        ["/mapa", "Mapa"],
+        ["/reels", "Reels"],
       ],
+      access,
     );
-  assert.deepEqual(
-    webMenuDestinations("member").map((item) => item.label),
-    ["Početna", "Djelatnosti", "Mapa", "Reels", "Poruke", "Moji termini"],
-  );
 });
 
 test("the phone dock has the five destinations of the iPhone drawing", () => {
@@ -60,9 +56,8 @@ test("the web menu marks the page's own destination", () => {
     ["/mapa", "grad=Sarajevo", "/mapa"],
     ["/reels", "", "/reels"],
     ["/reels/x", "", "/reels"],
-    ["/nalog", "odjeljak=poruke&osoba=test", "/nalog?odjeljak=poruke"],
-    ["/nalog", "odjeljak=termini", "/nalog?odjeljak=termini"],
-    ["/nalog", "odjeljak=termini&prikaz=historija", "/nalog?odjeljak=termini"],
+    ["/nalog", "odjeljak=poruke&osoba=test", null],
+    ["/nalog", "odjeljak=termini", null],
     ["/nalog", "", null],
     ["/nalog", "odjeljak=postavke", null],
     ["/ljudi", "", null],
@@ -106,7 +101,7 @@ test("the header accepts a confirmed personal or administration account and no m
   }
 });
 
-test("the header reads the inspector mark with the account and an answer without it as none", async () => {
+test("the header reads the account's marks with it and an answer without them as none", async () => {
   const account = {
     id: "member",
     role: "member",
@@ -127,22 +122,46 @@ test("the header reads the inspector mark with the account and an answer without
       ["true", false],
       [1, false],
     ] as const) {
-      globalThis.fetch = async () => Response.json({ account: { ...account, inspector: sent } });
+      globalThis.fetch = async () =>
+        Response.json({ account: { ...account, inspector: sent, founder: sent } });
       const result = await request();
       assert.ok(typeof result === "object", String(sent));
       assert.equal(result.inspector, shown, String(sent));
+      assert.equal(result.founder, shown, String(sent));
     }
-    // The administration account never shows "Inspekcija", whatever the answer says.
+    // The administration account never shows "Inspekcija" or a way into itself, whatever it says.
     globalThis.fetch = async () =>
       Response.json({
-        account: { ...account, role: "owner", administration: true, inspector: true },
+        account: {
+          ...account,
+          role: "owner",
+          administration: true,
+          inspector: true,
+          founder: true,
+          photo: 7,
+        },
       });
     const administration = await request();
     assert.ok(typeof administration === "object");
     assert.equal(administration.inspector, false);
+    assert.equal(administration.founder, false);
+    assert.equal(administration.photo, null);
   } finally {
     globalThis.fetch = original;
   }
+});
+
+test("the phone dock takes the person's picture from the header's read, and a new one at once", () => {
+  shareDockAccount({ administration: false, photo: "/slika?v=1" });
+  const shown = dockAccountShown();
+  let told = 0;
+  const stop = subscribeDockAccount(() => told++);
+  shareDockAccount({ administration: false, photo: "/slika?v=1" });
+  assert.equal(dockAccountShown(), shown);
+  shareDockAccount({ photo: null });
+  assert.deepEqual(dockAccountShown(), { administration: false, photo: null });
+  assert.equal(told, 1);
+  stop();
 });
 
 test("a member's menu learns the inspector mark from one account read and never asks the inspector's list", async () => {
@@ -209,8 +228,12 @@ test("a member's menu learns the inspector mark from one account read and never 
     );
   // The server says it with the account: the menu's route and the /nalog page pass the same read.
   const route = readFileSync(new URL("app/api/account/menu/route.ts", root), "utf8");
-  assert.ok(route.includes("const { profile, kind, inspector } = await service.readNavigation("));
+  assert.match(
+    route,
+    /const \{ profile, kind, inspector, founder, photoVersion \} = await service\.readNavigation\(/,
+  );
   assert.ok(route.includes('inspector: inspector && kind === "personal",'));
+  assert.ok(route.includes('founder: founder && kind === "personal",'));
   const page = readFileSync(new URL("app/(public)/nalog/page.tsx", root), "utf8");
   assert.ok(page.includes("inspector={inspector && !administration}"));
   const overview = readFileSync(new URL("components/account/AccountOverview.tsx", root), "utf8");
@@ -219,8 +242,8 @@ test("a member's menu learns the inspector mark from one account read and never 
 
 test("the web bar keeps the last account when a later read fails", () => {
   const header = readFileSync(new URL("../src/components/SiteHeader.tsx", import.meta.url), "utf8");
-  // A failed refresh (window focus, a server fault) must not take Poruke, Moji termini, the bell
-  // and the avatar away; only an answer that names no usable account clears the last one.
+  // A failed refresh (window focus, a server fault) must not take publishing, the bell and the
+  // avatar away; only an answer that names no usable account clears the last one.
   const rule = header.slice(
     header.indexOf("const [known, setKnown]"),
     header.indexOf("const webAccount ="),
@@ -248,7 +271,7 @@ test("the administration account sees the administration, not its own messages o
   );
   assert.equal(dockDestinationsFor(false), dockDestinations);
   assert.equal(dockDestinationsFor(true), administrationDockDestinations);
-  for (const href of [navigation.publish, navigation.messages, navigation.appointments])
+  for (const href of [navigation.publish, navigation.messages, "/nalog?odjeljak=termini"])
     assert.ok(!administrationDockDestinations.some((item) => item.href === href), href);
   assert.equal(webMenuCurrent("/sadrzaj/clanci", new URLSearchParams()), "/sadrzaj");
   assert.equal(
@@ -260,7 +283,10 @@ test("the administration account sees the administration, not its own messages o
 test("the header passes the administration mark to the menu, the dock and the account menu", () => {
   const read = (path: string) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
   assert.match(read("app/api/account/menu/route.ts"), /administration: kind === "administration"/);
-  assert.match(read("components/SiteHeader.tsx"), /shareAdministrationAccount\(administration\)/);
+  assert.match(
+    read("components/SiteHeader.tsx"),
+    /shareDockAccount\(\{ administration, photo \}\)/,
+  );
   assert.match(read("components/SiteHeader.tsx"), /signedIn && !administration/);
   assert.match(read("components/MobileDock.tsx"), /dockDestinationsFor\(administration\)/);
   assert.match(
@@ -300,11 +326,11 @@ test("a member's phone header has no menu, and the web account menu opens Moj pr
   );
   const css = read("app/globals.css");
   assert.match(css, /\.header-action\.menu-link\[data-member\]/);
-  // The administration screens keep their own "Meni" and bell; the header does not repeat them.
+  // The administration has a frame of its own; the site's header and footer do not stand in it.
   assert.match(read("components/admin/AdminShell.tsx"), /data-admin-shell=""/);
   assert.match(
     css,
-    /body:has\(\[data-admin-shell\]\) \.site-header :is\(\.menu-link, \.header-bell\)/,
+    /body:has\(\[data-admin-shell\]\) :is\(\.site-header, \.site-footer\) \{\s*display: none;/,
   );
   assert.match(
     read("components/account/AccountQuickMenu.tsx"),
@@ -317,4 +343,23 @@ test("a member's phone header has no menu, and the web account menu opens Moj pr
     administrationDockDestinations,
   ])
     assert.equal(list.find((item) => item.href === navigation.search)?.label, "Djelatnosti");
+});
+
+test("what a member's web bar no longer holds stands under her initials", () => {
+  const read = (path: string) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
+  const quickMenu = read("components/account/AccountQuickMenu.tsx");
+  const personal = quickMenu.slice(
+    quickMenu.indexOf("function PersonalQuickMenu"),
+    quickMenu.indexOf("function AdministrationQuickMenu"),
+  );
+  assert.match(personal, /label: msg\("Poruke"\)[\s\S]{0,80}<UnreadThreads /);
+  assert.match(personal, /path\.appointments, label: msg\("Aktuelni termini"\)/);
+  assert.match(personal, /<AccountSwitch currentId=\{account\.id\}/);
+  assert.match(
+    personal,
+    /\{account\.founder &&\s+account\.role !== "owner" &&\s+link\(\{\s+href: "\/prijava\?administracija=1"/,
+  );
+  const footer = quickMenu.slice(quickMenu.indexOf("export function AccountMenuFooter"));
+  assert.match(footer, /<LanguagePicker /);
+  assert.match(footer, /\{!account\.administration && \([\s\S]*?<ThemeSwitch account \/>/);
 });

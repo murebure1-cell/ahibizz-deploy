@@ -1,5 +1,6 @@
 import type { TargetLocale } from "./locales";
 import { account } from "./messages/account";
+import { accountHome } from "./messages/account-home";
 import { akcije } from "./messages/akcije";
 import { billing } from "./messages/billing";
 import { booking } from "./messages/booking";
@@ -858,28 +859,7 @@ const shell: Record<string, CatalogEntry> = {
     "شبكتنا قوتنا",
     "Ağımız, gücümüz",
   ),
-  "Traži djelatnost po nazivu…": e(
-    "Search businesses by name…",
-    "Betrieb nach Namen suchen…",
-    "ابحث عن نشاط بالاسم…",
-    "İşletmeyi ada göre ara…",
-  ),
-  Razlog: e("Reason", "Grund", "السبب", "Neden"),
-  Objava: e("Post", "Beitrag", "منشور", "Gönderi"),
-  "Nalog ili djelatnost": e(
-    "Account or business",
-    "Konto oder Betrieb",
-    "الحساب أو النشاط",
-    "Hesap veya işletme",
-  ),
   "Nema rezultata.": e("No results.", "Keine Ergebnisse.", "لا توجد نتائج.", "Sonuç yok."),
-  "Članarine i brojke": e(
-    "Memberships and figures",
-    "Mitgliedsbeiträge und Zahlen",
-    "الاشتراكات والأرقام",
-    "Üyelikler ve rakamlar",
-  ),
-  Investitor: e("Investor", "Investor", "مستثمر", "Yatırımcı"),
   Računar: e("Computer", "Computer", "الحاسوب", "Bilgisayar"),
   "Traži kategoriju": e("Search categories", "Kategorie suchen", "ابحث عن فئة", "Kategori ara"),
   "Sve u kategoriji": e(
@@ -1095,6 +1075,7 @@ export const catalogAreas: Record<string, Messages> = {
   directory,
   booking,
   account,
+  accountHome,
   business,
   content,
   landing,

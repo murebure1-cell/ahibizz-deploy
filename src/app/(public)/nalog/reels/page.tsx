@@ -51,7 +51,6 @@ export default async function ManageReelsPage({ searchParams }: { searchParams: 
           businesses={list.businesses}
           businessId={selected}
           reels={list.reels}
-          admin={false}
           allowance={list.allowance}
         />
       ) : (

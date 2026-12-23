@@ -47,10 +47,10 @@ const figures = [
   "viewsYesterday",
   "bookingsWeek",
 ] as const;
-const attention = ["noPhoto", "noPin", "unconfirmed", "ending"] as const;
+const attention = ["noPhoto", "noPin", "noDescription", "unconfirmed", "ending"] as const;
 export type AdminHome = {
-  /** `paidMonth` is in KM; null while payments are switched off. */
-  figures: Record<(typeof figures)[number], number> & { paidMonth: number | null };
+  /** `paidMonth` is in KM; null while payments are switched off. A trial's payments are no money. */
+  figures: Record<(typeof figures)[number], number> & { paidMonth: number | null; trial: boolean };
   cases: AdminCase[];
   reminders: AdminReminder[];
   attention: Record<(typeof attention)[number], number>;

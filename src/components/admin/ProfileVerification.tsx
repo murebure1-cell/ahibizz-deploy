@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { plainDate } from "../../lib/admin-overview";
 import {
   type AdminRequest,
   AdminRequestError,
@@ -18,10 +19,9 @@ import {
   errorMessage,
   responseData,
 } from "../../lib/admin-responses";
-import { accountDate } from "../../lib/display-date";
 import type { VerificationKind, VerificationSnapshot } from "../../lib/verification";
 import { Icon } from "../Icon";
-import shared from "./admin.module.css";
+import { panel } from "../ui/Panel";
 import styles from "./profile-verification.module.css";
 import { readVerification } from "./verification-response";
 
@@ -40,7 +40,7 @@ export function ProfileVerification(props: Props) {
   return (
     <>
       <button
-        className={shared.secondary}
+        className={panel.quiet}
         type="button"
         aria-haspopup="dialog"
         disabled={props.disabled}
@@ -241,12 +241,12 @@ export function VerificationDialog({
         </button>
       </header>
       {error && (
-        <p className={shared.error} role="alert">
+        <p className={panel.error} role="alert">
           {error}
         </p>
       )}
       {notice && (
-        <p className={shared.notice} role="status">
+        <p className={panel.done} role="status">
           {notice}
         </p>
       )}
@@ -254,7 +254,7 @@ export function VerificationDialog({
         (loading || saving ? (
           <p role="status">Provjera stanja…</p>
         ) : (
-          <button className={shared.secondary} type="button" onClick={() => void load()}>
+          <button className={panel.quiet} type="button" onClick={() => void load()}>
             Provjeri stanje
           </button>
         ))}
@@ -282,7 +282,7 @@ export function VerificationDialog({
               <summary>Posljednja odluka</summary>
               <p>
                 {snapshot.lastDecision.verified ? "Oznaka dodijeljena" : "Oznaka povučena"} ·{" "}
-                {accountDate(snapshot.lastDecision.at)}
+                {plainDate(snapshot.lastDecision.at)}
               </p>
               {snapshot.lastDecision.actorName && <p>{snapshot.lastDecision.actorName}</p>}
               {snapshot.lastDecision.reason && <p>{snapshot.lastDecision.reason}</p>}
@@ -292,9 +292,10 @@ export function VerificationDialog({
             <p>Profil trenutno ne ispunjava uslove za oznaku.</p>
           ) : (
             <form onSubmit={decide}>
-              <label className={styles.note}>
-                Razlog odluke (privatno)
+              <label className={panel.field}>
+                <span>Razlog odluke (privatno)</span>
                 <textarea
+                  className={panel.input}
                   value={reason}
                   maxLength={500}
                   rows={3}
@@ -318,7 +319,7 @@ export function VerificationDialog({
               </label>
               <button
                 type="submit"
-                className={snapshot.verified ? shared.secondary : shared.primary}
+                className={snapshot.verified ? panel.quiet : panel.main}
                 disabled={saving || !reviewed || !reason.trim()}
               >
                 {saving ? "Čuvam…" : snapshot.verified ? "Povuci oznaku" : "Dodijeli oznaku"}

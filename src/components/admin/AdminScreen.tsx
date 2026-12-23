@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useSearchParams } from "next/navigation";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { type AdminBack, adminMenu, adminPlace } from "../../lib/admin-navigation";
 import { groupDigits } from "../../lib/admin-overview";
 import { LoadingSkeleton } from "../LoadingSkeleton";
@@ -36,6 +36,16 @@ export function AdminHead({
     new URLSearchParams(useSearchParams()?.toString() ?? ""),
   );
   const { now } = useAdminShell();
+  const segment = useRef<HTMLElement>(null);
+  const part = place?.part;
+  // On a phone the parts scroll sideways: the open one comes into view, and the page stays still.
+  useEffect(() => {
+    const row = segment.current;
+    const open = part && row?.querySelector('[aria-current="page"]')?.getBoundingClientRect();
+    if (!row || !open) return;
+    const seen = row.getBoundingClientRect();
+    row.scrollLeft += open.left + open.width / 2 - (seen.left + seen.width / 2);
+  }, [part]);
   if (back)
     return (
       <>
@@ -53,15 +63,16 @@ export function AdminHead({
       </PanelHead>
       {item && item.parts.length > 0 && (
         <PanelSegment
+          ref={segment}
           label={`Dijelovi: ${item.label}`}
-          parts={item.parts.map((part) => ({
-            label: part.label,
-            href: part.href,
-            current: part.href === place?.part,
+          parts={item.parts.map((entry) => ({
+            label: entry.label,
+            href: entry.href,
+            current: entry.href === part,
             count: now
-              ? part.list
-                ? now.lists[part.list]
-                : part.queues?.reduce((sum, id) => sum + now.counts[id], 0)
+              ? entry.list
+                ? now.lists[entry.list]
+                : entry.queues?.reduce((sum, id) => sum + now.counts[id], 0)
               : null,
           }))}
         />

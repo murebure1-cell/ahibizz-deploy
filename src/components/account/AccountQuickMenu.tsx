@@ -9,6 +9,7 @@ import type { HeaderMenuAccount } from "../../lib/header-access";
 import type { NavigationDestination } from "../../lib/header-navigation";
 import { msg } from "../../lib/i18n/translate";
 import { moderationPaths } from "../../lib/moderation";
+import { ThemeSwitch } from "../appearance/ThemeSwitch";
 import { Icon } from "../Icon";
 import { LanguagePicker } from "../i18n/LanguagePicker";
 import { useT } from "../i18n/LocaleProvider";
@@ -16,7 +17,7 @@ import { useBanner } from "../ui/Toast";
 import { AccountSwitch } from "./AccountSwitch";
 import styles from "./account-quick-menu.module.css";
 import { useActivityWatch } from "./activity-watch";
-import { UnreadDot } from "./UnreadDot";
+import { UnreadDot, UnreadThreads } from "./UnreadDot";
 import { useSignOut } from "./use-sign-out";
 
 type QuickMenuProps = {
@@ -33,7 +34,11 @@ export function AccountQuickMenu(props: QuickMenuProps) {
   );
 }
 
-/** Everyday account destinations. Theme, blocked people and help live in settings and the app groups. */
+/**
+ * Everyday account destinations. Blocked people and help live in settings and the app groups; what
+ * the web bar leaves to this menu (`wide`: the number at Poruke, switching the account, the
+ * founder's way into the administration, the theme) shows only beside that bar.
+ */
 function PersonalQuickMenu({ account, currentHref, close }: QuickMenuProps) {
   const t = useT();
   // Only an account the administration marked "Inspektor" sees its tasks here. The server says
@@ -93,7 +98,9 @@ function PersonalQuickMenu({ account, currentHref, close }: QuickMenuProps) {
           {initials || "A"}
         </span>
         <span className={styles.profileText}>
-          <span>{t("Moj profil")}</span>
+          {/* On a computer /nalog is "Pregled"; "Moj profil" is an item of the menu beside it. */}
+          <span className={styles.narrow}>{t("Moj profil")}</span>
+          <span className={styles.wide}>{t("Pregled")}</span>
           <strong>{account.name}</strong>
         </span>
         <Icon name="arrow" />
@@ -103,6 +110,7 @@ function PersonalQuickMenu({ account, currentHref, close }: QuickMenuProps) {
         {link(
           { href: "/nalog?odjeljak=poruke", label: msg("Poruke"), icon: "message" },
           styles.tile,
+          <UnreadThreads className={styles.wide} />,
         )}
       </div>
       <div className={styles.groups}>
@@ -141,6 +149,16 @@ function PersonalQuickMenu({ account, currentHref, close }: QuickMenuProps) {
           <UnreadDot />,
         )}
         {link({ href: path.settings, label: msg("Postavke"), icon: "sliders" })}
+        <div className={styles.wide}>
+          {account.founder &&
+            account.role !== "owner" &&
+            link({
+              href: "/prijava?administracija=1",
+              label: msg("Ulaz u administraciju"),
+              icon: "shield",
+            })}
+          <AccountSwitch currentId={account.id} buttonClassName={styles.row} />
+        </div>
       </div>
       <div className={styles.publish}>
         {link({ href: path.newBusiness, label: msg("Dodaj djelatnost"), icon: "shop" })}
@@ -213,6 +231,12 @@ export function AccountMenuFooter({
   return (
     <div className={styles.preferences}>
       <LanguagePicker className={styles.language} />
+      {!account.administration && (
+        <div className={`${styles.wide} ${styles.look}`}>
+          {t("Izgled")}
+          <ThemeSwitch account />
+        </div>
+      )}
       <button
         type="button"
         className={styles.logout}

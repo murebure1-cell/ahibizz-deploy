@@ -3,11 +3,11 @@
 import { useState } from "react";
 import { forgetRememberedArea } from "../../lib/location-area-storage";
 import { clearBrowserMessagingRecovery } from "../../lib/messaging-recovery-storage";
-import { useAppAppearance } from "../appearance/AppAppearance";
+import { useOptionalAppAppearance } from "../appearance/AppAppearance";
 
 /** Signing out from anywhere in the app: what this browser kept for the account goes with it. */
 export function useSignOut(accountId: string | undefined) {
-  const { resetAppearance } = useAppAppearance();
+  const appearance = useOptionalAppAppearance();
   const [leaving, setLeaving] = useState(false);
   const [failed, setFailed] = useState(false);
   async function signOut(): Promise<boolean> {
@@ -23,7 +23,7 @@ export function useSignOut(accountId: string | undefined) {
       if (!response.ok || (await response.json()).ok !== true) throw new Error("sign-out");
       clearBrowserMessagingRecovery(accountId);
       forgetRememberedArea();
-      resetAppearance();
+      appearance?.resetAppearance();
       window.location.assign("/prijava");
       return true;
     } catch {

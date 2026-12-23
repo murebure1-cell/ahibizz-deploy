@@ -9,25 +9,20 @@ import {
   reportPath,
   reviewReportsPath,
 } from "../../lib/admin-navigation";
-import { counted, kmText } from "../../lib/admin-overview";
+import { counted, groupDigits, kmText } from "../../lib/admin-overview";
 import { creditPack, creditPackIds } from "../../lib/credits";
 import { formatMemberNumber, memberCardTier } from "../../lib/member-card";
 import { accountWarningsPath, type ModerationRule, moderationRules } from "../../lib/moderation";
-import {
-  isPackageId,
-  packageIds,
-  packageMonthlyChargeEurCents,
-  packageMonthlyPrice,
-  packageName,
-} from "../../lib/packages";
+import { isPackageId, packageName } from "../../lib/packages";
 import { type ReviewReportReason, reviewReportReasons } from "../../lib/reviews";
 import { type SponsoredKind, sponsoredNames } from "../../lib/sponsored";
 import { type SupportSubject, supportSubjects } from "../../lib/support-requests";
 import { describeUserAgent } from "../auth/my-logins";
-import { heldAmount } from "../billing/admin";
+import { chargeText, heldPayment, refundedKm } from "../billing/admin";
 import { billingMode } from "../billing/config";
 import { chargedKm } from "../billing/invoices";
 import { businessReviewsProjection } from "../reviews/projection";
+import { businessFacts } from "./businesses";
 
 type Query = Pick<PoolClient, "query">;
 /** The newest of each kind, up to this many; the history of one member is rarely longer. */
@@ -41,17 +36,6 @@ const joined = (words: string[]) =>
   words.length < 2
     ? (words[0] ?? "")
     : `${words.slice(0, -1).join(", ")} i ${words[words.length - 1]}`;
-
-/** What the amount of a held payment would have paid for, when it is one of our prices. */
-function chargeText(amountMinor: number, currency: string | null): string {
-  const membership = packageIds.find((id) => packageMonthlyChargeEurCents(id) === amountMinor);
-  const pack = creditPackIds.find((id) => creditPack(id).chargeEurCents === amountMinor);
-  if (currency === "EUR" && membership)
-    return `${packageName(membership)}, ${kmText(packageMonthlyPrice(membership), true)}`;
-  if (currency === "EUR" && pack)
-    return `${creditPack(pack).credits} kredita, ${kmText(creditPack(pack).price, true)}`;
-  return `${(amountMinor / 100).toFixed(2).replace(".", ",")} ${currency ?? ""}`.trim();
-}
 
 /** The newest notes; one that still asks to be remembered is never left out. */
 async function readNotes(client: Query, id: string) {
@@ -87,13 +71,13 @@ async function readPayments(client: Query, id: string, mode: string): Promise<To
     [id, mode],
   );
   for (const row of held.rows) {
-    const { amountMinor, currency } = heldAmount(row.body);
+    const amount = chargeText(heldPayment(row.body));
     events.push({
       id: `held-${row.id}`,
       kind: "held",
       title: "Uplata čeka provjeru",
       detail: [
-        amountMinor !== null && `${chargeText(amountMinor, currency)}.`,
+        amount && `${amount}.`,
         row.outcome && sentence(heldReasons[row.outcome] ?? row.outcome),
       ]
         .filter(Boolean)
@@ -110,9 +94,10 @@ async function readPayments(client: Query, id: string, mode: string): Promise<To
     refunded: number;
     at: Date;
   }>(
-    `SELECT p.id, COALESCE(p.package, o.package) AS package, p.status, p.gross_minor AS gross,
+    `SELECT p.id, COALESCE(p.package, o.package, s.package) AS package, p.status, p.gross_minor AS gross,
             p.refunded_minor AS refunded, COALESCE(p.paid_at, p.created_at) AS at
        FROM billing_payment p LEFT JOIN billing_order o ON o.id=p.order_id
+       LEFT JOIN billing_subscription s ON s.id=p.subscription_id
       WHERE p.user_id=$1 AND p.mode=$2 AND p.gross_minor>0 AND p.status IN ('succeeded','failed')
       ORDER BY at DESC LIMIT ${perKind}`,
     [id, mode],
@@ -130,7 +115,7 @@ async function readPayments(client: Query, id: string, mode: string): Promise<To
       detail:
         kmText(km, true) +
         (row.refunded > 0
-          ? `, vraćeno ${kmText((km * Math.min(row.refunded, row.gross)) / row.gross, true)}`
+          ? `, vraćeno ${kmText(refundedKm(km, row.gross, row.refunded), true)}`
           : ""),
       at: row.at,
     });
@@ -154,7 +139,7 @@ async function readPayments(client: Query, id: string, mode: string): Promise<To
     [id, mode],
   );
   for (const row of credits.rows) {
-    const amount = `${Math.abs(row.delta)} kredita`;
+    const amount = `${groupDigits(Math.abs(row.delta))} kredita`;
     const pack = creditPackIds.find((known) => known === row.pack);
     const place = row.place ? sponsoredNames[row.place] : "Plaćeno mjesto";
     const [title, detail] =
@@ -217,17 +202,13 @@ const businessSteps = {
 } as const;
 type BusinessStep = keyof typeof businessSteps;
 
-type OwnBusiness = {
+type OwnBusiness = BusinessFacts & {
   id: string;
   title: string;
   city: string | null;
   phone: string | null;
-  status: BusinessFacts["status"];
-  suspended: boolean;
   images: boolean;
   revision: { fields?: Record<string, unknown>; details?: unknown } | null;
-  hasPin: boolean;
-  hasPhoto: boolean;
   reviews: { count: number; sum: number };
   updatedAt: Date;
 };
@@ -238,11 +219,11 @@ async function readBusinessSteps(
 ): Promise<Told[]> {
   const events: Told[] = [];
   for (const business of businesses) {
-    if (business.status !== "published" || (!business.revision && !business.images)) continue;
+    if (business.status !== "published" || !business.changes) continue;
     const changed = Object.keys(business.revision?.fields ?? {}).map(
       (key) => revisionParts[key] ?? "podaci",
     );
-    if (business.revision?.details) changed.push("radno vrijeme i detalji");
+    if (business.revision?.details) changed.push("radno vrijeme", "detalji");
     if (business.images) changed.push("slike");
     // In the order of the form, however the stored object lists its fields.
     const parts = new Set([
@@ -501,13 +482,9 @@ export async function readMemberCard(client: Query, id: string): Promise<MemberC
   const member = rows[0];
   if (!member) return null;
   const { rows: businesses } = await client.query<OwnBusiness>(
-    `SELECT b.id, b.title, b.city, b.contact_phone AS phone, b.status, b.editorial_revision AS revision,
-            b.updated_at AS "updatedAt",
-            EXISTS (SELECT 1 FROM business_suspension s WHERE s.business_id=b.id) AS suspended,
-            EXISTS (SELECT 1 FROM directory_business_image_proposal i WHERE i.business_id=b.id) AS images,
-            b.latitude IS NOT NULL AND b.longitude IS NOT NULL AS "hasPin",
-            EXISTS (SELECT 1 FROM directory_business_image i
-                     WHERE i.business_id=b.id AND i.kind<>'logo') AS "hasPhoto",
+    `SELECT b.id, b.title, b.city, b.contact_phone AS phone, b.editorial_revision AS revision,
+            b.updated_at AS "updatedAt", ${businessFacts},
+            EXISTS (SELECT 1 FROM directory_business_image_proposal p WHERE p.business_id=b.id) AS images,
             ${businessReviewsProjection("b")}
        FROM directory_business b WHERE b.owner_user_id=$1 AND b.deleted_at IS NULL
       ORDER BY (b.status='archived'), b.created_at, b.id`,
@@ -560,10 +537,7 @@ export async function readMemberCard(client: Query, id: string): Promise<MemberC
       { count: 0, sum: 0 },
     ),
     businesses: businesses.map((business) => {
-      const { label, tone } = businessStanding({
-        ...business,
-        changes: business.revision !== null || business.images,
-      });
+      const { label, tone } = businessStanding(business);
       return {
         id: business.id,
         title: business.title,

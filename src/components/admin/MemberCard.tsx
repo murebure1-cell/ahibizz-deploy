@@ -13,7 +13,7 @@ import {
   memberNoteLimit,
 } from "../../lib/admin-member-card";
 import { adminBusinessPath, adminSectionPath, membersBack } from "../../lib/admin-navigation";
-import { groupDigits } from "../../lib/admin-overview";
+import { groupDigits, plainDate } from "../../lib/admin-overview";
 import {
   AdminRequestError,
   adminActorRequest,
@@ -21,7 +21,7 @@ import {
   responseData,
 } from "../../lib/admin-responses";
 import { addDays, dateKey } from "../../lib/booking-time";
-import { accountDate, clockTime, happenedAt, recentDay, reminderDay } from "../../lib/display-date";
+import { clockTime, happenedAt, recentDay, reminderDay } from "../../lib/display-date";
 import { accountWarningsPath } from "../../lib/moderation";
 import { packageName } from "../../lib/packages";
 import {
@@ -209,7 +209,7 @@ export function MemberCard({ accountId, member }: { accountId: string; member: M
             <h1>{member.name}</h1>
             <p className={panel.wide}>{line}</p>
             <p className={panel.narrow}>
-              {member.city && `${member.city} · `}član od {accountDate(member.joined)}
+              {member.city && `${member.city} · `}član od {plainDate(member.joined)}
             </p>
           </div>
         </div>
@@ -586,8 +586,13 @@ function Composer({
   const [body, setBody] = useState("");
   const [on, setOn] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
-  // The same note sent again after a lost answer stays one note.
+  // The same note sent again after a lost answer stays one note; with other words or another day
+  // it is a new one.
   const [key, setKey] = useState("");
+  function remind(day: string | null) {
+    setOn(day);
+    setKey("");
+  }
   return (
     <form
       className={styles.composer}
@@ -619,7 +624,7 @@ function Composer({
           setKey("");
         }}
       />
-      {asking && <Days value={on} onPick={(day) => setOn(day === on ? null : day)} />}
+      {asking && <Days value={on} onPick={(day) => remind(day === on ? null : day)} />}
       <div className={styles.foot}>
         <button
           type="button"
@@ -628,7 +633,7 @@ function Composer({
           aria-expanded={asking}
           onClick={() => {
             setAsking(!asking);
-            if (asking) setOn(null);
+            if (asking) remind(null);
           }}
         >
           <Ph icon={phBell} size={20} />
@@ -716,10 +721,10 @@ function Facts({ member, now }: { member: Member; now: Date }) {
             {packageName(member.membership)}
           </PanelFact>
           {member.paidThrough ? (
-            <PanelFact label="Plaćena do">{accountDate(member.paidThrough)}</PanelFact>
+            <PanelFact label="Plaćena do">{plainDate(member.paidThrough)}</PanelFact>
           ) : (
             member.freeUntil && (
-              <PanelFact label="Besplatna do">{accountDate(member.freeUntil)}</PanelFact>
+              <PanelFact label="Besplatna do">{plainDate(member.freeUntil)}</PanelFact>
             )
           )}
           {member.credits !== null && (

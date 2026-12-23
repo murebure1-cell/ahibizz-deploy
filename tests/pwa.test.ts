@@ -535,6 +535,7 @@ test("the install offer comes up by itself in a browser tab, once in a while, ne
   const base = {
     installed: false,
     playEdition: false,
+    framed: false,
     way: "android" as const,
     pathname: "/",
     lastOffered: null,
@@ -546,6 +547,7 @@ test("the install offer comes up by itself in a browser tab, once in a while, ne
   assert.equal(offersInstall({ ...base, way: "in-app" }), true);
   assert.equal(offersInstall({ ...base, installed: true }), false);
   assert.equal(offersInstall({ ...base, playEdition: true }), false);
+  assert.equal(offersInstall({ ...base, framed: true }), false);
   assert.equal(offersInstall({ ...base, way: "firefox" }), false);
   assert.equal(offersInstall({ ...base, pathname: "/instaliraj" }), false);
   assert.equal(offersInstall({ ...base, pathname: "/uvod" }), false);

@@ -147,6 +147,12 @@ test("each notice renders with its link, the support address and no message text
       title: "Zimski meni",
       business: "Pekara Jutro",
     },
+    {
+      kind: "support-answered",
+      url: `${origin}/nalog/pitanja`,
+      question: "Kako?",
+      answer: "Ovako.",
+    },
   ] as const;
   assert.deepEqual(
     [...new Set(messages.map((message) => message.kind))].sort(),
@@ -252,6 +258,7 @@ test("every event is wired to the queue in the transaction that makes it", () =>
     ["../src/server/auth/service.ts", '"password-changed"'],
     ["../src/server/auth/service.ts", "recordSignInDevice"],
     ["../src/server/support-requests.ts", '"support-received"'],
+    ["../src/server/support-requests.ts", '"support-answered"'],
     ["../src/server/account-erasure.ts", '"profile-deleted"'],
     ["../src/server/messaging/service.ts", '"new-message"'],
     ["../src/server/reviews/service.ts", "queueReviewNotice"],

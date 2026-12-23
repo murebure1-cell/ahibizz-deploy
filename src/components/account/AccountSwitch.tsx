@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
+import { accountSectionPath } from "../../lib/account-return";
 import { clearBrowserMessagingRecovery } from "../../lib/messaging-recovery-storage";
 import { profileInitials } from "../../lib/people";
-import { useAppAppearance } from "../appearance/AppAppearance";
+import { useOptionalAppAppearance } from "../appearance/AppAppearance";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import { Row } from "../ui/Rows";
@@ -44,12 +45,12 @@ export function AccountSwitch({
   currentId: string;
   /** Open from a plain button instead of a menu row; `children` are what it shows. */
   buttonClassName?: string;
-  /** The administration has no other place to sign out: the sheet offers it at its end. */
+  /** The administration has no menu of its account: the sheet offers its settings and a way out. */
   signOut?: boolean;
   children?: ReactNode;
 }) {
   const { t } = useI18n();
-  const { resetAppearance } = useAppAppearance();
+  const appearance = useOptionalAppAppearance();
   const [open, setOpen] = useState(false);
   const [accounts, setAccounts] = useState<DeviceAccount[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -85,7 +86,7 @@ export function AccountSwitch({
       if (!response.ok || result.ok !== true) throw new Error(String(result.code ?? "switch"));
       // Nothing of the account being left stays in this browser's memory.
       clearBrowserMessagingRecovery(currentId);
-      resetAppearance();
+      appearance?.resetAppearance();
       window.location.assign(result.next === "/administracija" ? "/administracija" : "/nalog");
     } catch {
       setError(t("Prebacivanje nije uspjelo. Prijavi se ponovo na taj nalog."));
@@ -164,6 +165,15 @@ export function AccountSwitch({
                 <Icon name="plus" />
               </span>
               {t("Dodaj nalog")}
+            </Link>
+          )}
+          {signOut && (
+            <Link
+              href={accountSectionPath("settings")}
+              className={styles.settings}
+              prefetch={false}
+            >
+              {t("Postavke")}
             </Link>
           )}
           {signOut && (

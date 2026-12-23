@@ -1,0 +1,140 @@
+/*
+ * The member's own area on a computer (drawings approved on 2026-12-23): the side menu beside the
+ * page, at most 1280 px together. Below 1000 px neither box exists and the page stands as before.
+ */
+.frame,
+.main {
+  display: contents;
+}
+.sidebar {
+  display: none;
+}
+@media (min-width: 1000px) {
+  .frame {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    align-items: start;
+    max-width: 1280px;
+    margin-inline: auto;
+  }
+  .sidebar {
+    position: sticky;
+    top: 0;
+    display: block;
+    box-sizing: border-box;
+    max-height: 100dvh;
+    padding: 26px 14px;
+    overflow-y: auto;
+  }
+  .sidebar nav {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .sidebar section {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .sidebar section > span {
+    padding: 0 12px 6px;
+    color: var(--ui-muted);
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 600;
+  }
+  .sidebar a {
+    display: flex;
+    box-sizing: border-box;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 12px;
+    color: var(--ui-text-secondary);
+    font-size: 15px;
+    line-height: 20px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color var(--motion-fast) var(--ease-out);
+  }
+  .sidebar a > span {
+    flex: 1;
+    min-width: 0;
+  }
+  .sidebar a > :is(svg, b) {
+    color: var(--ui-muted);
+  }
+  .sidebar b {
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .sidebar a[aria-current="page"] {
+    background: var(--ui-fill);
+    color: var(--ui-text);
+    font-weight: 700;
+  }
+  .sidebar a[aria-current="page"] > svg {
+    color: var(--ui-accent);
+  }
+  .sidebar a:focus-visible {
+    outline: 2px solid var(--ui-focus);
+    outline-offset: 2px;
+  }
+
+  .main {
+    /* What the phone's screens (rows.module.css) read: a column at the start, no side space. */
+    --screen-width: 720px;
+    --screen-inline: 0;
+    --rows-inset: 0px;
+    display: block;
+    min-width: 0;
+    padding: 30px 32px 48px;
+  }
+  .main :global(#glavni-sadrzaj) {
+    margin-inline: 0;
+    padding-block: 0;
+  }
+  /* The screen's name stands as large as on the drawn pages. */
+  .main [data-screen-bar] + h1 {
+    padding: 0 0 22px;
+    font-size: 34px;
+    line-height: 39px;
+  }
+  /* The menu says where the page is: a way back to one of its items would say it twice. What else
+     the bar holds stands at the end of the title's line; a deeper way back keeps its own line. */
+  .main [data-screen-bar] {
+    min-height: 0;
+    padding: 0;
+  }
+  .main
+    [data-screen-bar]:has(
+      > a:first-child:is([href="/nalog"], [href^="/nalog?"], [href="/pocetna"])
+    ) {
+    display: flex;
+    float: inline-end;
+  }
+  .main
+    [data-screen-bar]
+    > :is(
+      a:first-child:is([href="/nalog"], [href^="/nalog?"], [href="/pocetna"]),
+      [aria-hidden="true"]
+    ) {
+    display: none;
+  }
+  /* "Moji reelovi" lays its page out as a grid, where nothing floats: one line holds both. */
+  .main :global(#glavni-sadrzaj) > [data-screen-bar],
+  .main :global(#glavni-sadrzaj) > [data-screen-bar] + h1 {
+    grid-area: 1 / 1;
+    align-self: start;
+    margin-top: 0;
+  }
+  .main :global(#glavni-sadrzaj) > [data-screen-bar] {
+    justify-self: end;
+  }
+}
+@media (min-width: 1000px) and (hover: hover) and (pointer: fine) {
+  .sidebar a:not([aria-current="page"]):hover {
+    background: var(--ui-hover);
+  }
+}

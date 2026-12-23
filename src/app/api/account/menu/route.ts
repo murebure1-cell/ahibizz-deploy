@@ -1,3 +1,4 @@
+import { ownImageUrl } from "../../../../lib/people";
 import { AccountAccessError, getAccountService } from "../../../../server/auth/accounts";
 export const dynamic = "force-dynamic";
 function reply(body: unknown, status = 200) {
@@ -7,7 +8,9 @@ export async function GET(request: Request) {
   const service = getAccountService();
   if (!service) return reply({ code: "ACCOUNT_UNAVAILABLE" }, 503);
   try {
-    const { profile, kind, inspector } = await service.readNavigation(request.headers);
+    const { profile, kind, inspector, founder, photoVersion } = await service.readNavigation(
+      request.headers,
+    );
     return reply({
       account: {
         id: profile.id,
@@ -19,6 +22,8 @@ export async function GET(request: Request) {
         administration: kind === "administration",
         // Presentation only: /inspekcija and its API decide for themselves.
         inspector: inspector && kind === "personal",
+        founder: founder && kind === "personal",
+        photo: ownImageUrl(profile.id, "photo", photoVersion),
       },
     });
   } catch (e) {

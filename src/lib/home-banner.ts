@@ -1,5 +1,4 @@
 import { homeBannerPath } from "./admin-navigation";
-import { msg } from "./i18n/translate";
 
 export { homeBannerPath };
 
@@ -272,36 +271,36 @@ export function homeBannerState(
   if (new Date(banner.startsAt).getTime() > now) return "scheduled";
   return "live";
 }
-export const homeBannerStates = {
-  live: { label: msg("Uživo"), pill: "ok" },
-  scheduled: { label: msg("Zakazan"), pill: "wait" },
-  ended: { label: msg("Istekao"), pill: "off" },
-  off: { label: msg("Isključen"), pill: "off" },
-} as const;
+export const homeBannerStates: Record<HomeBannerState, string> = {
+  live: "Uživo",
+  scheduled: "Zakazan",
+  ended: "Istekao",
+  off: "Isključen",
+};
 
 /** What the page says after an action, by the word in the address. */
 export const homeBannerNotices = {
-  sacuvano: { text: msg("Sačuvano."), bad: false },
-  iskljuceno: { text: msg("Baner je isključen."), bad: false },
-  obrisano: { text: msg("Baner je obrisan."), bad: false },
-  potvrdi: { text: msg("Za brisanje označi potvrdu."), bad: true },
-  djelatnost: { text: msg("Ta djelatnost ne postoji ili je obrisana."), bad: true },
-  slika: { text: msg("Slika nije prihvaćena. Pošalji JPG, PNG ili WebP do 900 KB."), bad: true },
-  provjeri: { text: msg("Izmjena nije sačuvana. Provjeri polja i pokušaj ponovo."), bad: true },
+  sacuvano: { text: "Sačuvano.", bad: false },
+  iskljuceno: { text: "Baner je isključen.", bad: false },
+  obrisano: { text: "Baner je obrisan.", bad: false },
+  potvrdi: { text: "Za brisanje označi potvrdu.", bad: true },
+  djelatnost: { text: "Ta djelatnost ne postoji ili je obrisana.", bad: true },
+  slika: { text: "Slika nije prihvaćena. Pošalji JPG, PNG ili WebP do 900 KB.", bad: true },
+  provjeri: { text: "Izmjena nije sačuvana. Provjeri polja i pokušaj ponovo.", bad: true },
   izmijenjen: {
-    text: msg("Baner je u međuvremenu izmijenjen. Pogledaj ga i sačuvaj ponovo."),
+    text: "Baner je u međuvremenu izmijenjen. Pogledaj ga i sačuvaj ponovo.",
     bad: true,
   },
 } as const;
 /** The names of the refused fields, as the notice lists them. */
 export const homeBannerFieldLabels: Record<HomeBannerField, string> = {
-  target: msg("Djelatnost ili link"),
-  title: msg("Naslov"),
-  subtitle: msg("Podnaslov"),
-  ctaLabel: msg("Tekst dugmeta"),
-  startsAt: msg("Početak"),
-  endsAt: msg("Kraj"),
-  position: msg("Redoslijed"),
+  target: "Djelatnost ili link",
+  title: "Naslov",
+  subtitle: "Podnaslov",
+  ctaLabel: "Tekst dugmeta",
+  startsAt: "Početak",
+  endsAt: "Kraj",
+  position: "Redoslijed",
 };
 export function homeBannerFields(value: unknown): HomeBannerField[] {
   if (typeof value !== "string") return [];

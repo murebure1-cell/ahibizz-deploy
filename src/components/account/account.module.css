@@ -1,50 +1,12 @@
+/*
+ * The member's own parts in one column, as the phone draws them. From 1000 px they stand beside
+ * the side menu (AccountShell); the administration's account has only its settings here.
+ */
 .layout {
   position: relative;
   isolation: isolate;
   width: min(1180px, calc(100% - 72px));
-  margin: 42px auto 80px;
-  display: grid;
-  grid-template-columns: 236px minmax(0, 1fr);
-  gap: 24px;
-  align-items: start;
-}
-.layout::before {
-  content: "";
-  position: absolute;
-  inset: -24px 0;
-  z-index: -1;
-  pointer-events: none;
-  border-radius: 32px;
-  background:
-    radial-gradient(
-      ellipse at 4% 0,
-      color-mix(in srgb, var(--ui-accent) 12%, transparent),
-      transparent 42%
-    ),
-    radial-gradient(
-      ellipse at 90% 10%,
-      color-mix(in srgb, var(--ui-primary) 7%, transparent),
-      transparent 50%
-    );
-}
-.sidebar {
-  min-width: 0;
-  background:
-    linear-gradient(145deg, color-mix(in srgb, var(--ui-accent) 7%, transparent), transparent 48%),
-    var(--ui-glass-soft);
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-xl);
-  padding: 22px 12px 16px;
-  box-shadow:
-    0 16px 40px var(--ui-shadow),
-    inset 0 1px 0 color-mix(in srgb, var(--ui-surface) 72%, transparent);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  position: sticky;
-  top: 105px;
-  max-height: calc(100dvh - 120px);
-  display: flex;
-  flex-direction: column;
+  margin: 24px auto 80px;
 }
 .content {
   min-width: 0;
@@ -60,11 +22,8 @@
     [data-section="appointments"],
     [data-new]
   ) {
-    width: 100%;
     max-width: 720px;
-    /* The column stands in the middle of the pane, not against the sidebar with a bare band
-       beside it. */
-    justify-self: center;
+    margin-inline: auto;
   }
 }
 .paneHeading {
@@ -80,243 +39,10 @@
     translate: 0 3px;
   }
 }
-.identity {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 0 9px 22px;
-}
-.identity > span {
-  flex-shrink: 0;
-  width: 43px;
-  height: 43px;
-  border: 1px solid var(--ui-accent-border);
-  border-radius: var(--ui-radius-md);
-  display: grid;
-  place-items: center;
-  background: var(--ui-accent-soft);
-  color: var(--ui-accent-text);
-  font-size: 15px;
-  font-weight: 650;
-}
-.identity > div {
-  min-width: 0;
-}
-.identity strong {
-  display: block;
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
-}
-.identity small {
-  display: block;
-  margin-top: 4px;
-  color: var(--ui-muted);
-  font-size: 12px;
-}
-.navigationViewport {
-  min-width: 0;
-  min-height: 0;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  position: relative;
-}
-.sidebar nav {
-  display: grid;
-  gap: 4px;
-}
-.otherSections {
-  display: contents;
-}
-.menuGroup {
-  display: grid;
-  gap: 4px;
-}
-.groupLabel {
-  display: block;
-  margin: 9px 12px 2px;
-  color: var(--ui-muted);
-  font-size: 13px;
-  font-weight: 600;
-}
-.sidebar nav .moreControl {
-  display: none;
-}
-:where(.sidebar) nav button,
-.logout {
-  border: 0;
-  background: none;
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  width: 100%;
-  padding: 11px 12px;
-  border-radius: var(--ui-radius-sm);
-  text-align: left;
-  color: var(--ui-muted);
-  font-size: 15px;
-  font-weight: 550;
-  min-height: 46px;
-  transition:
-    background var(--motion-press) var(--ease-out),
-    color var(--motion-press) var(--ease-out),
-    box-shadow var(--motion-press) var(--ease-out);
-}
-.sidebar svg {
-  flex-shrink: 0;
-  width: 19px;
-  height: 19px;
-}
-.sidebar nav button[aria-current] {
-  background: var(--ui-accent-soft);
-  color: var(--ui-accent-text);
-  font-weight: 650;
-  box-shadow: inset 3px 0 0 var(--ui-accent);
-}
-.sidebar nav button:hover:not([aria-current]),
-.sidebar .adminLink:hover,
-.logout:hover {
-  color: var(--ui-text);
-  background: var(--ui-surface-hover);
-}
-.sidebar :where(button, a):focus-visible {
-  outline: 2px solid var(--ui-focus);
-  outline-offset: -3px;
-}
-.logout {
-  margin-top: 20px;
-  border-top: 1px solid var(--ui-border);
-  border-radius: 0;
-}
-
-@media (max-width: 900px) {
-  .layout {
-    grid-template-columns: 210px minmax(0, 1fr);
-    gap: 18px;
+@media (prefers-reduced-motion: reduce) {
+  .content > div:not([hidden]) {
+    animation: none;
   }
-}
-@media (max-width: 700px) {
-  .layout::before {
-    display: none;
-  }
-  .layout {
-    grid-template-columns: 1fr;
-    width: calc(100% - 32px);
-    /* The screen bar starts at the top on every pane, so the way back never moves. */
-    margin: 0 auto 45px;
-    gap: 16px;
-  }
-  .sidebar {
-    position: static;
-    padding: 12px 12px 8px;
-    border-radius: var(--ui-radius-xl);
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 12px;
-    min-width: 0;
-    max-height: none;
-  }
-  .identity {
-    padding: 0 2px;
-  }
-  .identity > span {
-    width: 40px;
-    height: 40px;
-    border-radius: var(--ui-radius-md);
-  }
-  .navigationViewport {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
-  .sidebar nav {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 4px;
-    min-width: 0;
-    padding: 3px 2px 5px;
-  }
-  .sidebar nav button,
-  .sidebar nav .adminLink {
-    width: 100%;
-    padding: 8px 3px;
-    justify-content: center;
-    flex-direction: column;
-    gap: 4px;
-    min-width: 0;
-    font-size: 13px;
-    overflow-wrap: anywhere;
-    border-radius: var(--ui-radius-sm);
-  }
-  .sidebar nav button[aria-current],
-  .sidebar nav .moreControl[data-current="true"] {
-    background: var(--ui-accent-soft);
-    color: var(--ui-accent-text);
-    box-shadow: none;
-  }
-  .sidebar nav .moreControl {
-    display: flex;
-  }
-  .sidebar :where(nav > button) > span {
-    max-width: 100%;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-  .otherSections {
-    grid-column: 1 / -1;
-    display: none;
-  }
-  .otherSections[data-expanded="true"] {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 4px;
-    padding-top: 8px;
-    margin-top: 4px;
-    border-top: 1px solid var(--ui-border);
-  }
-  .menuGroup {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .groupLabel {
-    grid-column: 1 / -1;
-    margin: 6px 9px 2px;
-  }
-  .sidebar nav .otherSections :is(button, a) {
-    flex-direction: row;
-    justify-content: flex-start;
-    padding: 9px;
-    gap: 8px;
-    text-align: start;
-    font-size: 14px;
-  }
-  .logout {
-    grid-column: 2;
-    grid-row: 1;
-    justify-content: center;
-    width: 44px;
-    min-height: 44px;
-    padding: 10px;
-    margin: 0;
-    border: 1px solid var(--ui-border);
-    border-radius: var(--ui-radius-md);
-    background: var(--ui-glass);
-  }
-  .logout span {
-    display: none;
-  }
-}
-
-.adminLink {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 46px;
-  padding: 13px 12px;
-  color: var(--ui-muted);
-  font-size: 14px;
-  border-radius: var(--ui-radius-sm);
 }
 .feedback {
   color: var(--ui-danger);
@@ -327,37 +53,41 @@
   font-size: 14px;
 }
 
-@media (max-width: 350px) {
-  .sidebar nav {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.8fr);
-  }
+/* Without the side menu a part carries its own bar with the way back to "Moj profil". No box of
+   its own: the bar then stays on top for the whole pane, not just its own height. */
+.phoneBar {
+  display: contents;
 }
-
+.phoneBar > header,
+.phoneBar > h1 {
+  margin-inline: -16px;
+}
+.phoneBar > h1 {
+  margin-bottom: 4px;
+}
+.deskTitle {
+  display: none;
+}
+/* On a phone every part is a screen of its own, as drawn, under no site header. */
 @media (max-width: 700px) {
-  .adminLink {
-    padding: 10px 12px;
-    justify-content: center;
-    font-size: 14px;
+  .layout {
+    width: calc(100% - 32px);
+    /* The screen bar starts at the top on every pane, so the way back never moves. */
+    margin: 0 auto 45px;
+  }
+  .layout:is([data-account-pane="overview"], [data-account-pane="settings"]) {
+    width: 100%;
+    margin-bottom: 32px;
+  }
+  :global(body):has(.layout) :global(.site-header) {
+    display: none;
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .content > div:not([hidden]) {
-    animation: none;
-  }
-  .sidebar :where(button, a) {
-    transition: none;
-  }
-}
-
 @media (max-width: 760px) {
   .layout[data-account-pane="messages"] {
-    display: block;
     width: 100%;
     margin: 0;
   }
-  .layout[data-account-pane="messages"]::before,
-  .layout[data-account-pane="messages"] > .sidebar,
   :global(body):has(.layout[data-account-pane="messages"]) :global(.site-footer),
   :global(body):has(.layout[data-account-pane="messages"]) :global(.site-header),
   :global(body):has(.layout[data-account-pane="messages"] [data-message-chat="open"])
@@ -369,67 +99,36 @@
   }
 }
 
-.phoneBar {
-  display: none;
-}
-.deskTitle {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-@media (max-width: 700px) {
-  .deskTitle {
+@media (min-width: 1000px) {
+  .phoneBar {
     display: none;
   }
-}
-/* On a wide screen a pane without a bar of its own (termini, prijatelji, sačuvano, uredi profil)
-   carries its title as the large title the other panes have. */
-@media (min-width: 701px) {
   .deskTitle {
-    position: static;
-    width: auto;
-    height: auto;
-    margin: 0 0 var(--space-4);
-    padding-inline: var(--space-1);
-    overflow: visible;
-    clip-path: none;
-    white-space: normal;
-    font-size: var(--fs-title);
-    line-height: var(--lh-title);
+    display: block;
+    margin: 0 0 22px;
+    font-size: 34px;
+    line-height: 39px;
     font-weight: var(--fw-heavy);
     letter-spacing: -0.02em;
   }
+  :global([data-account-main]) .layout {
+    width: auto;
+    margin: 0;
+  }
+  :global([data-account-main]) .content {
+    margin-inline: 0;
+  }
+  :global([data-account-main]) .content[data-section="overview"] {
+    max-width: none;
+  }
 }
-/* On a phone "Moj profil" and the settings are screens of their own, as drawn: no sidebar tabs
-   and no site header. The profile leads to the menu, the settings lead back to it. */
-@media (max-width: 700px) {
-  .layout > .sidebar,
-  :global(body):has(.layout) :global(.site-header) {
-    display: none;
-  }
-  /* No box of its own: the bar then stays on top for the whole pane, not just its own height. */
-  .phoneBar {
-    display: contents;
-  }
-  .phoneBar > header,
-  .phoneBar > h1 {
-    margin-inline: -16px;
-  }
-  .phoneBar > h1 {
-    margin-bottom: 4px;
-  }
-  .layout[data-account-pane="overview"] {
-    display: block;
-    width: 100%;
-    margin: 0 auto 32px;
-  }
-  .layout[data-account-pane="settings"] {
-    display: block;
-    width: 100%;
-    margin: 0 auto 32px;
-  }
+/* What the phone keeps in "Moj profil" and a computer above the pane it belongs to. */
+.extras {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  margin-bottom: 22px;
+}
+.extras > :is(section, div) {
+  margin-block: 0;
 }
