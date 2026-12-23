@@ -1394,30 +1394,18 @@ export const business: Messages = {
     "تظهر على البطاقة وعلى صفحة النشاط التجاري.",
     "Kartta ve işletme sayfasında görünür.",
   ],
-  "Ovo je tvoja izjava. Nije oznaka provjere i ne dolazi s članarinom. Administracija je može ukloniti ako nije tačna.":
+  "Ovo je tvoja izjava. Nije oznaka provjere i ne dolazi s članarinom. Administracija je može izmijeniti.":
     [
-      "This is your own statement. It is not a verification mark and does not come with a membership. The administration can remove it if it is not true.",
-      "Das ist deine eigene Angabe. Sie ist kein Prüfzeichen und gehört zu keiner Mitgliedschaft. Die Verwaltung kann sie entfernen, wenn sie nicht stimmt.",
-      "هذا إقرار منكِ. ليست علامة توثيق ولا تأتي مع أي عضوية. يمكن للإدارة إزالتها إن لم تكن صحيحة.",
-      "Bu senin kendi beyanın. Doğrulama işareti değildir ve üyelikle gelmez. Doğru değilse yönetim kaldırabilir.",
+      "This is your own statement. It is not a verification mark and does not come with a membership. The administration can change it.",
+      "Das ist deine eigene Angabe. Sie ist kein Prüfzeichen und gehört zu keiner Mitgliedschaft. Die Verwaltung kann sie ändern.",
+      "هذا إقرار منكِ. ليست علامة توثيق ولا تأتي مع أي عضوية. يمكن للإدارة تغييرها.",
+      "Bu senin kendi beyanın. Doğrulama işareti değildir ve üyelikle gelmez. Yönetim değiştirebilir.",
     ],
   "Kako izgleda na stranici djelatnosti": [
     "How it looks on the business page",
     "So sieht es auf der Seite des Betriebs aus",
     "كيف تظهر على صفحة النشاط التجاري",
     "İşletme sayfasında nasıl görünür",
-  ],
-  "Oznaka „Vlasnica je sestra“": [
-    "“Owned by a sister” mark",
-    "Zeichen „Inhaberin ist eine Schwester“",
-    "علامة «صاحبته أخت»",
-    "“Sahibi kız kardeş” işareti",
-  ],
-  "Ukloni oznaku „Vlasnica je sestra“": [
-    "Remove the “Owned by a sister” mark",
-    "Zeichen „Inhaberin ist eine Schwester“ entfernen",
-    "إزالة علامة «صاحبته أخت»",
-    "“Sahibi kız kardeş” işaretini kaldır",
   ],
   // The owner's "Usluga samo za žene" statement, beside "Vlasnica je sestra"
   "Usluga samo za žene": [
@@ -1432,24 +1420,6 @@ export const business: Messages = {
     "تُقدَّم الخدمة للنساء فقط ويقدّمها طاقم نسائي.",
     "Yalnızca kadınlara, kadın personel tarafından hizmet verilir.",
   ],
-  "Oznake vlasnika": [
-    "Owner's marks",
-    "Angaben des Inhabers",
-    "علامات المالك",
-    "Sahibin işaretleri",
-  ],
-  "Oznaka „Samo za žene“": [
-    "“Women only” mark",
-    "Zeichen „Nur für Frauen“",
-    "علامة «للنساء فقط»",
-    "“Yalnızca kadınlar” işareti",
-  ],
-  "Ukloni oznaku „Samo za žene“": [
-    "Remove the “Women only” mark",
-    "Zeichen „Nur für Frauen“ entfernen",
-    "إزالة علامة «للنساء فقط»",
-    "“Yalnızca kadınlar” işaretini kaldır",
-  ],
   "Oznaka je uključena.": [
     "The mark is on.",
     "Das Zeichen ist eingeschaltet.",
@@ -1461,12 +1431,6 @@ export const business: Messages = {
     "Das Zeichen ist ausgeschaltet.",
     "تم إيقاف العلامة.",
     "İşaret kapatıldı.",
-  ],
-  "Oznaka je uklonjena.": [
-    "The mark was removed.",
-    "Das Zeichen wurde entfernt.",
-    "تمت إزالة العلامة.",
-    "İşaret kaldırıldı.",
   ],
   "Oznaka nije sačuvana. Pokušaj ponovo.": [
     "The mark was not saved. Try again.",

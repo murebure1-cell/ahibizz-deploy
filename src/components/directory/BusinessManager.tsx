@@ -257,6 +257,7 @@ export function BusinessManager({
   onCreationClosed?: () => void;
 }) {
   const t = useT();
+  const lastRead = useRef<DirectoryReply | null>(null);
   // The owner's warnings by business (screen 6); the administration's list has none of its own.
   const ownWarnings = useOwnWarnings(active && !isOwner && Boolean(expectedAccountId));
   const ownerWarningsShown = (item: DirectoryBusiness) =>
@@ -587,7 +588,8 @@ export function BusinessManager({
         setHasMore(list.hasMore);
         setCategories(taxonomy.categories);
         loadedSelection.current = selection;
-        onLoaded?.({ ...list, categories: taxonomy.categories });
+        lastRead.current = { ...list, categories: taxonomy.categories };
+        onLoaded?.(lastRead.current);
         if (own) {
           const active = archived ? null : list.items;
           setOwnList((before) => ({
@@ -1699,6 +1701,7 @@ export function BusinessManager({
                 // The version stays, so the form below keeps what is typed in it.
                 cacheBusiness(row);
                 setEditing((open) => (open?.id === row.id ? row : open));
+                if (lastRead.current) onLoaded?.({ ...lastRead.current, items: [row] });
               }}
             />
           )}
@@ -1940,6 +1943,12 @@ export function BusinessManager({
               const cars =
                 item.hasRentalVehicles ||
                 hasRentalCategory(categories, item.categoryId, item.subcategoryId);
+              const openForm = () => {
+                setEditing(item);
+                setError("");
+                setNotice("");
+                setBookingNote("");
+              };
               return (
                 <article
                   key={item.id}
@@ -2015,12 +2024,7 @@ export function BusinessManager({
                           type="button"
                           className={hub.row}
                           disabled={locked || loading}
-                          onClick={() => {
-                            setEditing(item);
-                            setError("");
-                            setNotice("");
-                            setBookingNote("");
-                          }}
+                          onClick={openForm}
                         >
                           <Icon name="doc" aria-hidden="true" />
                           <span>
@@ -2029,6 +2033,24 @@ export function BusinessManager({
                           </span>
                           <Icon name="chevron" aria-hidden="true" />
                         </button>
+                        {/* The administration's own words: these four stand at the top of that form. */}
+                        {isOwner && (
+                          <button
+                            type="button"
+                            className={hub.row}
+                            disabled={locked || loading}
+                            onClick={openForm}
+                          >
+                            <Icon name="user" aria-hidden="true" />
+                            <span>
+                              Vlasnik i oznake
+                              <small>
+                                Vlasnica je sestra, usluga samo za žene, verifikacija, novi vlasnik
+                              </small>
+                            </span>
+                            <Icon name="chevron" aria-hidden="true" />
+                          </button>
+                        )}
                         <button
                           type="button"
                           className={hub.row}

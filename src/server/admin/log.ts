@@ -107,7 +107,7 @@ const sources: Record<LogFilter, string[]> = {
       WHERE d.actor_user_id IS NOT NULL`,
     `SELECT a.id::text, 'business-changed', b.title, a.reason, ${listing}, a.actor_user_id, a.created_at
        FROM directory_moderation_audit a JOIN directory_business b ON b.id=a.business_id
-      WHERE a.action='owner-update' AND a.actor_user_id<>b.owner_user_id`,
+      WHERE a.action IN ('owner-update','side-update') AND a.actor_user_id<>b.owner_user_id`,
     `SELECT a.id::text, a.action, u.name, NULL, ${member}, a.actor_user_id, a.created_at
        FROM auth_account_audit a JOIN auth_user u ON u.id=a.target_user_id
       WHERE a.action IN ('create-administration','hand-over-administration')`,

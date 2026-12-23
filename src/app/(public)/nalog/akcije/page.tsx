@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { AkcijaEditor } from "../../../../components/akcije/AkcijaEditor";
 import { rowStyles, ScreenBar } from "../../../../components/ui/Rows";
+import { businessScreenBack } from "../../../../lib/admin-navigation";
 import { AccountAccessError } from "../../../../server/auth/accounts";
 import { getAuthDatabasePool, getAuthService } from "../../../../server/auth/service";
 import { getTranslator, titled } from "../../../../server/i18n";
@@ -32,23 +33,30 @@ export default async function OffersPage({
   const id = (await searchParams).djelatnost ?? "";
   const auth = getAuthService(),
     pool = getAuthDatabasePool();
-  const back = "/nalog?odjeljak=djelatnosti";
   let data: Awaited<ReturnType<ReturnType<typeof createOfferService>["own"]>> | null = null;
   let accountId = "";
+  let role: string | undefined;
   if (auth && pool) {
     const request = await headers();
     try {
       data = await createOfferService(auth, pool).own(request, id);
-      accountId = (await auth.api.getSession({ headers: request }))?.user?.id ?? "";
+      const user = (await auth.api.getSession({ headers: request }))?.user;
+      accountId = user?.id ?? "";
+      role = user?.role;
     } catch (error) {
       if (error instanceof AccountAccessError && error.status === 401)
         redirect(`/prijava?nastavi=${encodeURIComponent(`/nalog/akcije?djelatnost=${id}`)}`);
-      if (error instanceof AccountAccessError && error.status === 404) redirect(back);
+      if (error instanceof AccountAccessError && error.status === 404)
+        redirect(businessScreenBack(undefined, id));
     }
   }
   return (
     <main id="glavni-sadrzaj" className={rowStyles.screen}>
-      <ScreenBar title={t("Akcije")} backHref={back} backLabel={t("Moje djelatnosti")} />
+      <ScreenBar
+        title={t("Akcije")}
+        backHref={businessScreenBack(role, id)}
+        backLabel={t(role === "owner" ? "Djelatnost" : "Moje djelatnosti")}
+      />
       {data && accountId ? (
         <AkcijaEditor
           accountId={accountId}
