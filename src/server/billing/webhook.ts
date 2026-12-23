@@ -74,18 +74,23 @@ export async function findReferences(
     ).rows[0];
     if (row) [orderId, userId] = [row.id, row.user_id];
   }
-  if (keys.subscriptionId) {
+  // A stored subscription decides: its own order and its own account.
+  const stored = async () => {
+    if (!keys.subscriptionId) return;
     const row = (
       await client.query<{ id: string; user_id: string; order_id: string }>(
         "SELECT id, user_id, order_id FROM billing_subscription WHERE mode=$1 AND dodo_subscription_id=$2",
         [config.mode, keys.subscriptionId],
       )
     ).rows[0];
-    // A stored subscription decides: its own order and its own account.
     if (row) [subscriptionId, orderId, userId] = [row.id, row.order_id, row.user_id];
-  }
+  };
+  await stored();
   if (!userId) return null;
   await lockAccount(client, userId);
+  // The purchase's other event may have written the subscription while this one waited for the
+  // lock; without a second look it would be taken for a second subscription and held.
+  if (!subscriptionId) await stored();
   return {
     order: orderId ? await readOrder(client, orderId, true) : null,
     subscription: subscriptionId ? await readSubscriptionRow(client, subscriptionId, true) : null,
@@ -231,10 +236,14 @@ export async function recordPayment(
       (payment.totalAmount === 0 && order.trial_days > 0))
   )
     pkg = order.package;
-  // Not the order's amount, but the subscription is already known (a trial with no payment yet,
-  // then a change of package): the subscription's own packages decide.
+  // Not the order's own payment, but the subscription is already known (a renewal, or a trial with
+  // no payment yet, then a change of package): the subscription's own packages decide, at today's
+  // price or at the one it was bought for, which Dodo keeps charging after a change of prices.
   else if (subscription) {
-    if (payment.totalAmount === packageMonthlyChargeEurCents(subscription.package))
+    if (
+      payment.totalAmount === packageMonthlyChargeEurCents(subscription.package) ||
+      (order?.package === subscription.package && payment.totalAmount === order.amount_minor)
+    )
       pkg = subscription.package;
     else if (
       subscription.scheduled_package &&

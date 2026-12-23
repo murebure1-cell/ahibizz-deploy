@@ -596,6 +596,101 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       });
 
       await t.test(
+        "a purchase whose two events arrive at the same moment is not held",
+        async () => {
+          // Both events look for the subscription, find none and wait for the account's row; the one
+          // that comes second must then see what the first wrote.
+          for (const order_ of ["payment first", "subscription first"]) {
+            const user = order_ === "payment first" ? "twin1" : "twin2";
+            await member(user);
+            const orderId = await order(user, "startup");
+            const metadata = meta(orderId, "startup");
+            const events = [
+              [
+                "payment.succeeded",
+                payment(user, 1, "startup", {
+                  metadata,
+                  checkout_session_id: `cks_${user}`,
+                  charge_type: "new",
+                }),
+                t0,
+              ],
+              ["subscription.active", subscription(user, "startup", { metadata }), at(0, 1)],
+            ];
+            if (order_ === "subscription first") events.reverse();
+            const waiting = async (count) => {
+              for (let tries = 0; tries < 100; tries++) {
+                const row = await one(
+                  "SELECT count(*)::integer AS n FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' AND query LIKE 'SELECT id FROM auth_user%'",
+                );
+                if (row.n >= count) return;
+                await new Promise((done) => setTimeout(done, 10));
+              }
+              assert.fail("the event did not wait for the account's row");
+            };
+            const blocker = await pool.connect();
+            let sent;
+            try {
+              await blocker.query("BEGIN");
+              await blocker.query("SELECT id FROM auth_user WHERE id=$1 FOR UPDATE", [user]);
+              sent = [];
+              for (const [type, data, eventAt] of events) {
+                sent.push(send(type, data, { eventAt, pending: true }));
+                await waiting(sent.length);
+              }
+            } finally {
+              await blocker.query("COMMIT");
+              blocker.release();
+            }
+            for (const { row } of await Promise.all(sent))
+              assert.deepEqual([row.status, row.outcome], ["processed", null], order_);
+            assert.equal(await held(user), "startup", order_);
+            assert.equal((await sub(user)).status, "active", order_);
+            assert.equal((await orderRow(orderId)).status, "paid", order_);
+          }
+        },
+      );
+
+      await t.test("a renewal at the price the membership was bought for is accepted", async () => {
+        // Bought before the prices of 2026-12-14: Dodo keeps charging what was agreed.
+        await member("old");
+        const orderId = await order("old", "startup");
+        await q("UPDATE billing_order SET amount_minor=2551 WHERE id=$1", [orderId]);
+        const metadata = meta(orderId, "startup");
+        await send(
+          "payment.succeeded",
+          payment("old", 1, "startup", {
+            metadata,
+            checkout_session_id: "cks_old",
+            charge_type: "new",
+            total_amount: 2551,
+          }),
+        );
+        await send("subscription.active", subscription("old", "startup", { metadata }), {
+          eventAt: at(0, 1),
+        });
+        const renewed = await send(
+          "payment.succeeded",
+          payment("old", 2, "startup", {
+            metadata,
+            total_amount: 2551,
+            created_at: N1.toISOString(),
+          }),
+          { when: N1 },
+        );
+        assert.deepEqual([renewed.row.status, renewed.row.outcome], ["processed", null]);
+        assert.equal(await held("old"), "startup");
+        same((await sub("old")).paid_through, new Date(N1.getTime() + (N2 - N1)));
+        // Any other amount is still held.
+        const wrong = await send(
+          "payment.succeeded",
+          payment("old", 3, "startup", { metadata, total_amount: 2550 }),
+          { when: N2 },
+        );
+        assert.deepEqual([wrong.row.status, wrong.row.outcome], ["held", "amount_mismatch"]);
+      });
+
+      await t.test(
         "failed renewal: back to Basic at the period end, then granted again",
         async () => {
           await send(
