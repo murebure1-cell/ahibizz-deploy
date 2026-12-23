@@ -66,8 +66,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       assert.equal((await pool.query("SELECT current_schema() AS name")).rows[0].name, schema);
       const migrations = await loadMigrations();
       assert.ok(migrations.some((row) => row.version === "0011_business_details.sql"));
-      // The live database holds add-ons (0108) when 0121 adds its check on quantity: one is
-      // written before 0121 runs, as an empty database would not show a check that refuses them.
+      // The live database holds add-ons (0108) when 0121 adds its check on quantity, and mail that
+      // gave up after twelve tries when 0132 allows forty: they are written before 0121 runs, as an
+      // empty database would show neither a check that refuses them nor old mail that sets off.
       const before = migrations.findIndex((row) => row.version.startsWith("0121_"));
       assert.ok(before > 0);
       await runMigrations({ pool, migrations: migrations.slice(0, before) });
@@ -81,6 +82,12 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
            VALUES(gen_random_uuid(),gen_random_uuid(),'addon','Dječija sjedalica',
              'Sjedalica za dijete do četiri godine.',500,'day')`,
         );
+        await earlier.query(
+          `INSERT INTO account_approval_email(user_id,decision_id,failures)
+             VALUES('gave-up',gen_random_uuid(),12),('trying',gen_random_uuid(),3);
+           INSERT INTO moderation_mail(id,kind,recipient_user_id,warning_id,failures)
+             VALUES(gen_random_uuid(),'warning','gave-up',gen_random_uuid(),12)`,
+        );
         await earlier.query("COMMIT");
       } finally {
         earlier.release();
@@ -89,6 +96,20 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         applied: migrations.slice(before).map((row) => row.version),
       });
       assert.equal((await pool.query("DELETE FROM business_offer_item")).rowCount, 1);
+      assert.deepEqual(
+        (
+          await pool.query(
+            `SELECT user_id, failures FROM account_approval_email
+             UNION ALL SELECT kind, failures FROM moderation_mail ORDER BY 1`,
+          )
+        ).rows,
+        [
+          { user_id: "gave-up", failures: 40 },
+          { user_id: "trying", failures: 3 },
+          { user_id: "warning", failures: 40 },
+        ],
+      );
+      await pool.query("DELETE FROM account_approval_email; DELETE FROM moderation_mail");
       assert.deepEqual(await runMigrations({ pool, migrations }), { applied: [] });
       for (const table of [
         "auth_user",

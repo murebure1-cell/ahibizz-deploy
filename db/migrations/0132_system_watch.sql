@@ -11,7 +11,8 @@
 -- 3. A queued e-mail is tried 40 times instead of 12: about a week of an outage instead of 20
 --    hours, after which it used to be dropped in silence.
 --
--- Safe on a live database with rows: new objects, wider checks, nothing is rewritten.
+-- Safe on a live database with rows: new objects, wider checks; of the rows only the mail that
+-- had already given up is touched, so that it stays given up.
 
 CREATE TABLE system_error (
     source text NOT NULL CHECK (source IN ('server','job','web','app')),
@@ -78,3 +79,7 @@ ALTER TABLE promotion_notice_mail DROP CONSTRAINT promotion_notice_mail_failures
 DROP INDEX account_approval_email_due_idx;
 CREATE INDEX account_approval_email_due_idx ON account_approval_email (next_attempt_at)
     WHERE accepted_at IS NULL;
+-- These two queues know only by the number that they gave up (the others set skipped_at): with
+-- the new limit, mail refused weeks ago would go out now.
+UPDATE account_approval_email SET failures = 40 WHERE accepted_at IS NULL AND failures = 12;
+UPDATE moderation_mail SET failures = 40 WHERE accepted_at IS NULL AND failures = 12;
