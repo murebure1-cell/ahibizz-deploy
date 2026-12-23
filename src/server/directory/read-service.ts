@@ -130,6 +130,10 @@ export function dto(row: Row): DirectoryBusiness {
       : null,
   };
 }
+/**
+ * A business as anyone reads it in a list. The e-mail stays on the business's own page, so no list
+ * hands out everybody's address; the key stays because installed apps expect it.
+ */
 export function publicDto(value: DirectoryBusiness): PublicDirectoryBusiness {
   const {
     editorialRevision: _revision,
@@ -147,7 +151,7 @@ export function publicDto(value: DirectoryBusiness): PublicDirectoryBusiness {
     suspended: _suspended,
     ...publicValue
   } = value;
-  return publicValue;
+  return { ...publicValue, contactEmail: null };
 }
 export async function safeRead<T>(action: () => Promise<T>): Promise<T> {
   try {
@@ -492,7 +496,8 @@ export function createPublicDirectoryService({
           [key],
         );
         if (!result.rows[0]) fail(404, "BUSINESS_NOT_FOUND");
-        return publicDto(dto(result.rows[0] as Row));
+        const business = dto(result.rows[0] as Row);
+        return { ...publicDto(business), contactEmail: business.contactEmail };
       });
     },
   };

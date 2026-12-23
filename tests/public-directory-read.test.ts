@@ -21,7 +21,7 @@ const row = {
   categoryId,
   subcategoryId: null,
   description: null,
-  contactEmail: null,
+  contactEmail: "fixture@example.invalid",
   contactPhone: null,
   websiteUrl: null,
   addressLine: null,
@@ -147,7 +147,9 @@ test("public list and detail retain eligibility predicates and the existing publ
   const f = fixture();
   const list = await (await f.handle(request("/api/directory/businesses"))).json();
   const detail = await (await f.handle(request(`/api/directory/businesses/${id}`))).json();
-  assert.deepEqual(list.items, [detail.business]);
+  // The address stands on the business's own page only; a list does not hand out everybody's.
+  assert.equal(detail.business.contactEmail, "fixture@example.invalid");
+  assert.deepEqual(list.items, [{ ...detail.business, contactEmail: null }]);
   assert.equal(detail.business.id, id);
   assert.equal(detail.business.publishedAt, row.publishedAt.toISOString());
   for (const field of [
