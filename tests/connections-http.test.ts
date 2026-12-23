@@ -158,6 +158,11 @@ test("public people endpoints whitelist person data and distinguish anonymous, o
     stats: { businesses: 2, friends: 5, joinedYear: 2026, membership: "startup", badges: [] },
     storyBusinessId: null,
   });
+  // The profile is read for this viewer: whoever the person blocked gets a 404 there.
+  assert.deepEqual(f.calls.find((call) => call.method === "readPublic")?.args, [
+    person.id,
+    "fixture-viewer",
+  ]);
   const headers = f.calls.find((call) => call.method === "relationship")?.args[0];
   assert.ok(headers instanceof Headers);
   assert.equal(headers.get("cookie"), "fixture=only");

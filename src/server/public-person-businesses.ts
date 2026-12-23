@@ -6,6 +6,7 @@ import {
   personBusinessesPageSize,
 } from "../lib/person-businesses";
 import { type PublicBusinessView, publicBusinessImages } from "../lib/public-business";
+import { notBlockedBy } from "./account-blocks";
 import { businessMediaProjection } from "./business-media/service";
 import { type Database, getDatabase } from "./db";
 import { businessReviewsProjection } from "./reviews/projection";
@@ -54,7 +55,12 @@ function publicCard(row: CardRow): PublicBusinessView {
 /** One statement checks public-person eligibility and the actual owner FK together. */
 export function createPublicPersonBusinessesService(database: ReadDatabase) {
   return {
-    async list(personId: string, page = 1): Promise<PersonBusinessesPage> {
+    /** To a viewer this person blocked the answer is the one for a private profile. */
+    async list(
+      personId: string,
+      page = 1,
+      viewerId: string | null = null,
+    ): Promise<PersonBusinessesPage> {
       personBusinessesInput(personId, page);
       try {
         const result = await database.query(
@@ -62,7 +68,7 @@ export function createPublicPersonBusinessesService(database: ReadDatabase) {
             SELECT u.id FROM auth_user u
             JOIN personal_profile p ON p.user_id = u.id AND p.is_public = true
             WHERE u.id = $1 AND u.approval = 'approved' AND u."emailVerified" = true
-              AND u.role IN ('member', 'owner')
+              AND u.role IN ('member', 'owner') AND ${notBlockedBy("u.id", "$4")}
           )
           SELECT business.* FROM eligible_person person
           LEFT JOIN LATERAL (
@@ -78,7 +84,7 @@ export function createPublicPersonBusinessesService(database: ReadDatabase) {
             WHERE b.owner_user_id = person.id AND b.status = 'published'
             ORDER BY b.created_at DESC, b.id DESC LIMIT $2 OFFSET $3
           ) business ON true`,
-          [personId, personBusinessesPageSize + 1, (page - 1) * personBusinessesPageSize],
+          [personId, personBusinessesPageSize + 1, (page - 1) * personBusinessesPageSize, viewerId],
         );
         if (!result.rows.length) throw new PersonBusinessesError(404, "PERSON_NOT_FOUND");
         const rows = (result.rows as CardRow[]).filter((row) => row.id !== null);

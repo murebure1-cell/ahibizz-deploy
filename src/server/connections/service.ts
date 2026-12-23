@@ -14,7 +14,7 @@ import type {
 import { memberCardTier } from "../../lib/member-card";
 import type { ProfileImageKind } from "../../lib/people";
 import { readBadgeCounts } from "../account-badges";
-import { contactBlocked } from "../account-blocks";
+import { contactBlocked, notBlockedBy } from "../account-blocks";
 import {
   AccountAccessError,
   type AccountService,
@@ -169,11 +169,16 @@ function publicPerson(row: PublicPerson): PublicPerson {
         }),
   };
 }
-async function readPublic(query: Query, id: string): Promise<PublicPerson> {
+/** `viewerId` is who opens the profile: to whoever this person blocked it is as good as private. */
+async function readPublic(
+  query: Query,
+  id: string,
+  viewerId: string | null = null,
+): Promise<PublicPerson> {
   const row = (
     await query.query<PublicPerson>(
-      `SELECT ${publicColumns} FROM auth_user u ${publicJoins} WHERE u.id=$1 AND ${publicEligibility}`,
-      [id],
+      `SELECT ${publicColumns} FROM auth_user u ${publicJoins} WHERE u.id=$1 AND ${publicEligibility} AND ${notBlockedBy("u.id", "$2")}`,
+      [id, viewerId],
     )
   ).rows[0];
   if (!row) fail(404, "PERSON_NOT_FOUND");
@@ -425,11 +430,11 @@ export function createConnectionsService({
         return saved;
       });
     },
-    /** `viewerId` is the signed-in person the caller has already read, for mutual friends. */
+    /** `viewerId` is the signed-in person the caller has already read, for mutual friends and blocks. */
     async searchPublic(input: unknown, viewerId: string | null = null): Promise<PublicPeoplePage> {
       const value = searchInput(input),
         pattern = `%${value.q.replace(/[\\%_]/g, "\\$&")}%`;
-      const from = `FROM auth_user u ${publicJoins} WHERE ${publicEligibility} AND ${listedInDirectory} AND (u.name ILIKE $1 OR (COALESCE(pref.show_city,true) AND p.city ILIKE $1) OR array_to_string(p.skills,' ') ILIKE $1) AND ($2::text IS NULL OR p.work_status=$2) AND ($3::text IS NULL OR (COALESCE(pref.show_city,true) AND lower(p.city)=lower($3))) AND ($4::text IS NULL OR u.id<>$4)`;
+      const from = `FROM auth_user u ${publicJoins} WHERE ${publicEligibility} AND ${listedInDirectory} AND (u.name ILIKE $1 OR (COALESCE(pref.show_city,true) AND p.city ILIKE $1) OR array_to_string(p.skills,' ') ILIKE $1) AND ($2::text IS NULL OR p.work_status=$2) AND ($3::text IS NULL OR (COALESCE(pref.show_city,true) AND lower(p.city)=lower($3))) AND ($4::text IS NULL OR u.id<>$4) AND ${notBlockedBy("u.id", "$4")}`;
       // The signed-in person is never listed among the people they can find.
       const filters = [pattern, value.status, value.city, viewerId];
       return transaction(pool, async (client) => {
@@ -450,9 +455,9 @@ export function createConnectionsService({
         };
       });
     },
-    async readPublic(inputId: string): Promise<PublicPerson> {
+    async readPublic(inputId: string, viewerId: string | null = null): Promise<PublicPerson> {
       const id = personId(inputId);
-      return transaction(pool, (client) => readPublic(client, id));
+      return transaction(pool, (client) => readPublic(client, id, viewerId));
     },
     async readPublicStats(inputId: string): Promise<PublicPersonStats> {
       const id = personId(inputId);
@@ -490,7 +495,7 @@ export function createConnectionsService({
             [left, right],
           )
         ).rows[0];
-        if (!row) await readPublic(client, id);
+        if (!row) await readPublic(client, id, actor.id);
         return relationship(row, actor.id, id);
       });
     },

@@ -303,9 +303,9 @@ test("a business names its owner and links the name only to a public personal pr
       return { rows };
     },
   });
-  type Db = Parameters<typeof readBusinessOwner>[1];
+  type Db = Parameters<typeof readBusinessOwner>[2];
   assert.deepEqual(
-    await readBusinessOwner("b", database([{ id: "u", name: " Amra ", open: true }]) as Db),
+    await readBusinessOwner("b", null, database([{ id: "u", name: " Amra ", open: true }]) as Db),
     {
       id: "u",
       name: "Amra",
@@ -314,13 +314,14 @@ test("a business names its owner and links the name only to a public personal pr
   );
   // Without a public personal profile the name stands alone, with no link.
   assert.equal(
-    (await readBusinessOwner("b", database([{ id: "u", name: "Amra", open: false }]) as Db))?.open,
+    (await readBusinessOwner("b", null, database([{ id: "u", name: "Amra", open: false }]) as Db))
+      ?.open,
     false,
   );
   assert.match(seen[0] ?? "", /p.is_public = true/);
   assert.match(seen[0] ?? "", /u.approval = 'approved'/);
   assert.match(seen[0] ?? "", /b.status = 'published'/);
-  assert.equal(await readBusinessOwner("b", database([]) as Db), null);
+  assert.equal(await readBusinessOwner("b", null, database([]) as Db), null);
   const failing = { configured: () => true, query: async () => Promise.reject(new Error("x")) };
-  assert.equal(await readBusinessOwner("b", failing as unknown as Db), null);
+  assert.equal(await readBusinessOwner("b", null, failing as unknown as Db), null);
 });

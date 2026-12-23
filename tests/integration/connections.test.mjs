@@ -1293,6 +1293,111 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         },
       );
       await t.test(
+        "whoever a person blocked does not find them and gets the answer of a private profile; the way back stays open",
+        async () => {
+          const { createConnectionsHttpHandler } = await import(
+            "../../src/server/connections-http.ts"
+          );
+          const { createPublicPersonBusinessesHandler } = await import(
+            "../../src/server/public-person-businesses-http.ts"
+          );
+          const { readBusinessOwner } = await import(
+            "../../src/server/directory/business-owner.ts"
+          );
+          const profile = createConnectionsHttpHandler({ service: connections, baseURL });
+          const businesses = createPublicPersonBusinessesHandler(
+            () => publicBusinesses,
+            (headers) => connections.readViewer(headers),
+          );
+          const block = (actor, target, blocked) =>
+            pool.query(
+              `INSERT INTO people_block(actor_id,target_id,blocked) VALUES($1,$2,$3)
+               ON CONFLICT (actor_id,target_id) DO UPDATE SET blocked=excluded.blocked,version=people_block.version+1`,
+              [actor, target, blocked],
+            );
+          const visible = (id, is_public) =>
+            pool.query(
+              "UPDATE personal_profile SET is_public=$2,version=version+1 WHERE user_id=$1",
+              [id, is_public],
+            );
+          // Both reads of a profile, as the page and the app make them.
+          const open = async (id, headers) => {
+            const answers = [
+              await profile(new Request(`${baseURL}/api/connections/people/${id}`, { headers })),
+              await businesses(
+                new Request(`${baseURL}/api/public-people/${id}/businesses`, { headers }),
+                id,
+              ),
+            ];
+            return Promise.all(
+              answers.map(async (answer) => [answer.status, (await answer.json()).code]),
+            );
+          };
+          const shown = [
+            [200, undefined],
+            [200, undefined],
+          ];
+          const found = async (viewer) => {
+            const page = await connections.searchPublic({ q: "Same public name" }, viewer);
+            return [page.total, page.items.some((item) => item.id === businessPerson)];
+          };
+          const shop = (
+            await pool.query(
+              "SELECT id FROM directory_business WHERE owner_user_id=$1 AND status='published' LIMIT 1",
+              [businessPerson],
+            )
+          ).rows[0].id;
+          const database = { configured: () => true, query: (...input) => pool.query(...input) };
+          const owner = (viewer) => readBusinessOwner(shop, viewer, database);
+
+          assert.deepEqual(await open(businessPerson, alice.headers), shown);
+          await visible(businessPerson, false);
+          const hidden = await open(businessPerson, alice.headers);
+          await visible(businessPerson, true);
+          assert.deepEqual(hidden, [
+            [404, "PERSON_NOT_FOUND"],
+            [404, "PERSON_NOT_FOUND"],
+          ]);
+
+          await block(businessPerson, alice.user.id, true);
+          assert.deepEqual(await open(businessPerson, alice.headers), hidden);
+          await denied(
+            () => connections.relationship(alice.headers, businessPerson),
+            404,
+            "PERSON_NOT_FOUND",
+          );
+          assert.deepEqual(await found(alice.user.id), [2, false]);
+          assert.deepEqual(await owner(alice.user.id), {
+            id: "",
+            name: "Same public name",
+            open: false,
+          });
+          // Others and guests see the profile as before, and the one who blocked still opens hers.
+          assert.deepEqual(await open(businessPerson, bob.headers), shown);
+          assert.deepEqual(await open(businessPerson, {}), shown);
+          assert.deepEqual(await found(bob.user.id), [3, true]);
+          assert.deepEqual(await found(null), [3, true]);
+          assert.equal((await owner(bob.user.id)).open, true);
+          assert.equal(
+            (await connections.readPublic(alice.user.id, businessPerson)).id,
+            alice.user.id,
+          );
+          assert.equal(
+            (await connections.searchPublic({ q: "Alice" }, businessPerson)).items.some(
+              (item) => item.id === alice.user.id,
+            ),
+            true,
+          );
+
+          // The other way round: whom alice blocked she still finds and opens.
+          await block(businessPerson, alice.user.id, false);
+          await block(alice.user.id, businessPerson, true);
+          assert.deepEqual(await open(businessPerson, alice.headers), shown);
+          assert.deepEqual(await found(alice.user.id), [3, true]);
+          await block(alice.user.id, businessPerson, false);
+        },
+      );
+      await t.test(
         "people lists carry mutual friends, the month of joining, her business and a total; she hides her counts",
         async () => {
           const link = async (one, two) => {
