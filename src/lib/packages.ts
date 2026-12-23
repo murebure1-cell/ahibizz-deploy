@@ -10,7 +10,7 @@ import { msg } from "./i18n/translate";
 export const packageIds = ["basic", "startup", "business"] as const;
 export type PackageId = (typeof packageIds)[number];
 
-/** How many Reels a package allows, counted per account across all its businesses. */
+/** How many Reels a package allows (owner's decision of 2026-11-25), counted per account across all its businesses. */
 export type PackageReels = { count: number; per: "week" | "day" };
 type PackageFacts = {
   name: string;
@@ -35,8 +35,7 @@ export const unitCeiling = 200;
 
 // The one place the package facts are kept. Showing a price activates nothing. An administrator
 // sets an account's package by hand (docs/BILLING.md); with web billing on (AHIBIZZ_BILLING,
-// src/server/billing) a paid membership sets it too, and charges `monthlyChargeEurCents`. The Reels
-// numbers are the owner's terms; the code does not enforce them by package yet.
+// src/server/billing) a paid membership sets it too, and charges `monthlyChargeEurCents`.
 const catalogue: Record<PackageId, PackageFacts> = {
   basic: {
     name: "Basic",

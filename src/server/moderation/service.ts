@@ -576,11 +576,18 @@ export function createModerationService(auth: AuthService, pool: Pool) {
       });
     },
 
-    /** A photo of the evidence, within a day of the warning; once per slot. */
-    async putWarningImage(headers: Headers, idInput: unknown, slot: number, bytes: Uint8Array) {
+    /**
+     * A photo of the evidence, within a day of the warning; once per slot. The picture is read
+     * and decoded only for the administration, once the warning is known to take one.
+     */
+    async putWarningImage(
+      headers: Headers,
+      idInput: unknown,
+      slot: number,
+      upload: () => Promise<Uint8Array>,
+    ) {
       const id = moderationUuid(idInput);
-      const image = await normalizeRasterImage(bytes, moderationImage);
-      return admin(headers, "write", async (client) => {
+      const open = async (client: PoolClient) => {
         const warning = await client.query<{ open: boolean }>(
           `SELECT issued_at > now() - make_interval(hours => $2) AS open
            FROM business_warning WHERE id = $1`,
@@ -588,6 +595,11 @@ export function createModerationService(auth: AuthService, pool: Pool) {
         );
         if (!warning.rows[0]) refuse(404, "WARNING_NOT_FOUND");
         if (!warning.rows[0].open) refuse(409, "IMAGE_WINDOW_CLOSED");
+      };
+      await admin(headers, "read", open);
+      const image = await normalizeRasterImage(await upload(), moderationImage);
+      return admin(headers, "write", async (client) => {
+        await open(client);
         const stored = await client.query(
           `INSERT INTO business_warning_image (warning_id, slot, bytes, mime, width, height)
            VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT DO NOTHING`,

@@ -120,11 +120,12 @@ export async function reviewReportCases(t, { pool, service, auth, actors, catego
   });
 
   await t.test("one attachment, by the reporter, within an hour of an open report", async () => {
-    assert.deepEqual(await reports.putImage(owner.headers, reportId, await image()), {
-      stored: true,
-    });
-    await denied(reports.putImage(owner.headers, reportId, await image()), 409, "IMAGE_EXISTS");
-    await denied(reports.putImage(alice.headers, reportId, await image()), 404, "REPORT_NOT_FOUND");
+    // Nobody else's picture is read, let alone decoded.
+    const unread = async () => assert.fail("the picture was read before the right to it");
+    await denied(reports.putImage(new Headers(), reportId, unread), 401);
+    await denied(reports.putImage(alice.headers, reportId, unread), 404, "REPORT_NOT_FOUND");
+    assert.deepEqual(await reports.putImage(owner.headers, reportId, image), { stored: true });
+    await denied(reports.putImage(owner.headers, reportId, image), 409, "IMAGE_EXISTS");
     const stored = (
       await pool.query("SELECT mime FROM business_review_report_image WHERE report_id=$1", [
         reportId,
@@ -142,7 +143,7 @@ export async function reviewReportCases(t, { pool, service, auth, actors, catego
       [lateReport],
     );
     await denied(
-      reports.putImage(owner.headers, lateReport, await image()),
+      reports.putImage(owner.headers, lateReport, unread),
       409,
       "ATTACHMENT_WINDOW_CLOSED",
     );

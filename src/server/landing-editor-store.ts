@@ -169,14 +169,16 @@ export function createLandingEditorStore(
       });
     },
     /**
-     * A picture for a built sample photo: any JPEG, PNG or WebP up to 8 MB, made WebP of at most
+     * A picture for a built sample photo: any JPEG, PNG or WebP up to 4 MB, made WebP of at most
      * 1600 px here (no metadata kept), stored, and put in the draft at that place.
      */
     async uploadImage(headers: Headers, expected: number, place: unknown, input: unknown) {
       if (typeof place !== "string" || !options.allowedImages().has(place))
         throw new AccountAccessError(400, "INVALID_LANDING");
-      if (!(input instanceof Uint8Array) || input.byteLength < 1 || input.byteLength > 8 << 20)
+      if (!(input instanceof Uint8Array) || input.byteLength < 1 || input.byteLength > 4 << 20)
         throw new AccountAccessError(400, "INVALID_IMAGE");
+      // The owner's session is checked before the picture is decoded.
+      await this.read(headers);
       // The shared normaliser: magic bytes, no animation, pixel limit, metadata dropped.
       const image = await normalizeRasterImage(input, {
         width: 1600,

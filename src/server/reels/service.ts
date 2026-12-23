@@ -1,7 +1,7 @@
 import type { PoolClient } from "pg";
 import { businessUuid } from "../../lib/business-today";
-import { isPackageId } from "../../lib/packages";
-import { packageReels, type ReelAllowance, type ReelDay } from "../../lib/reel-allowance";
+import { isPackageId, packageReels } from "../../lib/packages";
+import type { ReelAllowance, ReelDay } from "../../lib/reel-allowance";
 import {
   type ManagedReel,
   type PublicReel,
@@ -17,6 +17,7 @@ import {
 import { AccountAccessError, accountTransaction, createAccountAccess } from "../auth/accounts";
 import { getAuthDatabasePool, getAuthService } from "../auth/service";
 import { type Database, getDatabase } from "../db";
+import { publicBusinessWhere } from "../directory/public-rule";
 import { normalizeReelPoster, readReelPart, verifyReelVideo } from "./video";
 
 const notFound = () => new AccountAccessError(404, "REEL_NOT_FOUND");
@@ -25,9 +26,8 @@ const stateChanged = () => new AccountAccessError(409, "REEL_CHANGED");
 
 /** A published Reel counts as live only inside its 24-hour window, whether or not the sweep has run. */
 const live = `r.published_at > clock_timestamp() - interval '${reelLifetimeHours} hours'`;
-const visible = `r.status='published' AND ${live} AND b.deleted_at IS NULL AND b.status='published'
-  AND b.owner_user_id=r.submitted_by
-  AND u.approval='approved' AND u."emailVerified" AND u.role IN ('member','owner')`;
+const visible = `r.status='published' AND ${live} AND ${publicBusinessWhere}
+  AND b.owner_user_id=r.submitted_by`;
 const publicFields = `r.id, r.business_id AS "businessId", b.title AS "businessTitle",
   b.city, r.title, r.caption, r.duration_ms AS "durationMs", r.has_poster AS "hasPoster",
   r.view_count::double precision AS "views",
@@ -207,7 +207,7 @@ export async function readReelAllowance(
       }
     | undefined;
   if (!row || !isPackageId(row.package)) throw new AccountAccessError(503, "REEL_UNAVAILABLE");
-  const rule = packageReels[row.package];
+  const rule = packageReels(row.package);
   const week = Array.from(
     { length: 7 },
     (_, day): ReelDay =>
@@ -221,9 +221,9 @@ export async function readReelAllowance(
   );
   return {
     package: row.package,
-    period: rule.period,
-    limit: row.free ? null : rule.limit,
-    used: rule.period === "day" ? row.day_count : row.week_count,
+    period: rule.per,
+    limit: row.free ? null : rule.count,
+    used: rule.per === "day" ? row.day_count : row.week_count,
     week,
   };
 }

@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { activityLabel, activityTarget, adminActivityPath } from "../src/lib/activity";
+import {
+  activityLabel,
+  activityTarget,
+  activityText,
+  adminActivityPath,
+} from "../src/lib/activity";
 import { noticeEmailKinds, noticeMailContent } from "../src/server/mail/notice";
 
 const sql = readFileSync("db/migrations/0110_work_notifications.sql", "utf8");
@@ -49,6 +54,13 @@ test("each waiting thing has a label and leads to the place it is decided", () =
   assert.equal(activityTarget({ ...row, action: "reel" }), "/administracija/reels");
   assert.equal(activityTarget({ ...row, action: "review" }), "/administracija?odjeljak=recenzije");
   assert.equal(adminActivityPath("business"), "/administracija?odjeljak=pregled");
+  // A fault and a held payment (0132) carry no business.
+  assert.equal(activityTarget({ ...row, action: "problem" }), "/administracija/stanje");
+  assert.equal(activityTarget({ ...row, action: "payment" }), "/administracija?odjeljak=clanarine");
+  assert.equal(
+    activityText({ ...row, action: "payment", businessTitle: null }, (text) => text),
+    "Otvori Članarine i provjeri je: član možda nema ono što je platio.",
+  );
   assert.equal(
     activityLabel({ kind: "business", action: "published" }),
     "Djelatnost je objavljena",
@@ -70,6 +82,15 @@ test("the two new mails name the business and the Reel", () => {
   });
   assert.match(waiting.subject, /Nova recenzija: Ali baba/);
   assert.match(waiting.text, /Odlična usluga/);
+  const problem = noticeMailContent({
+    kind: "admin-waiting",
+    ...common,
+    what: "problem",
+    business: null,
+    subject: "Slanje emailova",
+  });
+  assert.equal(problem.subject, "Nešto na AhiBizzu ne radi — AhiBizz");
+  assert.match(problem.text, /Šta ne radi: Slanje emailova/);
   const decided = noticeMailContent({
     kind: "reel-decided",
     ...common,

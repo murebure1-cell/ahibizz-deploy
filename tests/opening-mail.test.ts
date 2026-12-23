@@ -368,7 +368,7 @@ function closedService(role: "owner" | "member") {
   const client = {
     async query(text: string) {
       asked.push(text);
-      if (/FROM auth_user WHERE id = \$1/.test(text))
+      if (/FROM auth_user WHERE id=ANY/.test(text))
         return {
           rows: [
             {

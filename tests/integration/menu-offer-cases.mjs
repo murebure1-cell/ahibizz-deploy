@@ -5,6 +5,7 @@ import { offerItemLimits } from "../../src/lib/offer-items.ts";
 import {
   deleteOwnMenuFile,
   menuFileResponse,
+  menuFileRule,
   putOwnMenuFile,
   readMenuFilePage,
   readOwnMenu,
@@ -351,7 +352,9 @@ export async function testMenuAndOffer(
     const put = (page, kind, bytes, actor = member) =>
       putOwnMenuFile(auth, pool, actor.headers, restaurant, page, kind, bytes);
     const pdf = Buffer.from("%PDF-1.4\n% an isolated fixture, not a real document\n%%EOF\n");
-    await refused(() => put(1, "image", picture, other), 404, "BUSINESS_NOT_FOUND");
+    // Another's menu is refused before the picture is decoded: a broken one answers the same.
+    for (const bytes of [picture, pdf])
+      await refused(() => put(1, "image", bytes, other), 404, "BUSINESS_NOT_FOUND");
     await refused(() => put(1, "image", pdf), 400, "MEDIA_INVALID");
     await refused(() => put(1, "pdf", picture), 400, "INVALID_MENU_FILE");
     await refused(() => put(2, "pdf", pdf), 400, "INVALID_MENU_FILE");
@@ -424,6 +427,14 @@ export async function testMenuAndOffer(
     file = await put(3, "image", picture);
     assert.deepEqual([file.kind, file.pages.map((row) => row.page)], ["images", [3]]);
     await put(4, "image", picture);
+    // Uploads are counted per account, and the full hour answers before anything is decoded.
+    const counter = `menu-file:${member.user.id}`;
+    await pool.query("UPDATE auth_attempt_limit SET count=$2 WHERE key=$1", [
+      counter,
+      menuFileRule.max,
+    ]);
+    await refused(() => put(5, "image", pdf), 429, "TOO_MANY_REQUESTS");
+    await pool.query("DELETE FROM auth_attempt_limit WHERE key=$1", [counter]);
     await refused(
       () => deleteOwnMenuFile(auth, pool, other.headers, restaurant, null),
       404,

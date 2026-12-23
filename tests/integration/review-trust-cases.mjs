@@ -7,7 +7,7 @@ import { randomBytes, randomUUID } from "node:crypto";
  * fake sender. Every person and address here is made up.
  */
 export async function reviewTrustCases(t, { pool, service, baseURL, actors, category }) {
-  const [admin, owner, , bob] = actors;
+  const [admin, owner, alice, bob] = actors;
   const { createGuestReviews, deleteUnconfirmedGuestReviews } = await import(
     "../../src/server/reviews/guest.ts"
   );
@@ -32,6 +32,8 @@ export async function reviewTrustCases(t, { pool, service, baseURL, actors, cate
     sharp({ create: { width: 24, height: 16, channels: 3, background: "#7be3b7" } })
       .png()
       .toBuffer();
+  /** A picture that must not be read: its upload token does not stand. */
+  const unread = async () => assert.fail("the picture was read before the token was checked");
   /** Drains the queue into memory and returns what would have been sent. */
   const drain = async (closed = false) => {
     const sent = [];
@@ -147,8 +149,8 @@ export async function reviewTrustCases(t, { pool, service, baseURL, actors, cate
     assert.notEqual(link.upload_hash, uploadToken);
     assert.equal(link.token_hash, null);
     // The form sends the proof right after the review; the upload token works once.
-    await guests.proof(uploadToken, await image());
-    await denied(guests.proof(uploadToken, await image()), 403, "UPLOAD_EXPIRED");
+    await guests.proof(uploadToken, image);
+    await denied(guests.proof(uploadToken, unread), 403, "UPLOAD_EXPIRED");
     assert.equal(
       (
         await pool.query("SELECT upload_hash FROM business_review_guest_link WHERE review_id=$1", [
@@ -206,7 +208,7 @@ export async function reviewTrustCases(t, { pool, service, baseURL, actors, cate
         assert.deepEqual(Object.keys(answer).sort(), ["sent", "uploadToken"]);
         assert.equal(answer.sent, true);
         assert.match(answer.uploadToken, /^[A-Za-z0-9_-]{43}$/);
-        await denied(guests.proof(answer.uploadToken, await image()), 403, "UPLOAD_EXPIRED");
+        await denied(guests.proof(answer.uploadToken, unread), 403, "UPLOAD_EXPIRED");
       };
       await looksNew(
         await guests.submit(business, guestInput("amra@guest.invalid", { name: "Drugo Ime" })),
@@ -264,6 +266,87 @@ export async function reviewTrustCases(t, { pool, service, baseURL, actors, cate
     },
   );
 
+  await t.test(
+    "a person counts once as a guest and as a member, whichever came first",
+    async () => {
+      const email = (await pool.query("SELECT email FROM auth_user WHERE id=$1", [alice.user.id]))
+        .rows[0].email;
+      const salon = async () => {
+        const id = randomUUID();
+        await pool.query(
+          "INSERT INTO directory_business(id,owner_user_id,title,category_id,status,published_at) VALUES($1,$2,'Salon Jednom',$3,'published',now())",
+          [id, owner.user.id, category],
+        );
+        return id;
+      };
+      /** Sends a guest's one-star review and returns the token of its link. */
+      const link = async (id, address = email) => {
+        await guests.submit(id, guestInput(address.toUpperCase(), { rating: 1 }));
+        const mail = (await drain()).find(
+          (message) => message.kind === "review-confirmation" && message.to === address,
+        );
+        return new URL(mail.url).hash.slice("#k=".length);
+      };
+      const save = (id, expectedVersion = 0) =>
+        service.save(alice.headers, id, {
+          rating: 5,
+          text,
+          visitDate: "2025-06-15",
+          expectedVersion,
+          idempotencyKey: randomUUID(),
+        });
+      const counted = async (id) => {
+        const { count, sum } = (await service.list(id)).summary;
+        return { count, sum };
+      };
+
+      // Guest first: her own guest review stops counting, another guest's stays.
+      const first = await salon();
+      await guests.confirm({ token: await link(first) });
+      await guests.confirm({ token: await link(first, "druga@guest.invalid") });
+      assert.deepEqual(await counted(first), { count: 2, sum: 2 });
+      await save(first);
+      assert.deepEqual(await counted(first), { count: 2, sum: 6 });
+      await save(first, 1);
+      assert.deepEqual(
+        (
+          await pool.query(
+            `SELECT r.guest_email AS email,r.withdrawn,r.version,e.action,e.actor_user_id AS actor
+           FROM business_review r LEFT JOIN business_review_event e ON e.review_id=r.id
+           WHERE r.business_id=$1 AND r.author_user_id IS NULL ORDER BY r.guest_email`,
+            [first],
+          )
+        ).rows,
+        [
+          { email, withdrawn: true, version: 3, action: "withdraw", actor: alice.user.id },
+          { email: "druga@guest.invalid", withdrawn: false, version: 2, action: null, actor: null },
+        ],
+      );
+
+      // Member first: the link publishes nothing, until her member review is withdrawn.
+      const second = await salon();
+      const late = await link(second);
+      await save(second);
+      await denied(guests.confirm({ token: late }), 409, "REVIEW_EXISTS");
+      assert.deepEqual(await counted(second), { count: 1, sum: 5 });
+      await service.withdraw(alice.headers, second, {
+        expectedVersion: 1,
+        idempotencyKey: randomUUID(),
+      });
+      assert.equal((await guests.confirm({ token: late })).confirmed, true);
+      assert.deepEqual(await counted(second), { count: 1, sum: 1 });
+      await save(second, 2);
+      assert.deepEqual(await counted(second), { count: 1, sum: 5 });
+
+      // At the same moment: the member's review stands and the guest's does not count.
+      const third = await salon();
+      const token = await link(third);
+      const [, saved] = await Promise.allSettled([guests.confirm({ token }), save(third)]);
+      assert.equal(saved.status, "fulfilled");
+      assert.deepEqual(await counted(third), { count: 1, sum: 5 });
+    },
+  );
+
   await t.test("a proof is the administration's alone and its decision is final", async () => {
     const stored = (
       await pool.query("SELECT mime, decision FROM business_review_proof WHERE review_id=$1", [
@@ -290,9 +373,9 @@ export async function reviewTrustCases(t, { pool, service, baseURL, actors, cate
       (await service.list(business)).items.find((item) => item.id === guestId).withProof,
       true,
     );
-    // A member's proof is for his own review only.
+    // A member's proof is for his own review only; nobody else's upload is even decoded.
     await denied(
-      service.memberProof(owner.headers, guestId, await image()),
+      service.memberProof(owner.headers, guestId, Buffer.from("not a picture")),
       404,
       "REVIEW_NOT_FOUND",
     );

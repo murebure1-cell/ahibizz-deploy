@@ -489,6 +489,22 @@ test("the hours line says only what the hours say", () => {
     text([hoursLine(weekdays, new Date("2026-12-06T10:00:00Z")) ?? { raw: "" }]),
     "Danas zatvoreno",
   );
+  // A break is cut out of its days; a day off this week is not promised as open.
+  const daily = week([[540, 1020]]);
+  const lunch = [
+    { weekdays: [1, 2, 3, 4, 5, 6, 7], name: "Ručak", startMinute: 720, endMinute: 780 },
+  ];
+  assert.equal(
+    text([hoursLine({ ...daily, breaks: lunch }, now) ?? { raw: "" }]),
+    "Svaki dan 09:00–12:00, 13:00–17:00",
+  );
+  const off = (from: string, to: string) => ({ ...daily, closures: [{ name: "Odmor", from, to }] });
+  const friday = new Date("2026-12-04T10:00:00Z");
+  const line = (details: ReturnType<typeof off>) =>
+    text([hoursLine(details, friday) ?? { raw: "" }]);
+  assert.equal(line(off("2026-12-04", "2026-12-04")), "Danas zatvoreno");
+  assert.equal(line(off("2026-12-06", "2026-12-07")), "Danas 09:00–17:00");
+  assert.equal(line(off("2027-01-01", "2027-01-05")), "Svaki dan 09:00–17:00");
   assert.equal(hoursLine(null, now), null);
   assert.equal(en("Danas {hours}", { hours: "08:00–16:00" }), "Today 08:00–16:00");
 });

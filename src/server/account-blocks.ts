@@ -12,6 +12,12 @@ export async function contactBlocked(client: Query, actor: string, target: strin
   );
   return result.rows[0]?.blocked === true;
 }
+/**
+ * SQL: this person has not blocked the viewer. One way only: whoever I blocked does not find me,
+ * while I still open their profile, to unblock. A guest (NULL) is blocked by nobody.
+ */
+export const notBlockedBy = (person: string, viewer: string) =>
+  `NOT EXISTS (SELECT 1 FROM people_block pb WHERE pb.actor_id=${person} AND pb.target_id=${viewer} AND pb.blocked)`;
 
 async function blockState(client: Query, actor: string, target: string) {
   const result = await client.query<BlockState>(

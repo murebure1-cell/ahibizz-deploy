@@ -5,7 +5,7 @@ import {
   adminAccessDenied,
   adminActorRequest,
   responseData,
-} from "../src/components/admin/responses";
+} from "../src/lib/admin-responses";
 
 test("missing or malformed admin actor cannot dispatch a privileged read or mutation", async () => {
   let calls = 0;

@@ -1,5 +1,5 @@
 import { type BusinessBadgeId, type BusinessFigures, noBusinessFigures } from "../../lib/badges";
-import { publicBusinessWhere } from "../directory/read-service";
+import { publicBusinessOf, publicBusinessWhere } from "../directory/public-rule";
 import { notOwnRating } from "../partnerships/service";
 import { reviewWithProof } from "../reviews/projection";
 
@@ -90,7 +90,7 @@ const sql: Record<BusinessBadgeId, string> = {
     JOIN ${business} ON b.id=r.rated_business_id
     JOIN directory_business rb ON rb.id=r.rater_business_id JOIN auth_user ru ON ru.id=rb.owner_user_id
     WHERE ${counted} AND p.status='confirmed' AND r.recommends AND NOT r.hidden
-      AND ${publicBusinessWhere.replace(/\bb\./g, "rb.").replace(/\bu\./g, "ru.")}
+      AND ${publicBusinessOf("rb", "ru")}
       AND ${notOwnRating("rb")} AND $1::timestamptz IS NOT NULL
     GROUP BY b.id`,
   // Customer appointments held since the business (or the administration) last cancelled a

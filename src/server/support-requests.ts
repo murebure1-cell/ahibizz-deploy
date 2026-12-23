@@ -212,7 +212,7 @@ export function createSupportRequests(auth: AuthService, pool: Pool) {
     async pending(headers: Headers, page: number) {
       const current = await access.session(headers);
       return accountTransaction(pool, async (client) => {
-        const operator = await access.authority(client, current, true);
+        const operator = await access.authority(client, current, true, "read");
         const result = await client.query<OpenSupportRequest>(
           `SELECT r.id,r.subject,r.reference,r.details,u.name,u.email,
              (SELECT json_build_object('title',b.title,'sequence',w.sequence)

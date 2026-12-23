@@ -163,6 +163,26 @@ test("cities group case-insensitively, average their points and sort by count", 
   assert.equal(cities[0]?.count, 2);
   assert.ok(Math.abs((cities[0]?.latitude ?? 0) - 44.55) < 1e-9);
   assert.equal(cities[1]?.name, "Sarajevo");
+  // Typed by hand, one town comes without its letters too; it is called as most write it.
+  const spelled = [
+    pin("1", "Bihac", 44.81, 15.86),
+    pin("2", "Bihać", 44.82, 15.87),
+    pin("3", "Djakovo", 45.3, 18.4),
+    pin("4", "Djakovo", 45.3, 18.4),
+    pin("5", "Đakovo", 45.3, 18.4),
+    pin("6", "القاهرة", 30, 31.2),
+    pin("7", "دبي", 25.2, 55.3),
+  ];
+  assert.deepEqual(
+    mapCities(spelled).map(({ name, count }) => [name, count]),
+    [
+      ["Djakovo", 3],
+      ["Bihać", 2],
+      ["القاهرة", 1],
+      ["دبي", 1],
+    ],
+  );
+  assert.equal(cityPins(spelled, "bihać").length, 2);
 });
 
 test("the globe gets one light for a place, with its number and its country", () => {

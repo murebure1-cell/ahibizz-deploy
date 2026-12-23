@@ -9,7 +9,8 @@ import {
   parseAccountListInput,
 } from "./auth/accounts";
 import { checkContribution } from "./community-rules";
-import { logUnavailable } from "./unavailable-log";
+import { readJson } from "./flat-json";
+import { logUnavailable } from "./system-log";
 
 function reply(body: unknown, status = 200) {
   return Response.json(body, {
@@ -30,36 +31,17 @@ function csvReply(body: string, name: string) {
   });
 }
 
-export async function readAccountJson(request: Request): Promise<unknown> {
-  const reader = request.body?.getReader();
-  if (!reader) throw new AccountAccessError(400, "INVALID_REQUEST");
-  const parts: Uint8Array[] = [];
-  let length = 0;
-  try {
-    while (true) {
-      const item = await reader.read();
-      if (item.done) break;
-      length += item.value.length;
-      if (length > 4096) {
-        await reader.cancel();
-        throw new AccountAccessError(413, "REQUEST_TOO_LARGE");
-      }
-      parts.push(item.value);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-  const bytes = new Uint8Array(length);
-  let offset = 0;
-  for (const part of parts) {
-    bytes.set(part, offset);
-    offset += part.length;
-  }
-  try {
-    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
-  } catch {
-    throw new AccountAccessError(400, "INVALID_REQUEST");
-  }
+export function readAccountJson(request: Request) {
+  return readJson(
+    request,
+    4096,
+    () => {
+      throw new AccountAccessError(400, "INVALID_REQUEST");
+    },
+    () => {
+      throw new AccountAccessError(413, "REQUEST_TOO_LARGE");
+    },
+  );
 }
 
 export function createAccountHttpHandler({

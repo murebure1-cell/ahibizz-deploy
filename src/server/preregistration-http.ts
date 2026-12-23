@@ -1,7 +1,7 @@
 import { preregistrationLimits } from "../lib/preregistration-import";
 import { readAuthConfiguration } from "./auth";
 import { AccountAccessError } from "./auth/accounts";
-import { readFlatJson } from "./flat-json";
+import { readBytes, readFlatJson } from "./flat-json";
 import { getPreregistrations, type Preregistrations } from "./preregistration/service";
 
 function reply(body: unknown, status = 200) {
@@ -13,33 +13,10 @@ function reply(body: unknown, status = 200) {
 
 /** The prepared file as it was sent, refused once it grows past the agreed size. */
 async function readFile(request: Request): Promise<Uint8Array> {
-  const declared = request.headers.get("content-length");
-  if (declared !== null && !(Number(declared) <= preregistrationLimits.file))
+  const bytes = await readBytes(request, preregistrationLimits.file, () => {
     throw new AccountAccessError(413, "FILE_TOO_LARGE");
-  const reader = request.body?.getReader();
-  if (!reader) throw new AccountAccessError(400, "INVALID_REQUEST");
-  const parts: Uint8Array[] = [];
-  let length = 0;
-  try {
-    while (true) {
-      const part = await reader.read();
-      if (part.done) break;
-      length += part.value.byteLength;
-      if (length > preregistrationLimits.file) {
-        await reader.cancel();
-        throw new AccountAccessError(413, "FILE_TOO_LARGE");
-      }
-      parts.push(part.value);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-  const bytes = new Uint8Array(length);
-  let offset = 0;
-  for (const part of parts) {
-    bytes.set(part, offset);
-    offset += part.byteLength;
-  }
+  });
+  if (!bytes.length) throw new AccountAccessError(400, "INVALID_REQUEST");
   return bytes;
 }
 

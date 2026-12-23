@@ -7,10 +7,10 @@ import {
   type MessageTemplateId,
   messageTemplates,
 } from "../../lib/admin-messages";
+import { AdminRequestError, adminActorRequest, responseData } from "../../lib/admin-responses";
 import { Sheet } from "../ui/Sheet";
 import { requestKey } from "./admin-data";
 import styles from "./admin-web.module.css";
-import { AdminRequestError, adminActorRequest, responseData } from "./responses";
 
 export type PreparedMessage = {
   id: string;

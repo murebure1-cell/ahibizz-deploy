@@ -473,7 +473,7 @@ test("isolated Reel feed and engagement stay bounded, authorized, and idempotent
           false,
         );
         // A saved Reel past its 24 hours leaves the list at once; the sweep then removes the
-        // save and the comments with it.
+        // save, the comments and the marks of who has seen it, and keeps the count of views.
         const old = await publishedReel(
           accounts[1],
           otherStudio,
@@ -487,6 +487,11 @@ test("isolated Reel feed and engagement stay bounded, authorized, and idempotent
           "INSERT INTO business_reel_comment(id,reel_id,author_user_id,request_key,body) VALUES($1,$2,$3,$1,'Stari komentar')",
           [randomUUID(), old, accounts[2]],
         );
+        await pool.query(
+          "INSERT INTO business_reel_view(reel_id,day,viewer_key) VALUES($1,current_date,sha256('x'))",
+          [old],
+        );
+        await pool.query("UPDATE business_reel SET view_count=1 WHERE id=$1", [old]);
         page = await saved(actor, 1);
         assert.deepEqual([page.items.map((item) => item.id), page.total], [[reel], 1]);
         await expireReels(pool);
@@ -494,11 +499,26 @@ test("isolated Reel feed and engagement stay bounded, authorized, and idempotent
           (
             await pool.query(
               `SELECT (SELECT count(*)::int FROM business_reel_saved WHERE reel_id=$1) AS saved,
-                 (SELECT count(*)::int FROM business_reel_comment WHERE reel_id=$1) AS comments`,
+                 (SELECT count(*)::int FROM business_reel_comment WHERE reel_id=$1) AS comments,
+                 (SELECT count(*)::int FROM business_reel_view WHERE reel_id=$1) AS marks,
+                 (SELECT view_count::int FROM business_reel WHERE id=$1) AS views`,
               [old],
             )
           ).rows[0],
-          { saved: 0, comments: 0 },
+          { saved: 0, comments: 0, marks: 0, views: 1 },
+        );
+        // Marks left by Reels that ended before 0133 go with its last statement; those of a
+        // Reel still published stay.
+        await pool.query(
+          "INSERT INTO business_reel_view(reel_id,day,viewer_key) SELECT id,current_date,sha256('y') FROM business_reel WHERE id IN ($1,$2)",
+          [old, reel],
+        );
+        const { sql } = migrations.find((row) => row.version === "0133_indexes_and_reel_views.sql");
+        await pool.query(sql.slice(sql.lastIndexOf("DELETE FROM business_reel_view v")));
+        assert.deepEqual(
+          (await pool.query("SELECT reel_id FROM business_reel_view WHERE viewer_key=sha256('y')"))
+            .rows,
+          [{ reel_id: reel }],
         );
         assert.equal((await saved(actor, 1)).total, 1);
         assert.deepEqual((await saved(actor, 2)).items, []);

@@ -9,6 +9,7 @@ import {
   VEHICLE_BODIES,
   VEHICLE_EXTRAS,
 } from "../src/lib/unit-choices";
+import { settingsInput } from "../src/server/booking/validation";
 import { vehicleInput } from "../src/server/rentals/validation";
 import { unitInput } from "../src/server/stays/validation";
 
@@ -144,4 +145,35 @@ test("a stay unit says its guests, bed and area; left out they stay, null clears
       refused(400, "INVALID_STAY_INPUT"),
       JSON.stringify(wrong),
     );
+});
+
+test("a description of a service, a vehicle or a unit keeps its line breaks and nothing else unseen", () => {
+  const service = { name: "Pregled", durationMinutes: 30, priceMinor: 1000, active: true };
+  const settings = (row: object) =>
+    settingsInput({
+      expectedVersion: 0,
+      enabled: true,
+      timezone: "Europe/Sarajevo",
+      windows: [],
+      services: [{ ...service, ...row }],
+    }).services[0];
+  const forms = [
+    { read: settings, code: "INVALID_BOOKING_INPUT" },
+    { read: (row: object) => vehicleInput({ ...car, ...row }), code: "INVALID_RENTAL_INPUT" },
+    { read: (row: object) => unitInput({ ...room, ...row }), code: "INVALID_STAY_INPUT" },
+  ];
+  for (const { read, code } of forms) {
+    const description = (value: unknown) => read({ description: value })?.description;
+    assert.equal(
+      description("Prvi red.\r\n\r\nDrugi red.\nTreći.\n"),
+      "Prvi red.\n\nDrugi red.\nTreći.",
+    );
+    assert.equal(description(""), null);
+    assert.equal(description(null), null);
+    assert.equal(description(`${"x".repeat(499)}\r\n${"x".repeat(500)}`)?.length, 1000);
+    for (const wrong of ["\n", "a\rb", "a\tb", "a\u0000b", "a\u007fb", "x".repeat(1001), 5])
+      assert.throws(() => description(wrong), refused(400, code), JSON.stringify(wrong));
+    // One line stays one line everywhere else.
+    assert.throws(() => read({ name: "Prvi\nDrugi" }), refused(400, code));
+  }
 });

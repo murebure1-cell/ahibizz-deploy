@@ -8,7 +8,9 @@ import {
   readBusinessMenu,
 } from "../lib/business-menu";
 import { AccountAccessError, accountTransaction, createAccountAccess } from "./auth/accounts";
-import type { AuthService } from "./auth/service";
+import { countAttempt } from "./auth/attempt-limit";
+import { type AuthService, getAuthDatabasePool } from "./auth/service";
+import { publicBusinessWhere } from "./directory/public-rule";
 import { normalizeRasterImage, RasterImageError } from "./media/normalize-image";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -27,9 +29,6 @@ function rowMenu(row: Record<string, unknown> | undefined): BusinessMenu {
     return { items: [], meat: [], version: Number(row.version) || 0 };
   }
 }
-
-const publicBusiness = `b.deleted_at IS NULL AND b.status='published'
-  AND u.approval='approved' AND u."emailVerified"`;
 
 /** What was uploaded as the menu's file: pictures by page, or the one PDF; null with nothing. */
 async function menuFile(database: Query, businessId: string): Promise<MenuFile> {
@@ -64,7 +63,7 @@ async function complete(
              JOIN directory_business b ON b.id=p.supplier_business_id
              JOIN auth_user u ON u.id=b.owner_user_id
              WHERE p.buyer_business_id=$1 AND p.supplier_business_id=ANY($2::uuid[])
-               AND p.status='confirmed' AND ${publicBusiness}`,
+               AND p.status='confirmed' AND ${publicBusinessWhere}`,
             [businessId, named],
           )
         ).rows.map((row) => String(row.id))
@@ -90,11 +89,17 @@ export async function readPublicMenu(database: Query, businessId: string): Promi
   const { rows } = await database.query(
     `SELECT m.items, m.meat, m.version FROM directory_business b
      JOIN auth_user u ON u.id=b.owner_user_id LEFT JOIN business_menu m ON m.business_id=b.id
-     WHERE b.id=$1 AND ${publicBusiness}`,
+     WHERE b.id=$1 AND ${publicBusinessWhere}`,
     [businessId],
   );
   if (!rows[0]) return { items: [], meat: [], file: null, version: 0 };
   return complete(database, businessId, rowMenu(rows[0].version === null ? undefined : rows[0]));
+}
+
+/** The menu of a business for its own page; null when it cannot be read. */
+export async function businessPageMenu(businessId: string): Promise<BusinessMenu | null> {
+  const pool = getAuthDatabasePool();
+  return pool ? readPublicMenu(pool, businessId).catch(() => null) : null;
 }
 
 async function ownBusiness(
@@ -186,6 +191,8 @@ export async function saveOwnMenu(
 }
 
 const menuPage = { width: 1600, height: 1200, fit: "inside", withoutEnlargement: true } as const;
+/** Uploads an hour for one account: a menu has at most eight pages. */
+export const menuFileRule = { windowSeconds: 3600, max: 60 };
 
 /** `?page=`: absent is `fallback`, else a whole number from 1 to 8. */
 export function menuFilePage<T>(value: string | null, fallback: T): number | T {
@@ -208,9 +215,15 @@ export async function putOwnMenuFile(
   kind: "image" | "pdf",
   bytes: Uint8Array,
 ): Promise<MenuFile> {
-  // Signed in before anything is decoded, as messaging's sendImage does.
   const access = createAccountAccess(auth);
   const session = await access.session(headers);
+  // Whose menu it is, and how often it is sent, come before anything is decoded.
+  await accountTransaction(pool, async (client) => {
+    const user = await access.authority(client, session, false, "read");
+    await ownBusiness(client, businessId, user.id, false);
+    const limit = await countAttempt(client, `menu-file:${user.id}`, menuFileRule);
+    if (!limit.allowed) throw new AccountAccessError(429, "TOO_MANY_REQUESTS");
+  });
   let stored: Uint8Array;
   if (kind === "pdf") {
     if (page !== 1 || !isPdf(bytes)) throw new AccountAccessError(400, "INVALID_MENU_FILE");
@@ -276,10 +289,10 @@ export async function readMenuFilePage(
 ): Promise<{ bytes: Buffer; mime: string; open: boolean; version: string } | null> {
   if (!uuid.test(businessId)) return null;
   const { rows } = await database.query(
-    `SELECT f.bytes, f.mime, f.version::text AS version, (${publicBusiness}) AS open FROM business_menu_file f
+    `SELECT f.bytes, f.mime, f.version::text AS version, (${publicBusinessWhere}) AS open FROM business_menu_file f
      JOIN directory_business b ON b.id=f.business_id JOIN auth_user u ON u.id=b.owner_user_id
      WHERE f.business_id=$1 AND f.page=$2 AND b.deleted_at IS NULL
-       AND ((${publicBusiness}) OR (b.owner_user_id=$3 AND b.status<>'archived'))`,
+       AND ((${publicBusinessWhere}) OR (b.owner_user_id=$3 AND b.status<>'archived'))`,
     [businessId, page, ownerId],
   );
   const row = rows[0];

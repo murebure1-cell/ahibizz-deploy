@@ -54,12 +54,6 @@
 .fadeBottom {
   mask-image: linear-gradient(to bottom, #000 0%, transparent 72%);
 }
-/* A parent for the pattern: its own layer, clipped to its corners. */
-.surface {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-}
 .watermark {
   fill: var(--ui-accent);
   opacity: 0.14;

@@ -49,7 +49,7 @@ const items: Item[] = [
     id: "system",
     target: "system",
     label: "Alati",
-    sub: "Mailovi, otvaranje, investitori",
+    sub: "Stanje, mailovi, investitori",
     icon: "sliders",
   },
 ];

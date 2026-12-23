@@ -8,6 +8,8 @@ import {
 } from "./auth/email-rate-limit";
 import { authIpAddressHeaders } from "./auth/ingress";
 import { getDatabase } from "./db";
+import { readBytes } from "./flat-json";
+import { logUnavailable } from "./system-log";
 
 type CurrentUser = {
   id: string;
@@ -68,31 +70,12 @@ function reply(body: unknown, status = 200, headers?: Headers) {
 }
 
 async function bodyWithinLimit(request: Request) {
-  const reader = request.body?.getReader();
-  if (!reader) return {};
-  const chunks: Uint8Array[] = [];
-  let length = 0;
-  try {
-    while (true) {
-      const part = await reader.read();
-      if (part.done) break;
-      length += part.value.byteLength;
-      if (length > 16_384) {
-        await reader.cancel();
-        throw new Error("body_too_large");
-      }
-      chunks.push(part.value);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-  const bytes = new Uint8Array(length);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.length;
-  }
-  const value = length ? JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) : {};
+  const bytes = await readBytes(request, 16_384, () => {
+    throw new Error("body_too_large");
+  });
+  const value = bytes.length
+    ? JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes))
+    : {};
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("invalid_body");
   return value as Record<string, unknown>;
 }
@@ -276,7 +259,8 @@ export function createAuthHttpHandler(options: {
       }
       // Session tokens never enter JavaScript-visible response bodies.
       return reply({ ok: true }, response.status, headers);
-    } catch {
+    } catch (error) {
+      logUnavailable("Sign-in", error);
       return reply({ code: "AUTH_UNAVAILABLE" }, 503);
     }
   };
@@ -307,7 +291,8 @@ export async function handleAuthRequest(request: Request) {
         return (result.rows[0] as CurrentUser | undefined) ?? null;
       },
     })(request);
-  } catch {
+  } catch (error) {
+    logUnavailable("Sign-in", error);
     return reply({ code: "AUTH_UNAVAILABLE" }, 503);
   }
 }

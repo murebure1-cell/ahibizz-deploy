@@ -79,6 +79,8 @@ const open = new Set([
   "account/saved-searches",
   "account/sessions",
   "push/[action]",
+  // A screen that broke in a browser or in the app: it only takes a few plain words.
+  "report",
   // The administration's own interfaces: each asks for the administrator's account itself.
   "admin/accounts",
   "admin/accounts/[id]",

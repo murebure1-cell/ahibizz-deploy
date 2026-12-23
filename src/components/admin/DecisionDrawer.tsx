@@ -4,12 +4,12 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { alertRules } from "../../lib/admin-alerts";
 import type { DecisionRow } from "../../lib/admin-overview";
+import { errorMessage } from "../../lib/admin-responses";
 import { bosnianDateTime } from "../../lib/display-date";
 import { packageName } from "../../lib/packages";
 import { Icon } from "../Icon";
 import styles from "./admin-web.module.css";
 import { decide, decidesHere, decisionHref, kindLabels, returnLabels } from "./decision-actions";
-import { errorMessage } from "./responses";
 
 const columnNames = { novo: "Novo", dopuna: "Čeka dopunu", rijeseno: "Riješeno danas" } as const;
 

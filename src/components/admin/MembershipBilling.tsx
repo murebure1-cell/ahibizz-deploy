@@ -20,7 +20,7 @@ function isBilling(value: unknown): value is AdminBilling {
   return (mode === "test" || mode === "live") && Array.isArray(accounts) && Array.isArray(held);
 }
 
-/** The administration's billing, or null when there is none to show (off, or not readable). */
+/** The administration's billing: null while it is off, and `failed` when it could not be read. */
 export function useAdminBilling(
   accountId: string,
   enabled: boolean,
@@ -28,6 +28,7 @@ export function useAdminBilling(
   resolver?: HeldResolver,
 ) {
   const [billing, setBilling] = useState<AdminBilling | null>(null);
+  const [failed, setFailed] = useState(false);
   const read = useCallback<BillingLoader>(async () => {
     if (load) return load();
     {
@@ -36,17 +37,25 @@ export function useAdminBilling(
         cache: "no-store",
         headers: { "X-AhiBizz-Account-ID": accountId },
       });
-      if (!response.ok) return null;
-      const body: unknown = await response.json();
-      return isBilling(body) ? body : null;
+      // 404: billing is off, there is nothing to show. Anything else is a failed read.
+      if (response.status === 404) return null;
+      const body: unknown = response.ok ? await response.json() : null;
+      if (!isBilling(body)) throw new Error("billing_unavailable");
+      return body;
     }
   }, [accountId, load]);
   const reload = useCallback(() => {
     // With billing off there is no request at all, so no 404 in the console either.
     if (!enabled) return;
     read()
-      .then(setBilling)
-      .catch(() => setBilling(null));
+      .then((answer) => {
+        setBilling(answer);
+        setFailed(false);
+      })
+      .catch(() => {
+        setBilling(null);
+        setFailed(true);
+      });
   }, [enabled, read]);
   useEffect(reload, [reload]);
   const resolve = useCallback<HeldResolver>(
@@ -65,7 +74,7 @@ export function useAdminBilling(
     },
     [accountId, resolver],
   );
-  return { billing, reload, resolve };
+  return { billing, failed, reload, resolve };
 }
 
 export { billingCell } from "../../lib/admin-billing";

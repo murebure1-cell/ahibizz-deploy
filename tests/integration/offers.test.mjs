@@ -140,6 +140,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
            VALUES($1,'gallery',3,'\\x00'::bytea,'image/webp',100,100,1)`,
             [pekara],
           );
+          const stuck = await offer({ title: "Zapela" });
           const loud = await offer({ title: "S fotografijom", photoSlot: 3 });
           const quiet = await offer({ title: "Tiha akcija", notify: false });
           assert.equal((await readPublicOffers(pool, { offerId: loud }))[0].photoSlot, 3);
@@ -154,22 +155,34 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             once,
             daily,
           ]);
-          assert.equal(await announceOffers(pool, new Date("2026-12-16T11:00:00Z")), 1);
-          const told = (
-            await pool.query(
-              "SELECT subject_id FROM account_activity WHERE recipient_id=$1 AND kind='offer'",
-              [selma.id],
-            )
-          ).rows.map((row) => row.subject_id);
-          assert.deepEqual(told, [loud]);
+          const noon = new Date("2026-12-16T11:00:00Z");
+          const told = async () =>
+            (
+              await pool.query(
+                "SELECT subject_id FROM account_activity WHERE recipient_id=$1 AND kind='offer' ORDER BY created_at",
+                [selma.id],
+              )
+            ).rows.map((row) => row.subject_id);
+          // The oldest cannot be announced: the one after it goes out, and it is tried again.
+          await pool.query(
+            `ALTER TABLE account_activity ADD CONSTRAINT stuck_fixture CHECK (subject_id<>'${stuck}') NOT VALID`,
+          );
+          await assert.rejects(announceOffers(pool, noon), { constraint: "stuck_fixture" });
+          assert.deepEqual(await told(), [loud]);
+          await pool.query("ALTER TABLE account_activity DROP CONSTRAINT stuck_fixture");
+          assert.equal(await announceOffers(pool, noon), 1);
+          assert.deepEqual(await told(), [loud, stuck]);
+          // Two a day is the most one person gets.
+          const third = await offer({ title: "Treća" });
+          assert.equal(await announceOffers(pool, noon), 0);
+          assert.deepEqual(await told(), [loud, stuck]);
           // A picture taken out of the gallery is no longer named.
           await pool.query(
             "DELETE FROM directory_business_image WHERE business_id=$1 AND kind='gallery'",
             [pekara],
           );
           assert.equal((await readPublicOffers(pool, { offerId: loud }))[0].photoSlot, null);
-          await service.end(baker.headers, loud);
-          await service.end(baker.headers, quiet);
+          for (const id of [stuck, loud, quiet, third]) await service.end(baker.headers, id);
         },
       );
 

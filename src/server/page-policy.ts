@@ -1,7 +1,5 @@
 import { createHash } from "node:crypto";
 import { appearanceBootstrap } from "../lib/appearance";
-import { logoColdOpenBootstrap } from "../lib/logo-cold-open";
-import { logoIntroBootstrap } from "../lib/logo-intro";
 import { wwwAliasBootstrap } from "../lib/origin-alias";
 import { installCaptureBootstrap } from "../lib/pwa-install";
 
@@ -10,14 +8,7 @@ const sha256 = (script: string) =>
 
 // Our own inline scripts are fixed texts, allowed by their hash; Next's own scripts carry the
 // page's nonce, and what they load ('strict-dynamic') is allowed with them, Google Maps included.
-const fixedHashes = [
-  appearanceBootstrap,
-  installCaptureBootstrap,
-  logoIntroBootstrap,
-  logoColdOpenBootstrap,
-]
-  .map(sha256)
-  .join(" ");
+const fixedHashes = [appearanceBootstrap, installCaptureBootstrap].map(sha256).join(" ");
 
 // Next sends one policy per page, the one written here; a policy from next.config.ts would be
 // replaced by it. So the page's framing rule stands here as well. The two previews are framed

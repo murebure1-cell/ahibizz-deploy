@@ -131,9 +131,11 @@ test("an empty string in an optional Dodo field is absent; a required one stays 
 test("the mail worker starts the sweep and never waits for it, one at a time", () => {
   const worker = read("src/server/moderation/mail-worker.ts");
   assert.doesNotMatch(worker, /await billingSweep\(/);
-  assert.match(worker, /void billingSweep\(pool, billing, createDodoClient\(billing\)\)/);
+  assert.match(
+    worker,
+    /void runJob\("billing-sweep", \(\) =>\s+billingSweep\(pool, billing, createDodoClient\(billing\)\)/,
+  );
   assert.match(worker, /if \(!sweeping && Date\.now\(\) - sweptAt >= 600000\)/);
-  assert.match(worker, /\.catch\(\(\) => console\.error\("Billing sweep unavailable\."\)\)/);
   assert.match(worker, /sweeping = false;/);
 });
 

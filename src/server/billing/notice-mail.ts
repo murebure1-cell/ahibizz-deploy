@@ -3,6 +3,7 @@ import type { Pool } from "pg";
 import { accountDate } from "../../lib/display-date";
 import { openingState } from "../../lib/opening";
 import type { BillingEmail } from "../mail/billing";
+import { mailTries } from "../system-log";
 import type { BillingConfig } from "./config";
 import { liveSubscriptionStatuses } from "./free-term";
 
@@ -10,7 +11,7 @@ import { liveSubscriptionStatuses } from "./free-term";
  * The reminders about the end of Basic's free year: their queue (migration 0079, table
  * billing_notice_mail) and its delivery, by the same claim, five-minute lease and back-off as
  * the moderation mail (src/server/moderation/mail.ts): 2^failures minutes, at most six hours,
- * given up after twelve failures.
+ * given up after forty failures.
  *
  * Who is reminded: an approved, verified member who is not the founder, holds Basic, has a free
  * term and no subscription that is alive or still gives a package. Each kind is queued once per
@@ -88,7 +89,7 @@ export async function deliverNextBillingNotice(
   const { rows } = await pool.query<Claimed>(
     `WITH candidate AS (
        SELECT m.id FROM billing_notice_mail m
-        WHERE m.accepted_at IS NULL AND m.skipped_at IS NULL AND m.failures < 12
+        WHERE m.accepted_at IS NULL AND m.skipped_at IS NULL AND m.failures < ${mailTries}
           AND m.next_attempt_at <= now()
         ORDER BY m.next_attempt_at, m.id
         LIMIT 1 FOR UPDATE SKIP LOCKED
@@ -124,7 +125,7 @@ export async function deliverNextBillingNotice(
   } catch {
     await pool.query(
       `UPDATE billing_notice_mail SET failures = failures + 1, claim_id = NULL,
-           skipped_at = CASE WHEN failures + 1 >= 12 THEN now() ELSE skipped_at END,
+           skipped_at = CASE WHEN failures + 1 >= ${mailTries} THEN now() ELSE skipped_at END,
            next_attempt_at = now() + interval '1 minute' * LEAST(360, power(2, failures))
        WHERE id = $1 AND claim_id = $2`,
       [item.id, claimId],

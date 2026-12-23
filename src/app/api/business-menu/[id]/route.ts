@@ -3,6 +3,7 @@ import { readAuthConfiguration } from "../../../../server/auth/config";
 import { getAuthDatabasePool, getAuthService } from "../../../../server/auth/service";
 import { readOwnMenu, saveOwnMenu } from "../../../../server/business-menu";
 import { administrationWhileClosed } from "../../../../server/closed-api";
+import { readText } from "../../../../server/flat-json";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -41,9 +42,7 @@ async function handlePut(request: Request, { params }: { params: Promise<{ id: s
     return reply({ code: "INVALID_CONTENT_TYPE" }, 415);
   let body: unknown;
   try {
-    const text = await request.text();
-    if (text.length > 64_000) return reply({ code: "INVALID_MENU" }, 400);
-    body = JSON.parse(text);
+    body = JSON.parse(await readText(request, 64_000));
   } catch {
     return reply({ code: "INVALID_MENU" }, 400);
   }

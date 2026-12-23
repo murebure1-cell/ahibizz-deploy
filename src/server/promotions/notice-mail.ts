@@ -5,6 +5,7 @@ import { openingState } from "../../lib/opening";
 import { isSponsoredKind, sponsoredNames, sponsoredPath } from "../../lib/sponsored";
 import type { BillingConfig } from "../billing/config";
 import type { SponsoredEmail } from "../mail/sponsored";
+import { mailTries } from "../system-log";
 
 /**
  * The mails about a place paid with Ahi credits (migration 0086): queued by the billing sweep,
@@ -76,7 +77,7 @@ export async function deliverNextSponsoredNotice(
   const { rows } = await pool.query<Claimed>(
     `WITH candidate AS (
        SELECT m.id FROM promotion_notice_mail m
-        WHERE m.accepted_at IS NULL AND m.skipped_at IS NULL AND m.failures < 12
+        WHERE m.accepted_at IS NULL AND m.skipped_at IS NULL AND m.failures < ${mailTries}
           AND m.next_attempt_at <= now()
         ORDER BY m.next_attempt_at, m.id
         LIMIT 1 FOR UPDATE SKIP LOCKED
@@ -126,7 +127,7 @@ export async function deliverNextSponsoredNotice(
   } catch {
     await pool.query(
       `UPDATE promotion_notice_mail SET failures = failures + 1, claim_id = NULL,
-           skipped_at = CASE WHEN failures + 1 >= 12 THEN now() ELSE skipped_at END,
+           skipped_at = CASE WHEN failures + 1 >= ${mailTries} THEN now() ELSE skipped_at END,
            next_attempt_at = now() + interval '1 minute' * LEAST(360, power(2, failures))
        WHERE id = $1 AND claim_id = $2`,
       [item.id, claimId],

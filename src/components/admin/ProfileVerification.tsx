@@ -9,11 +9,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { accountDate } from "../../lib/display-date";
-import type { VerificationKind, VerificationSnapshot } from "../../lib/verification";
-import { Icon } from "../Icon";
-import shared from "./admin.module.css";
-import styles from "./profile-verification.module.css";
 import {
   type AdminRequest,
   AdminRequestError,
@@ -22,7 +17,12 @@ import {
   browserAdminRequest,
   errorMessage,
   responseData,
-} from "./responses";
+} from "../../lib/admin-responses";
+import { accountDate } from "../../lib/display-date";
+import type { VerificationKind, VerificationSnapshot } from "../../lib/verification";
+import { Icon } from "../Icon";
+import shared from "./admin.module.css";
+import styles from "./profile-verification.module.css";
 import { readVerification } from "./verification-response";
 
 type Props = {

@@ -3,6 +3,7 @@ import { readAuthConfiguration } from "../../../../server/auth/config";
 import { getAuthDatabasePool, getAuthService } from "../../../../server/auth/service";
 import { administrationWhileClosed } from "../../../../server/closed-api";
 import { guardedContribution } from "../../../../server/community-rules";
+import { readText } from "../../../../server/flat-json";
 import {
   deleteOwnOfferItem,
   readOwnOffer,
@@ -51,9 +52,7 @@ async function handle(request: Request, { params }: Params) {
       return reply({ code: "INVALID_CONTENT_TYPE" }, 415);
     let body: unknown;
     try {
-      const text = await request.text();
-      if (text.length > 16_000) return reply({ code: "INVALID_OFFER_ITEM" }, 400);
-      body = JSON.parse(text);
+      body = JSON.parse(await readText(request, 16_000));
     } catch {
       return reply({ code: "INVALID_OFFER_ITEM" }, 400);
     }

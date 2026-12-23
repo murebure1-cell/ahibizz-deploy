@@ -13,11 +13,31 @@ import {
   noBusinessFigures,
 } from "../src/lib/badges";
 import { AccountAccessError } from "../src/server/auth/accounts";
+import { runBadgesDaily } from "../src/server/badges/daily";
 import { BadgesError, type BadgesService } from "../src/server/badges/service";
 import { createBadgesAdminHandler, createBadgesHandler } from "../src/server/badges-http";
 
 const business = "0b6f0a52-6f0e-4a57-9d55-2f6f3b1c9a10";
 const with_ = (figures: Partial<BusinessFigures>) => ({ ...noBusinessFigures, ...figures });
+
+test("a connection that cannot be rolled back is closed, not given back to the pool", async () => {
+  const released: unknown[] = [];
+  for (const broken of [["INSERT"], ["INSERT", "ROLLBACK"]]) {
+    const client = {
+      query: async (query: string | { text: string }) => {
+        const text = typeof query === "string" ? query : query.text;
+        if (broken.some((word) => text.startsWith(word))) throw new Error(`no answer: ${text}`);
+        return { rows: [], rowCount: 1 };
+      },
+      release: (discard: unknown) => released.push(discard),
+    };
+    await assert.rejects(
+      runBadgesDaily({ connect: async () => client } as never, new Date("2026-12-23T11:00:00Z")),
+      /no answer: INSERT/,
+    );
+  }
+  assert.deepEqual(released, [false, true]);
+});
 
 test("Top recenzije: 4.5 over 10, 4.7 over 40, 4.8 over 100, decided in whole numbers", () => {
   const level = (reviewSum: number, reviewCount: number) =>

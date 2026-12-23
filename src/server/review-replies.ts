@@ -45,24 +45,25 @@ export async function saveReviewReply(
     if (mine) await pool.query("DELETE FROM business_review_reply WHERE review_id=$1", [reviewId]);
     return mine;
   }
-  const saved = await pool.query<{ first: boolean }>(
-    `INSERT INTO business_review_reply (review_id,author_user_id,body)
-     SELECT t.id,$2,$3 FROM (${target}) t
-     ON CONFLICT (review_id) DO UPDATE SET body=EXCLUDED.body,author_user_id=EXCLUDED.author_user_id,updated_at=now()
-     RETURNING (xmax=0) AS first`,
-    [reviewId, actorId, text],
-  );
   // The member is told of the first answer, once ("Odgovor na recenziju", migration 0119): a
   // changed answer, and one written again after it was removed, tell nothing. A guest's review
-  // has no account to tell, and a blocked pair is not told.
-  if (saved.rows[0]?.first)
-    await pool.query(
-      `INSERT INTO account_activity(recipient_id,kind,subject_id,version,action,business_id)
-       SELECT r.author_user_id,'review',r.id,1,'reply',r.business_id FROM business_review r
-       WHERE r.id=$1 AND r.author_user_id IS NOT NULL AND r.author_user_id<>$2
+  // has no account to tell, and a blocked pair is not told. One statement: an answer whose
+  // notice failed would never count as the first one again.
+  const saved = await pool.query(
+    `WITH saved AS (
+       INSERT INTO business_review_reply (review_id,author_user_id,body)
+       SELECT t.id,$2,$3 FROM (${target}) t
+       ON CONFLICT (review_id) DO UPDATE SET body=EXCLUDED.body,author_user_id=EXCLUDED.author_user_id,updated_at=now()
+       RETURNING review_id,(xmax=0) AS first),
+     told AS (
+       INSERT INTO account_activity(recipient_id,kind,subject_id,version,action,business_id)
+       SELECT r.author_user_id,'review',r.id,1,'reply',r.business_id
+       FROM saved JOIN business_review r ON r.id=saved.review_id
+       WHERE saved.first AND r.author_user_id IS NOT NULL AND r.author_user_id<>$2
          AND NOT people_contact_blocked(r.author_user_id,$2)
-       ON CONFLICT (recipient_id,kind,subject_id,version) DO NOTHING`,
-      [reviewId, actorId],
-    );
+       ON CONFLICT (recipient_id,kind,subject_id,version) DO NOTHING)
+     SELECT FROM saved`,
+    [reviewId, actorId, text],
+  );
   return (saved.rowCount ?? 0) > 0;
 }

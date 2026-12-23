@@ -53,7 +53,7 @@ export function Memberships({
   heldResolver?: HeldResolver;
 }) {
   // Billing, when it is on: null while it is off, and the screen is then exactly as before.
-  const { billing, reload, resolve } = useAdminBilling(
+  const { billing, failed, reload, resolve } = useAdminBilling(
     accountId,
     billingMode !== null || billingLoader !== undefined,
     billingLoader,
@@ -169,6 +169,14 @@ export function Memberships({
         <p className={styles.hint}>
           Naplata je isključena: promjena je ručna, s razlogom, i ništa ne naplaćuje. „Iznad
           članarine” je samo informacija; Reelsi se po članarini još ne ograničavaju.
+        </p>
+      )}
+      {failed && (
+        <p role="alert" className={styles.error}>
+          Naplata se ne može učitati, pa se ovdje ne vide ni uplate koje čekaju provjeru.{" "}
+          <button type="button" className={styles.link} onClick={reload}>
+            Pokušaj ponovo
+          </button>
         </p>
       )}
       {billing && <HeldEvents held={billing.held} resolve={resolve} onResolved={reload} />}

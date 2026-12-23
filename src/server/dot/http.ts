@@ -67,7 +67,9 @@ export function createDotHandler(
       if (opened.change && !question) return ownReply({ code: "INVALID_REQUEST" }, 400);
       const access = createAccountAccess(opened.auth);
       const signed = await access.session(request.headers);
-      const actor = await accountTransaction(pool, (db) => access.authority(db, signed));
+      const actor = await accountTransaction(pool, (db) =>
+        access.authority(db, signed, false, "read"),
+      );
       if (!question) return ownReply(await dotQuestionsToday(pool, actor.id));
       const limit = await countAttempt(pool, `dot:${actor.id}`, dailyQuestions);
       if (!limit.allowed) return ownReply({ code: "TOO_MANY_QUESTIONS" }, 429);

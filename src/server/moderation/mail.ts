@@ -4,12 +4,13 @@ import { accountSectionPath } from "../../lib/account-return";
 import { type ModerationRule, moderationRules } from "../../lib/moderation";
 import { openingState } from "../../lib/opening";
 import type { ModerationEmail, ModerationEmailSender } from "../auth/mail";
+import { mailTries } from "../system-log";
 
 /**
  * The moderation mail queue (migration 0071, table moderation_mail). A decision queues one row in
  * its own transaction; the worker claims a row with a five-minute lease, reads the text from the
  * decision rows at send time and marks the row sent, or backs off 2^failures minutes (at most
- * six hours) and gives up after twelve failures. The copy is approval-email.ts.
+ * six hours) and gives up after forty failures. The copy is approval-email.ts.
  */
 export type ModerationMailKind = ModerationEmail["kind"];
 type Reference =
@@ -207,7 +208,7 @@ export async function deliverNextModerationMail(
   const { rows } = await pool.query<Claimed>(
     `WITH candidate AS (
        SELECT m.id FROM moderation_mail m
-       WHERE m.accepted_at IS NULL AND m.failures < 12 AND m.next_attempt_at <= now()
+       WHERE m.accepted_at IS NULL AND m.failures < ${mailTries} AND m.next_attempt_at <= now()
          -- Only the administration may receive mail before opening (entersBeforeOpening).
          -- Everyone else's mail, including a guest's, keeps its place until the app opens.
          AND (NOT $2::boolean OR EXISTS (

@@ -304,8 +304,8 @@ function owner() {
         throw new ModerationError(409, "REPORT_EXISTS", { id: report });
       return { id: report };
     },
-    putImage: async (_headers: Headers, target: unknown, bytes: Uint8Array) => {
-      calls.push(`image:${String(target)}:${bytes.byteLength}`);
+    putImage: async (_headers: Headers, target: unknown, upload: () => Promise<Uint8Array>) => {
+      calls.push(`image:${String(target)}:${(await upload()).byteLength}`);
       return { stored: true as const };
     },
     own: async (_headers: Headers, target: unknown) => {

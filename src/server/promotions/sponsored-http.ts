@@ -62,6 +62,20 @@ export function createSwitchOnHandler(
       if (!Number.isFinite(declared) || declared <= 0)
         return reply({ code: "LENGTH_REQUIRED" }, 411);
       if (declared > bodyLimit) return reply({ code: "REQUEST_TOO_LARGE" }, 413);
+      if (!request.headers.get("X-AhiBizz-Account-ID"))
+        return reply({ code: "AUTHENTICATION_REQUIRED" }, 401);
+      const access = createAccountAccess(deps.auth);
+      const signed = await access.session(request.headers);
+      if (signed.expectedAccountId !== signed.userId)
+        return reply({ code: "ACCOUNT_IDENTITY_CHANGED" }, 401);
+      const buyer = async (client: PoolClient, lock: "read" | "write") => {
+        await access.authority(client, signed, false, lock);
+        const facts = await readPurchaseFacts(client, signed.userId, deps.config);
+        if (!facts || creditsExempt(facts)) throw new AccountAccessError(409, "NOT_ELIGIBLE");
+        return facts;
+      };
+      // Asked before the form is read, so only a buyer makes the server decode a picture.
+      await accountTransaction(deps.pool, (client) => buyer(client, "read"));
       let form: FormData;
       try {
         form = await request.formData();
@@ -71,17 +85,9 @@ export function createSwitchOnHandler(
       const input = await switchOnInput(form);
       // The picture is decoded before the transaction, which holds no lock while it works.
       const picture = input.image ? await sponsoredImage(input.image) : null;
-      if (!request.headers.get("X-AhiBizz-Account-ID"))
-        return reply({ code: "AUTHENTICATION_REQUIRED" }, 401);
-      const access = createAccountAccess(deps.auth);
-      const signed = await access.session(request.headers);
-      if (signed.expectedAccountId !== signed.userId)
-        return reply({ code: "ACCOUNT_IDENTITY_CHANGED" }, 401);
       const done = await accountTransaction(deps.pool, async (client) => {
         // The account's row stays locked to the end: one spend at a time per account.
-        await access.authority(client, signed);
-        const facts = await readPurchaseFacts(client, signed.userId, deps.config);
-        if (!facts || creditsExempt(facts)) throw new AccountAccessError(409, "NOT_ELIGIBLE");
+        const facts = await buyer(client, "write");
         return switchOnPlace(
           client,
           deps.config.mode,

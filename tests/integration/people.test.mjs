@@ -384,7 +384,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           const saved = await snapshot();
           for (const [id, status, code] of [
             [member.user.id, 401, "ACCOUNT_IDENTITY_CHANGED"],
-            ["invalid/actor", 400, "INVALID_PROFILE_INPUT"],
+            ["invalid/actor", 400, "INVALID_PROFILE"],
           ]) {
             const headers = new Headers(other.headers);
             headers.set("X-AhiBizz-Account-ID", id);

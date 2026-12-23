@@ -106,6 +106,8 @@ export const contentPaths = {
 export const businessImportPath = "/administracija/uvoz-prijava";
 export const businessLocationBatchPath = "/administracija/lokacije";
 export const adminMailPath = "/administracija/emailovi";
+/** What works and what does not: the jobs, the mail and the faults of the last 30 days (0132). */
+export const systemStatusPath = "/administracija/stanje";
 /** The list of investors' applications; one application stands under it by its id. */
 export const investorApplicationsPath = "/administracija/investitori";
 /**
@@ -159,6 +161,7 @@ export function adminReturnPath(value: unknown): string | null {
     value === businessImportPath ||
     value === businessLocationBatchPath ||
     value === adminMailPath ||
+    value === systemStatusPath ||
     value === investorApplicationsPath ||
     value === preregistrationsPath ||
     value === mapPointsPath ||
@@ -208,7 +211,10 @@ const toolMenu: [RegExp, AdminMenuItem][] = [
     /^\/administracija\/(?:istaknute|kategorije-djelatnosti|lokacije|tacke-na-mapi|uvoz-prijava)(?:\/|$)/,
     "businesses",
   ],
-  [/^\/administracija\/(?:investitori|odvojena|otvaranje|emailovi|pretprijave)(?:\/|$)/, "system"],
+  [
+    /^\/administracija\/(?:investitori|odvojena|otvaranje|emailovi|pretprijave|stanje)(?:\/|$)/,
+    "system",
+  ],
   [/^\/administracija\/sponzorisano(?:\/|$)/, "numbers"],
   [/^\/administracija\/(?:baner|objave|reels)(?:\/|$)/, "content"],
   [/^\/sadrzaj(?:\/(?:clanci|kategorije))?(?:\/|$)/, "content"],

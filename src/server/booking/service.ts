@@ -16,12 +16,16 @@ import type { BusinessBreak, BusinessClosure } from "../../lib/business-details"
 import type { RequestAddon } from "../../lib/offer-items";
 import {
   AccountAccessError,
-  type AccountService,
+  createAccountAccess,
+  lockAccounts,
+  type SignedSession,
+} from "../auth/accounts";
+import {
   type AuthService,
-  getAccountService,
+  type CurrentAuthUser,
+  getAuthDatabasePool,
   getAuthService,
-} from "../auth";
-import { type CurrentAuthUser, getAuthDatabasePool } from "../auth/service";
+} from "../auth/service";
 import { readBusinessFigures } from "../badges/figures";
 import {
   announceBookingChange,
@@ -29,8 +33,11 @@ import {
   type BookingChangeNotifier,
   bookingMailNotifier,
 } from "../booking-mail";
+import { publicBusinessWhere } from "../directory/public-rule";
 import { writeBookingMessage } from "../messaging/service";
 import { chosenAddons } from "../request-addons";
+import { admitRequest } from "../request-limits";
+import { inTransaction } from "../transaction";
 import {
   BookingAccessError,
   fail,
@@ -45,10 +52,6 @@ import {
 } from "./validation";
 
 type Query = Pick<PoolClient, "query">;
-type BookingIdentity = CurrentAuthUser & {
-  session: { id: string; userId: string; token: string };
-  expectedAccountId?: string;
-};
 type Business = { id: string; owner_user_id: string; title: string; status: string };
 type EntryRow = Omit<
   BookingEntry,
@@ -64,32 +67,22 @@ const serviceColumns =
   'id, name, duration_minutes AS "durationMinutes", price_minor AS "priceMinor", active, description, photo_slots::int[] AS "photoSlots"';
 const entryColumns =
   'e.id, e.business_id AS "businessId", e.business_title AS "businessTitle", e.business_owner_user_id AS "businessOwnerId", e.timezone, e.kind, e.service_id AS "serviceId", e.service_name AS "serviceName", e.duration_minutes AS "durationMinutes", e.price_minor AS "priceMinor", e.starts_at AS "startsAt", e.ends_at AS "endsAt", e.status, e.version, e.customer_user_id AS "customerId", e.client_name AS "clientName", e.client_email AS "clientEmail", e.client_phone AS "clientPhone", e.staff_id AS "staffId", e.staff_name AS "staffName", e.staff_woman AS "staffWoman", e.women_only AS "womenOnly", e.addons, e.note, e.parallel, e.proposed_starts_at AS "proposedStartsAt", e.proposed_ends_at AS "proposedEndsAt"';
-// The owner's calendar only. Which visit this is: confirmed and held appointments of the same
-// client before this one, plus this one; a member is matched by account, a client the owner
-// wrote in by phone (unknown without one). The photo is the one her public profile shows.
-const calendarColumns = `${entryColumns},
-  CASE WHEN e.kind='block' OR (e.kind='manual' AND e.client_phone IS NULL) THEN NULL ELSE 1 + (
-    SELECT count(*)::int FROM booking_entry p
-    WHERE p.business_id=e.business_id AND p.id<>e.id AND p.kind=e.kind
-      AND p.status IN ('confirmed','completed') AND (p.starts_at,p.id) < (e.starts_at,e.id)
-      AND CASE WHEN e.kind='customer' THEN p.customer_user_id=e.customer_user_id
-          ELSE regexp_replace(p.client_phone,'[^0-9+]','','g')=regexp_replace(e.client_phone,'[^0-9+]','','g') END
-  ) END AS "visitCount",
+// The owner's calendar only: business $1 up to $3. Which visit this is: confirmed and held
+// appointments of the same client before this one, plus this one; a member is matched by account,
+// a client the owner wrote in by phone (unknown without one). One pass over the business's
+// entries. The photo is the one her public profile shows.
+const calendarVisits = `SELECT id, (1 + count(*) FILTER (WHERE status IN ('confirmed','completed')) OVER (
+    PARTITION BY kind, COALESCE(customer_user_id, regexp_replace(client_phone,'[^0-9+]','','g'))
+    ORDER BY starts_at, id ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING))::int AS visit
+  FROM booking_entry WHERE business_id=$1 AND starts_at<$3
+    AND (kind='customer' OR (kind='manual' AND client_phone IS NOT NULL))`;
+const calendarColumns = `${entryColumns}, v.visit AS "visitCount",
   (SELECT i.version FROM personal_profile pp
      JOIN personal_profile_image i ON i.user_id=pp.user_id AND i.kind='photo'
      JOIN auth_user cu ON cu.id=pp.user_id
    WHERE pp.user_id=e.customer_user_id AND pp.is_public AND cu.approval='approved'
      AND cu."emailVerified" AND cu.role IN ('member','owner')) AS "clientPhotoVersion"`;
 
-function eligible(user: CurrentAuthUser | undefined): asserts user is CurrentAuthUser {
-  if (!user) fail(401, "AUTHENTICATION_REQUIRED");
-  if (
-    user.approval !== "approved" ||
-    !user.emailVerified ||
-    !["member", "owner"].includes(user.role)
-  )
-    fail(403, "ACCOUNT_ACCESS_DENIED");
-}
 function owner(actor: CurrentAuthUser, business: Business): void {
   if (actor.role !== "owner" && actor.id !== business.owner_user_id)
     fail(403, "BOOKING_OWNER_REQUIRED");
@@ -109,91 +102,48 @@ async function safe<T>(body: () => Promise<T>): Promise<T> {
     return await body();
   } catch (error) {
     if (error instanceof BookingAccessError) throw error;
-    if (error instanceof AccountAccessError) throw new BookingAccessError(error.status, error.code);
+    if (error instanceof AccountAccessError)
+      throw new BookingAccessError(error.status, error.code, error.retryAfter);
     if (error && typeof error === "object" && "code" in error && error.code === "23P01")
       fail(409, "SLOT_UNAVAILABLE");
     throw new BookingAccessError(503, "BOOKING_UNAVAILABLE");
   }
 }
-async function transaction<T>(pool: Pool, body: (client: PoolClient) => Promise<T>): Promise<T> {
-  return safe(async () => {
-    const client = await pool.connect();
-    let begun = false,
-      discard = false;
-    try {
-      await client.query("BEGIN ISOLATION LEVEL READ COMMITTED");
-      begun = true;
-      await client.query("SET LOCAL lock_timeout = '2s'");
-      await client.query("SET LOCAL statement_timeout = '3s'");
-      const result = await body(client);
-      await client.query("COMMIT");
-      begun = false;
-      return result;
-    } catch (error) {
-      if (begun) {
-        try {
-          await client.query("ROLLBACK");
-        } catch {
-          discard = true;
-        }
-      }
-      throw error;
-    } finally {
-      client.release(discard);
-    }
-  });
-}
-async function business(query: Query, id: string): Promise<Business> {
-  const row = (
-    await query.query<Business>(
-      "SELECT id, owner_user_id, title, status FROM directory_business b WHERE id = $1 AND b.deleted_at IS NULL",
-      [id],
-    )
-  ).rows[0];
-  if (!row) fail(404, "BUSINESS_NOT_FOUND");
-  return row;
-}
+const transaction = <T>(pool: Pool, body: (client: PoolClient) => Promise<T>): Promise<T> =>
+  safe(() => inTransaction(pool, body, { lock: "2s", statement: "3s" }));
 async function publicBusiness(query: Query, id: string): Promise<Business> {
   const row = (
     await query.query<Business>(
-      "SELECT b.id, b.owner_user_id, b.title, b.status FROM directory_business b JOIN auth_user u ON u.id = b.owner_user_id WHERE b.id = $1 AND b.status = 'published' AND u.approval = 'approved' AND u.\"emailVerified\" = true AND u.role IN ('member','owner')",
+      `SELECT b.id, b.owner_user_id, b.title, b.status FROM directory_business b JOIN auth_user u ON u.id = b.owner_user_id WHERE b.id = $1 AND ${publicBusinessWhere}`,
       [id],
     )
   ).rows[0];
   if (!row) fail(404, "BUSINESS_NOT_FOUND");
   return row;
 }
-async function authority(client: PoolClient, identity: BookingIdentity, extra: string[] = []) {
-  const actorId = identity.id;
-  const ids = [...new Set([actorId, ...extra])].sort();
-  const users = (
-    await client.query<CurrentAuthUser>(
-      'SELECT id, name, email, "emailVerified", role, approval FROM auth_user WHERE id = ANY($1::text[]) ORDER BY id FOR UPDATE',
-      [ids],
-    )
-  ).rows;
-  const actor = users.find((row) => row.id === actorId);
-  eligible(actor);
-  if (identity.expectedAccountId !== undefined && actor.id !== identity.expectedAccountId)
-    fail(401, "ACCOUNT_IDENTITY_CHANGED");
-  const session = await client.query(
-    'WITH locked_session AS MATERIALIZED (SELECT id,"expiresAt" FROM auth_session WHERE id=$1 AND "userId"=$2 AND token=$3 FOR UPDATE) SELECT id FROM locked_session WHERE "expiresAt">clock_timestamp()',
-    [identity.session.id, actorId, identity.session.token],
-  );
-  if (session.rowCount !== 1) fail(401, "AUTHENTICATION_REQUIRED");
-  return { actor, users };
-}
 async function context(
   client: PoolClient,
-  identity: BookingIdentity,
+  signed: SignedSession,
   businessId: string,
   extra: string[] = [],
+  lock: "read" | "write" = "write",
 ) {
-  const hint = await business(client, businessId);
-  const { actor, users } = await authority(client, identity, [hint.owner_user_id, ...extra]);
+  const hint = (
+    await client.query<{ owner_user_id: string }>(
+      "SELECT owner_user_id FROM directory_business WHERE id = $1 AND deleted_at IS NULL",
+      [businessId],
+    )
+  ).rows[0];
+  const { actor, users } = await lockAccounts(
+    client,
+    signed,
+    [...(hint ? [hint.owner_user_id] : []), ...extra],
+    lock,
+  );
+  if (!hint) fail(404, "BUSINESS_NOT_FOUND");
   const locked = (
     await client.query<Business>(
-      "SELECT id, owner_user_id, title, status FROM directory_business b WHERE id = $1 AND b.deleted_at IS NULL FOR UPDATE",
+      `SELECT id, owner_user_id, title, status FROM directory_business b WHERE id = $1 AND b.deleted_at IS NULL ${lock === "read" ? "FOR SHARE" : "FOR UPDATE"}`,
       [businessId],
     )
   ).rows[0];
@@ -503,42 +453,19 @@ async function insert(
   return entryDto(await entry(client, id));
 }
 export function createBookingService({
-  accounts,
   auth,
   pool,
   now = () => new Date(),
   notify,
 }: {
-  accounts: AccountService;
   auth: AuthService;
   pool: Pool;
   now?: () => Date;
   /** Told of each committed customer change, after the commit (src/server/booking-mail.ts). */
   notify?: BookingChangeNotifier;
 }) {
-  const actor = (headers: Headers): Promise<BookingIdentity> =>
-    safe(async () => {
-      const expectedAccountId = headers.get("X-AhiBizz-Account-ID");
-      if (expectedAccountId !== null && !/^[A-Za-z0-9_-]{1,128}$/.test(expectedAccountId))
-        fail(400, "INVALID_BOOKING_INPUT");
-      const identity = await accounts.read(headers);
-      eligible(identity);
-      const signed = await auth.api.getSession({
-        headers,
-        query: { disableCookieCache: true, disableRefresh: true },
-      });
-      if (
-        !signed?.session ||
-        signed.session.userId !== identity.id ||
-        signed.user.id !== identity.id
-      )
-        fail(401, "AUTHENTICATION_REQUIRED");
-      return {
-        ...identity,
-        session: signed.session,
-        ...(expectedAccountId === null ? {} : { expectedAccountId }),
-      };
-    });
+  const access = createAccountAccess(auth);
+  const session = (headers: Headers) => safe(() => access.session(headers));
   const clock = () => {
     const value = now();
     if (!(value instanceof Date) || !Number.isFinite(value.getTime()))
@@ -599,10 +526,10 @@ export function createBookingService({
       });
     },
     async readSettings(headers: Headers, businessId: string): Promise<BookingSettings> {
-      const identity = await actor(headers),
+      const signed = await session(headers),
         id = uuid(businessId);
       return transaction(pool, async (client) => {
-        const ctx = await context(client, identity, id);
+        const ctx = await context(client, signed, id, [], "read");
         owner(ctx.actor, ctx.business);
         return settings(client, id);
       });
@@ -613,10 +540,10 @@ export function createBookingService({
       input: unknown,
     ): Promise<BookingSettings> {
       const value = settingsInput(input),
-        identity = await actor(headers),
+        signed = await session(headers),
         id = uuid(businessId);
       return transaction(pool, async (client) => {
-        const ctx = await context(client, identity, id);
+        const ctx = await context(client, signed, id);
         owner(ctx.actor, ctx.business);
         const before = await settings(client, id),
           instant = clock();
@@ -733,15 +660,17 @@ export function createBookingService({
       });
     },
     async calendar(headers: Headers, businessId: string, input: unknown) {
-      const identity = await actor(headers),
+      const signed = await session(headers),
         id = uuid(businessId),
         value = rangeInput(input);
       return transaction(pool, async (client) => {
-        const ctx = await context(client, identity, id);
+        const ctx = await context(client, signed, id, [], "read");
         owner(ctx.actor, ctx.business);
         const rows = (
           await client.query<EntryRow>(
-            `SELECT ${calendarColumns} FROM booking_entry e WHERE e.business_id=$1 AND e.starts_at<$3 AND e.ends_at>$2 ORDER BY e.starts_at,e.id LIMIT 5001`,
+            `WITH visits AS (${calendarVisits})
+             SELECT ${calendarColumns} FROM booking_entry e LEFT JOIN visits v ON v.id=e.id
+             WHERE e.business_id=$1 AND e.starts_at<$3 AND e.ends_at>$2 ORDER BY e.starts_at,e.id LIMIT 5001`,
             [id, value.from, value.to],
           )
         ).rows;
@@ -752,10 +681,10 @@ export function createBookingService({
       });
     },
     async listMine(headers: Headers, input: unknown = {}) {
-      const identity = await actor(headers),
+      const signed = await session(headers),
         { page, view } = mineInput(input);
       return transaction(pool, async (client) => {
-        const { actor: currentActor } = await authority(client, identity);
+        const currentActor = await access.authority(client, signed, false, "read");
         const asOf = clock().toISOString();
         const active = "e.status IN ('requested','confirmed') AND e.ends_at > $3::timestamptz";
         const filter =
@@ -786,14 +715,15 @@ export function createBookingService({
         id = uuid(businessId),
         key = uuid(requestId),
         hash = fingerprint(["customer", id, value]),
-        identity = await actor(headers);
+        signed = await session(headers);
       const fresh: BookingChange[] = [];
       const created = await transaction(pool, async (client) => {
-        const ctx = await context(client, identity, id);
-        const old = await replay(client, identity.id, key, hash);
+        const ctx = await context(client, signed, id);
+        const old = await replay(client, signed.userId, key, hash);
         if (old) return old;
         visible(ctx.business, ctx.businessOwner);
         if (ctx.actor.id === ctx.business.owner_user_id) fail(403, "SELF_BOOKING_NOT_ALLOWED");
+        await admitRequest(client, ctx.actor.id, id, ctx.business.owner_user_id, clock());
         const config = await settings(client, id);
         if (config.version !== value.configurationVersion)
           fail(409, "BOOKING_CONFIGURATION_CHANGED");
@@ -884,11 +814,11 @@ export function createBookingService({
         id = uuid(businessId),
         key = uuid(requestId),
         hash = fingerprint(["manual", id, value]),
-        identity = await actor(headers);
+        signed = await session(headers);
       return transaction(pool, async (client) => {
-        const ctx = await context(client, identity, id);
+        const ctx = await context(client, signed, id);
         owner(ctx.actor, ctx.business);
-        const old = await replay(client, identity.id, key, hash);
+        const old = await replay(client, signed.userId, key, hash);
         if (old) return old;
         const config = await settings(client, id),
           instant = clock();
@@ -938,13 +868,13 @@ export function createBookingService({
     async transition(headers: Headers, entryId: string, input: unknown): Promise<BookingEntry> {
       const value = transitionInput(input),
         id = uuid(entryId),
-        identity = await actor(headers);
+        signed = await session(headers);
       let fresh: BookingChange | null = null;
       const transitioned = await transaction(pool, async (client) => {
         const hint = await entry(client, id);
         const ctx = await context(
           client,
-          identity,
+          signed,
           hint.businessId,
           hint.customerId ? [hint.customerId] : [],
         );
@@ -1108,10 +1038,9 @@ export type BookingService = ReturnType<typeof createBookingService>;
 let service: BookingService | undefined;
 export function getBookingService(): BookingService | null {
   if (service) return service;
-  const accounts = getAccountService(),
-    auth = getAuthService(),
+  const auth = getAuthService(),
     pool = getAuthDatabasePool();
-  if (!accounts || !auth || !pool) return null;
-  service = createBookingService({ accounts, auth, pool, notify: bookingMailNotifier(pool) });
+  if (!auth || !pool) return null;
+  service = createBookingService({ auth, pool, notify: bookingMailNotifier(pool) });
   return service;
 }

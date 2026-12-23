@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { type AlertGroup, type AlertItem, ageText, attentionCount } from "../../lib/admin-alerts";
 import { fillTemplate, messageTemplates } from "../../lib/admin-messages";
-import type { AdminSection } from "../../lib/admin-navigation";
+import { type AdminSection, systemStatusPath } from "../../lib/admin-navigation";
 import { adminStorageKey, loadStored, readSnoozed, saveStored } from "../../lib/admin-order";
 import { Icon } from "../Icon";
 import type { Resource } from "./admin-data";
@@ -13,6 +14,7 @@ import { MessagePreview, type PreparedMessage } from "./MessagePreview";
 
 const chips: { id: AlertGroup | "sve"; label: string }[] = [
   { id: "sve", label: "Sve" },
+  { id: "sistem", label: "Sistem i uplate" },
   { id: "ceka", label: "Čeka predugo" },
   { id: "istice", label: "Ističe" },
   { id: "podaci", label: "Nedostaju podaci" },
@@ -20,7 +22,7 @@ const chips: { id: AlertGroup | "sve"; label: string }[] = [
   { id: "pozitivno", label: "Pozitivno" },
 ];
 const sections: Record<
-  NonNullable<AlertItem["section"]>,
+  Exclude<NonNullable<AlertItem["section"]>, "stanje">,
   { target: AdminSection; label: string }
 > = {
   odluke: { target: "decisions", label: "Otvori Odluke" },
@@ -28,6 +30,22 @@ const sections: Record<
   ljudi: { target: "accounts", label: "Otvori Članove" },
 };
 const day = 86_400_000;
+
+function SectionButton({
+  target,
+  label,
+  onNavigate,
+}: {
+  target: AdminSection;
+  label: string;
+  onNavigate: (section: AdminSection) => void;
+}) {
+  return (
+    <button type="button" className={styles.small} onClick={() => onNavigate(target)}>
+      {label}
+    </button>
+  );
+}
 
 function prepared(item: AlertItem): PreparedMessage | null {
   if (!item.template || !item.businessId || !item.recipient || !item.published) return null;
@@ -218,18 +236,13 @@ export function AdminAlerts({
                       ) : item.template ? (
                         <span className={styles.sentMark}>Nije objavljeno · ne može se pisati</span>
                       ) : null}
-                      {item.section && (
-                        <button
-                          type="button"
-                          className={styles.small}
-                          onClick={() => {
-                            const target = item.section ? sections[item.section] : null;
-                            if (target) onNavigate(target.target);
-                          }}
-                        >
-                          {sections[item.section].label}
-                        </button>
-                      )}
+                      {item.section === "stanje" ? (
+                        <Link className={styles.small} href={systemStatusPath}>
+                          Otvori Stanje sistema
+                        </Link>
+                      ) : item.section ? (
+                        <SectionButton {...sections[item.section]} onNavigate={onNavigate} />
+                      ) : null}
                       {snoozed[item.id] ? (
                         <button
                           type="button"

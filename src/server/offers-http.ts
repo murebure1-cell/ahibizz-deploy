@@ -1,6 +1,7 @@
 import { AccountAccessError } from "./auth/accounts";
 import { readAuthConfiguration } from "./auth/config";
 import { getAuthDatabasePool, getAuthService } from "./auth/service";
+import { readBody } from "./jobs-http";
 import { createOfferService, type OfferService, readPublicOffers } from "./offers/service";
 
 /**
@@ -35,16 +36,6 @@ type Options = {
   publicOffer: (offerId: string) => Promise<unknown | null>;
   baseURL: () => string | null;
 };
-
-async function readBody(request: Request): Promise<unknown> {
-  const text = await request.text();
-  if (text.length > 4000) throw new AccountAccessError(413, "REQUEST_TOO_LARGE");
-  try {
-    return text ? JSON.parse(text) : {};
-  } catch {
-    throw new AccountAccessError(400, "INVALID_REQUEST");
-  }
-}
 
 export function createOffersHandler(options: Options) {
   return async function offers(request: Request): Promise<Response> {

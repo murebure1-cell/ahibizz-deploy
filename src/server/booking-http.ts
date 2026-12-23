@@ -1,11 +1,12 @@
 import { readAuthConfiguration } from "./auth";
 import { AccountAccessError } from "./auth/accounts";
 import { BookingAccessError, type BookingService, getBookingService } from "./booking";
+import { readJson } from "./flat-json";
 
-function reply(body: unknown, status = 200) {
+function reply(body: unknown, status = 200, headers: Record<string, string> = {}) {
   return Response.json(body, {
     status,
-    headers: { "Cache-Control": "no-store", Pragma: "no-cache" },
+    headers: { "Cache-Control": "no-store", Pragma: "no-cache", ...headers },
   });
 }
 function query(url: URL, allowed: string[]) {
@@ -24,36 +25,17 @@ function query(url: URL, allowed: string[]) {
   }
   return result;
 }
-async function input(request: Request) {
-  const reader = request.body?.getReader();
-  if (!reader) throw new BookingAccessError(400, "INVALID_BOOKING_INPUT");
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      size += value.byteLength;
-      if (size > 16384) {
-        await reader.cancel();
-        throw new BookingAccessError(413, "REQUEST_TOO_LARGE");
-      }
-      chunks.push(value);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-  const bytes = new Uint8Array(size);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  try {
-    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
-  } catch {
-    throw new BookingAccessError(400, "INVALID_BOOKING_INPUT");
-  }
+function input(request: Request) {
+  return readJson(
+    request,
+    16_384,
+    () => {
+      throw new BookingAccessError(400, "INVALID_BOOKING_INPUT");
+    },
+    () => {
+      throw new BookingAccessError(413, "REQUEST_TOO_LARGE");
+    },
+  );
 }
 export function createBookingHttpHandler({
   service,
@@ -145,7 +127,11 @@ export function createBookingHttpHandler({
       return reply({ code: "NOT_FOUND" }, 404);
     } catch (error) {
       if (error instanceof BookingAccessError || error instanceof AccountAccessError)
-        return reply({ code: error.code }, error.status);
+        return reply(
+          { code: error.code },
+          error.status,
+          error.retryAfter ? { "Retry-After": String(error.retryAfter) } : {},
+        );
       return reply({ code: "BOOKING_UNAVAILABLE" }, 503);
     }
   };

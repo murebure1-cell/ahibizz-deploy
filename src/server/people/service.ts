@@ -1,83 +1,32 @@
 import type { Pool, PoolClient } from "pg";
 import type { PersonalProfile, ProfileImageKind } from "../../lib/people";
+import { AccountAccessError, createAccountAccess } from "../auth/accounts";
 import {
-  AccountAccessError,
-  type AccountService,
   type AuthService,
   type CurrentAuthUser,
-  getAccountService,
+  getAuthDatabasePool,
   getAuthService,
-} from "../auth";
-import { getAuthDatabasePool } from "../auth/service";
+} from "../auth/service";
+import { inTransaction } from "../transaction";
 import { canCustomizeCoverSql } from "./cover-entitlement";
 import { normalizeProfileImage } from "./media";
 import { platformBadgeColumns, platformFounderJoin } from "./platform-badges";
 import { fail, mediaKind, object, PeopleAccessError, profileInput, version } from "./validation";
 
-type SignedSession = { id: string; userId: string; token: string; expectedAccountId?: string };
 type Image = { bytes: Buffer; mime: "image/webp"; width: number; height: number; version: number };
 type ProfileRow = Omit<PersonalProfile, "canCustomizeCover">;
 
-function eligible(user: CurrentAuthUser | undefined): asserts user is CurrentAuthUser {
-  if (!user) fail(401, "AUTHENTICATION_REQUIRED");
-  if (user.approval === "suspended") fail(403, "ACCOUNT_SUSPENDED");
-  if (user.approval !== "approved") fail(403, "ACCOUNT_PENDING_APPROVAL");
-  if (!user.emailVerified) fail(403, "EMAIL_NOT_VERIFIED");
-  if (user.role !== "member" && user.role !== "owner") fail(403, "ACCOUNT_ACCESS_DENIED");
-}
-function rethrow(error: unknown): never {
-  if (error instanceof PeopleAccessError) throw error;
-  if (error instanceof AccountAccessError) throw new PeopleAccessError(error.status, error.code);
-  throw new PeopleAccessError(503, "PROFILE_UNAVAILABLE");
-}
-async function transaction<T>(pool: Pool, body: (client: PoolClient) => Promise<T>): Promise<T> {
-  let client: PoolClient;
+async function safe<T>(body: () => Promise<T>): Promise<T> {
   try {
-    client = await pool.connect();
+    return await body();
   } catch (error) {
-    rethrow(error);
-  }
-  let begun = false,
-    discard = false;
-  try {
-    await client.query("BEGIN ISOLATION LEVEL READ COMMITTED");
-    begun = true;
-    await client.query("SET LOCAL lock_timeout = '1s'");
-    await client.query("SET LOCAL statement_timeout = '2s'");
-    const result = await body(client);
-    await client.query("COMMIT");
-    begun = false;
-    return result;
-  } catch (error) {
-    if (begun) {
-      try {
-        await client.query("ROLLBACK");
-      } catch {
-        discard = true;
-      }
-    }
-    rethrow(error);
-  } finally {
-    client.release(discard);
+    if (error instanceof PeopleAccessError) throw error;
+    if (error instanceof AccountAccessError) throw new PeopleAccessError(error.status, error.code);
+    throw new PeopleAccessError(503, "PROFILE_UNAVAILABLE");
   }
 }
-async function authority(client: PoolClient, session: SignedSession): Promise<CurrentAuthUser> {
-  const user = (
-    await client.query<CurrentAuthUser>(
-      'SELECT id,name,email,"emailVerified",role,approval FROM auth_user WHERE id=$1 FOR UPDATE',
-      [session.userId],
-    )
-  ).rows[0];
-  if (session.expectedAccountId !== undefined && user?.id !== session.expectedAccountId)
-    fail(401, "ACCOUNT_IDENTITY_CHANGED");
-  eligible(user);
-  const signed = await client.query(
-    'WITH locked_session AS MATERIALIZED (SELECT id,"expiresAt" FROM auth_session WHERE id=$1 AND "userId"=$2 AND token=$3 FOR UPDATE) SELECT id FROM locked_session WHERE "expiresAt">clock_timestamp()',
-    [session.id, session.userId, session.token],
-  );
-  if (signed.rowCount !== 1) fail(401, "AUTHENTICATION_REQUIRED");
-  return user;
-}
+const transaction = <T>(pool: Pool, body: (client: PoolClient) => Promise<T>): Promise<T> =>
+  safe(() => inTransaction(pool, body));
 async function entitled(client: PoolClient, user: CurrentAuthUser): Promise<boolean> {
   if (user.role === "owner") return true;
   return (
@@ -126,39 +75,21 @@ async function expected(client: PoolClient, id: string, wanted: number) {
 }
 
 export function createPeopleService({
-  accounts,
   auth,
   pool,
   now = () => new Date(),
 }: {
-  accounts: AccountService;
   auth: AuthService;
   pool: Pool;
   now?: () => Date;
 }) {
-  async function session(headers: Headers): Promise<SignedSession> {
-    try {
-      const expectedAccountId = headers.get("X-AhiBizz-Account-ID");
-      if (expectedAccountId !== null && !/^[A-Za-z0-9_-]{1,128}$/.test(expectedAccountId))
-        fail(400, "INVALID_PROFILE_INPUT");
-      const identity = await accounts.read(headers);
-      const value = await auth.api.getSession({
-        headers,
-        query: { disableCookieCache: true, disableRefresh: true },
-      });
-      if (!value?.session || value.session.userId !== identity.id || value.user.id !== identity.id)
-        fail(401, "AUTHENTICATION_REQUIRED");
-      return {
-        ...value.session,
-        ...(expectedAccountId === null ? {} : { expectedAccountId }),
-      };
-    } catch (error) {
-      rethrow(error);
-    }
-  }
+  const access = createAccountAccess(auth);
+  const session = (headers: Headers) => safe(() => access.session(headers));
   async function read(headers: Headers): Promise<PersonalProfile> {
     const current = await session(headers);
-    return transaction(pool, async (client) => profile(client, await authority(client, current)));
+    return transaction(pool, async (client) =>
+      profile(client, await access.authority(client, current, false, "read")),
+    );
   }
   return {
     read,
@@ -169,7 +100,7 @@ export function createPeopleService({
       const value = profileInput(input, clock),
         current = await session(headers);
       return transaction(pool, async (client) => {
-        const user = await authority(client, current);
+        const user = await access.authority(client, current);
         await expected(client, user.id, value.expectedVersion);
         const saved = await client.query(
           "INSERT INTO personal_profile(user_id,birth_date,city,country_code,bio,skills,work_status,version) VALUES($1,$2,$3,$4,$5,$6,$7,1) ON CONFLICT(user_id) DO UPDATE SET birth_date=EXCLUDED.birth_date,city=EXCLUDED.city,country_code=EXCLUDED.country_code,bio=EXCLUDED.bio,skills=EXCLUDED.skills,work_status=EXCLUDED.work_status,version=personal_profile.version+1,updated_at=now() WHERE personal_profile.version=$8",
@@ -196,7 +127,7 @@ export function createPeopleService({
       const kind = mediaKind(inputKind),
         current = await session(headers);
       return transaction(pool, async (client) => {
-        const user = await authority(client, current);
+        const user = await access.authority(client, current, false, "read");
         if (kind === "cover" && !(await entitled(client, user))) fail(403, "COVER_NOT_ALLOWED");
         return (
           (
@@ -223,7 +154,7 @@ export function createPeopleService({
       const image = await normalizeProfileImage(value.bytes, kind),
         current = await session(headers);
       return transaction(pool, async (client) => {
-        const user = await authority(client, current);
+        const user = await access.authority(client, current);
         if (kind === "cover" && !(await entitled(client, user))) fail(403, "COVER_NOT_ALLOWED");
         await expected(client, user.id, wanted);
         const next = await bumpVersion(client, user.id, wanted);
@@ -244,7 +175,7 @@ export function createPeopleService({
         wanted = version(value.expectedVersion),
         current = await session(headers);
       return transaction(pool, async (client) => {
-        const user = await authority(client, current);
+        const user = await access.authority(client, current);
         await expected(client, user.id, wanted);
         // Removing a private image remains allowed after an entitlement is revoked.
         await bumpVersion(client, user.id, wanted);
@@ -261,10 +192,9 @@ export type PeopleService = ReturnType<typeof createPeopleService>;
 let service: PeopleService | undefined;
 export function getPeopleService(): PeopleService | null {
   if (service) return service;
-  const accounts = getAccountService(),
-    auth = getAuthService(),
+  const auth = getAuthService(),
     pool = getAuthDatabasePool();
-  if (!accounts || !auth || !pool) return null;
-  service = createPeopleService({ accounts, auth, pool });
+  if (!auth || !pool) return null;
+  service = createPeopleService({ auth, pool });
   return service;
 }

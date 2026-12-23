@@ -425,7 +425,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             await deny(
               () => messaging.send(headers, personal.threadId, input, randomUUID()),
               400,
-              "INVALID_MESSAGING_INPUT",
+              "INVALID_PROFILE",
             );
           }
           assert.deepEqual(await snapshot(), before);
@@ -865,6 +865,25 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           const input = { q: business.title, pageSize: 20 };
           assert.equal((await publicDirectory.listPublic(input, false, viewer)).items.length, 0);
           assert.equal((await publicDirectory.listPublic(input)).items[0].id, business.id);
+          // The app reads the same list over the API, with its session cookie.
+          const { createDirectoryRequestHandler } = await import(
+            "../../src/server/directory-http.ts"
+          );
+          const directoryHttp = createDirectoryRequestHandler({
+            publicService: () => publicDirectory,
+            blockViewer: (headers) => blocks.searchFilter(headers).catch(() => null),
+          });
+          const listed = async (headers) => {
+            const query = new URLSearchParams({ q: business.title });
+            const response = await directoryHttp(
+              new Request(`https://ahibizz.test/api/directory/businesses?${query}`, { headers }),
+            );
+            assert.equal(response.headers.get("cache-control"), "no-store");
+            return (await response.json()).items.map(({ id }) => id);
+          };
+          assert.deepEqual(await listed(member.headers), []);
+          assert.deepEqual(await listed(other.headers), [business.id]);
+          assert.deepEqual(await listed({}), [business.id]);
           await blocks.set(bound, owner.user.id, false, 1);
           assert.equal((await blocks.list(bound, 1)).items.length, 0);
           assert.equal(

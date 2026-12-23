@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { readAccountChoices } from "../src/lib/account-choices";
 import { readChoiceChange } from "../src/server/account-choices";
-import { readExportParts } from "../src/server/account-export";
+import { createAccountExportService, readExportParts } from "../src/server/account-export";
 import { sisterBenefitsOn } from "../src/server/sister-benefits";
 
 test("a choice change takes only known keys with true or false", () => {
@@ -231,6 +231,44 @@ test("the export takes each known part once", () => {
   assert.deepEqual(readExportParts("reels"), ["reels"]);
   for (const bad of [null, "", "profil,profil", "lozinke", "profil,"])
     assert.throws(() => readExportParts(bad), { status: 400, code: "INVALID_EXPORT_PARTS" });
+});
+
+test("five archives an hour: the sixth reads nothing and says when to come back", async () => {
+  let count = 0,
+    archives = 0;
+  const key: unknown[] = [];
+  const service = createAccountExportService(
+    {
+      api: {
+        getSession: async () => ({ session: { id: "s", userId: "u1" }, user: { id: "u1" } }),
+      },
+    } as never,
+    {
+      query: async (_: string, values: unknown[]) => {
+        key.push(values[0]);
+        return { rows: [{ count: ++count, startedMs: Date.now() - 600_000 }] };
+      },
+      connect: async () => {
+        archives++;
+        throw new Error("a database that fails half way");
+      },
+    } as never,
+  );
+  for (let n = 0; n < 5; n++)
+    await assert.rejects(service.export(new Headers(), ["profile"]), { status: 503 });
+  // The five failed, and still they count.
+  await assert.rejects(service.export(new Headers(), ["profile"]), (error) => {
+    const { status, code, retryAfter } = error as {
+      status: number;
+      code: string;
+      retryAfter: number;
+    };
+    assert.deepEqual([status, code], [429, "TOO_MANY_REQUESTS"]);
+    assert.ok(retryAfter > 2900 && retryAfter <= 3000, String(retryAfter));
+    return true;
+  });
+  assert.equal(archives, 5);
+  assert.deepEqual(new Set(key), new Set(["account-export:u1"]));
 });
 
 test("brat or sestra is only wording: a nullable column with two values that turns on nothing", () => {

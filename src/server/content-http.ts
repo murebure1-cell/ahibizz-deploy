@@ -1,6 +1,7 @@
 import { type ArticleSummary, articleCategory, articleSlug } from "../lib/content-hub";
 import { AccountAccessError } from "./auth/accounts";
 import { articleFilters, type createContentHub } from "./content-hub";
+import { readJson } from "./flat-json";
 
 type ContentHub = Pick<
   ReturnType<typeof createContentHub>,
@@ -28,34 +29,6 @@ function summary(article: ArticleSummary) {
 function failure(error: unknown) {
   if (error instanceof AccountAccessError) return reply({ code: error.code }, error.status);
   return reply({ code: "CONTENT_UNAVAILABLE" }, 503);
-}
-
-async function bodyWithin(request: Request, limit: number) {
-  const reader = request.body?.getReader();
-  if (!reader) return "";
-  const chunks: Uint8Array[] = [];
-  let length = 0;
-  try {
-    while (true) {
-      const part = await reader.read();
-      if (part.done) break;
-      length += part.value.byteLength;
-      if (length > limit) {
-        await reader.cancel();
-        throw new AccountAccessError(413, "REQUEST_TOO_LARGE");
-      }
-      chunks.push(part.value);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-  const bytes = new Uint8Array(length);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.length;
-  }
-  return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
 }
 
 /**
@@ -131,14 +104,16 @@ export function createContentHttpHandler(options: {
           "application/json"
         )
           return reply({ code: "INVALID_CONTENT_TYPE" }, 415);
-        let input: unknown;
-        try {
-          input = JSON.parse(await bodyWithin(request, 256));
-        } catch (error) {
-          if (error instanceof AccountAccessError) throw error;
-          return reply({ code: "INVALID_ARTICLE" }, 400);
-        }
-        const body = input as Record<string, unknown> | null;
+        const body = (await readJson(
+          request,
+          256,
+          () => {
+            throw new AccountAccessError(400, "INVALID_ARTICLE");
+          },
+          () => {
+            throw new AccountAccessError(413, "REQUEST_TOO_LARGE");
+          },
+        )) as Record<string, unknown> | null;
         if (
           !body ||
           typeof body !== "object" ||

@@ -9,17 +9,13 @@ import { msg } from "./i18n/translate";
 import { isPackageId, type PackageId } from "./packages";
 
 /** The four drawn materials. Enterprise is an offer, not a package: only the landing shows it. */
-export const memberTiers = ["basic", "startup", "business", "enterprise"] as const;
-export type MemberTier = (typeof memberTiers)[number];
+export type MemberTier = "basic" | "startup" | "business" | "enterprise";
 export const memberTierNames: Record<MemberTier, string> = {
   basic: "Basic",
   startup: "Startup",
   business: "Business",
   enterprise: "Enterprise",
 };
-export function isMemberTier(value: unknown): value is MemberTier {
-  return typeof value === "string" && (memberTiers as readonly string[]).includes(value);
-}
 
 /** Member numbers are written AB- and at least six digits: AB-000128. */
 export function formatMemberNumber(value: number): string {

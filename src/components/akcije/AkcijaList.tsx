@@ -2,9 +2,8 @@ import Link from "next/link";
 import type { Locale } from "../../lib/i18n/locales";
 import type { Translate } from "../../lib/i18n/translate";
 import { offerBenefit, offerRepeatLabel, type PublicOffer } from "../../lib/offers";
-import { getAuthDatabasePool } from "../../server/auth/service";
 import { getLocale, getTranslator } from "../../server/i18n";
-import { readPublicOffers } from "../../server/offers/service";
+import { businessPageOffers } from "../../server/offers/service";
 import styles from "./akcije.module.css";
 
 /** Live offers as cards: the business, the offer, the benefit; each leads to the business. */
@@ -45,9 +44,7 @@ export function AkcijaList({
 
 /** "Akcije" on a business's own page: its live offers, if it has any. */
 export async function BusinessAkcijeBlock({ businessId }: { businessId: string }) {
-  const pool = getAuthDatabasePool();
-  if (!pool) return null;
-  const offers = await readPublicOffers(pool, { businessId, limit: 10 }).catch(() => []);
+  const offers = await businessPageOffers(businessId);
   if (offers.length === 0) return null;
   const [t, locale] = await Promise.all([getTranslator(), getLocale()]);
   return (
