@@ -65,17 +65,16 @@ const serviceColumns =
   'id, name, duration_minutes AS "durationMinutes", price_minor AS "priceMinor", active, description, photo_slots::int[] AS "photoSlots"';
 const entryColumns =
   'e.id, e.business_id AS "businessId", e.business_title AS "businessTitle", e.business_owner_user_id AS "businessOwnerId", e.timezone, e.kind, e.service_id AS "serviceId", e.service_name AS "serviceName", e.duration_minutes AS "durationMinutes", e.price_minor AS "priceMinor", e.starts_at AS "startsAt", e.ends_at AS "endsAt", e.status, e.version, e.customer_user_id AS "customerId", e.client_name AS "clientName", e.client_email AS "clientEmail", e.client_phone AS "clientPhone", e.staff_id AS "staffId", e.staff_name AS "staffName", e.staff_woman AS "staffWoman", e.women_only AS "womenOnly", e.addons, e.note, e.parallel, e.proposed_starts_at AS "proposedStartsAt", e.proposed_ends_at AS "proposedEndsAt"';
-// The owner's calendar only. Which visit this is: confirmed and held appointments of the same
-// client before this one, plus this one; a member is matched by account, a client the owner
-// wrote in by phone (unknown without one). The photo is the one her public profile shows.
-const calendarColumns = `${entryColumns},
-  CASE WHEN e.kind='block' OR (e.kind='manual' AND e.client_phone IS NULL) THEN NULL ELSE 1 + (
-    SELECT count(*)::int FROM booking_entry p
-    WHERE p.business_id=e.business_id AND p.id<>e.id AND p.kind=e.kind
-      AND p.status IN ('confirmed','completed') AND (p.starts_at,p.id) < (e.starts_at,e.id)
-      AND CASE WHEN e.kind='customer' THEN p.customer_user_id=e.customer_user_id
-          ELSE regexp_replace(p.client_phone,'[^0-9+]','','g')=regexp_replace(e.client_phone,'[^0-9+]','','g') END
-  ) END AS "visitCount",
+// The owner's calendar only: business $1 up to $3. Which visit this is: confirmed and held
+// appointments of the same client before this one, plus this one; a member is matched by account,
+// a client the owner wrote in by phone (unknown without one). One pass over the business's
+// entries. The photo is the one her public profile shows.
+const calendarVisits = `SELECT id, (1 + count(*) FILTER (WHERE status IN ('confirmed','completed')) OVER (
+    PARTITION BY kind, COALESCE(customer_user_id, regexp_replace(client_phone,'[^0-9+]','','g'))
+    ORDER BY starts_at, id ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING))::int AS visit
+  FROM booking_entry WHERE business_id=$1 AND starts_at<$3
+    AND (kind='customer' OR (kind='manual' AND client_phone IS NOT NULL))`;
+const calendarColumns = `${entryColumns}, v.visit AS "visitCount",
   (SELECT i.version FROM personal_profile pp
      JOIN personal_profile_image i ON i.user_id=pp.user_id AND i.kind='photo'
      JOIN auth_user cu ON cu.id=pp.user_id
@@ -743,7 +742,9 @@ export function createBookingService({
         owner(ctx.actor, ctx.business);
         const rows = (
           await client.query<EntryRow>(
-            `SELECT ${calendarColumns} FROM booking_entry e WHERE e.business_id=$1 AND e.starts_at<$3 AND e.ends_at>$2 ORDER BY e.starts_at,e.id LIMIT 5001`,
+            `WITH visits AS (${calendarVisits})
+             SELECT ${calendarColumns} FROM booking_entry e LEFT JOIN visits v ON v.id=e.id
+             WHERE e.business_id=$1 AND e.starts_at<$3 AND e.ends_at>$2 ORDER BY e.starts_at,e.id LIMIT 5001`,
             [id, value.from, value.to],
           )
         ).rows;
