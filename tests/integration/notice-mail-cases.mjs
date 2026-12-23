@@ -1,10 +1,9 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { decisionHref } from "../../src/components/admin/decision-actions.ts";
 import { createAccountBlocksService } from "../../src/server/account-blocks.ts";
-import { readAdminAlertItems } from "../../src/server/admin-alerts.ts";
-import { readAdminDecisionRows } from "../../src/server/admin-decisions.ts";
+import { readLog } from "../../src/server/admin/log.ts";
 import { emailContent } from "../../src/server/auth/mail.ts";
+import { readHeldEvents } from "../../src/server/billing/admin.ts";
 import { createMessagingService } from "../../src/server/messaging/service.ts";
 import {
   deliverNextNoticeMail,
@@ -99,11 +98,11 @@ export async function testNoticeMail(
         expectedVersion: sent.version,
         reason: "Dodaj tačnu adresu djelatnosti.",
       });
-      const waiting = (await readAdminDecisionRows(pool)).rows.find(
-        (row) => row.kind === "djelatnost" && row.id === draft.id && row.column === "dopuna",
+      const { rows: log } = await readLog(pool, { show: "odluke", q: "", page: 1 });
+      assert.deepEqual(
+        [log[0].what, log[0].subject],
+        ["Djelatnost vraćena na dopunu", `${draft.title}: Dodaj tačnu adresu djelatnosti.`],
       );
-      assert.ok(waiting);
-      assert.equal(decisionHref(waiting), null);
       delivered.push(...(await drain()));
       const again = await directory.publish(holder.headers, draft.id, {
         expectedVersion: returned.version,
@@ -219,16 +218,16 @@ export async function testNoticeMail(
       assert.equal(more.length, 0);
       assert.equal(payment.subject, "iznos se ne slaže");
       assert.equal(payment.business, null);
-      assert.equal(payment.url, `${baseURL}/administracija?odjeljak=clanarine`);
-      // It stands among the alerts until somebody deals with it, and only then goes away.
-      const alert = async () =>
-        (await readAdminAlertItems(pool)).find((item) => item.id === `uplata:${event}`);
-      assert.equal((await alert())?.detail, "iznos se ne slaže");
+      assert.equal(payment.url, `${baseURL}/administracija?odjeljak=uplate`);
+      // It waits until somebody deals with it, and only then goes away.
+      const held = async () =>
+        (await readHeldEvents(pool, "test")).find((item) => item.inboxId === event);
+      assert.equal((await held())?.outcome, "amount_mismatch");
       await pool.query(
         "UPDATE billing_webhook_inbox SET resolved_at=now(),resolved_by=$2,resolution_note='Vraćeno.' WHERE id=$1",
         [event, owner.user.id],
       );
-      assert.equal(await alert(), undefined);
+      assert.equal(await held(), undefined);
       // The same fault is told once a day, also after a restart, which forgets what it told.
       const problem = { key: "mail", title: "Slanje emailova", detail: "Ne radi" };
       const day = Date.parse("2026-12-23T10:00:00Z");
@@ -354,6 +353,15 @@ export async function testNoticeMail(
         const [mail] = (await drain()).filter((message) => message.kind === "support-received");
         assert.equal(mail.to, writer.user.email);
         assert.equal(mail.question, "Kako da dodam drugu djelatnost?");
+        // The administration's answer goes out in its own e-mail (0134).
+        const [request] = (await support.pending(owner.headers, 0)).requests.filter(
+          (row) => row.reference === reference,
+        );
+        await support.answer(bound(owner), request.id, "Iz Mojih djelatnosti.");
+        const [answered] = (await drain()).filter((message) => message.kind === "support-answered");
+        assert.equal(answered.to, writer.user.email);
+        assert.equal(answered.question, "Kako da dodam drugu djelatnost?");
+        assert.equal(answered.answer, "Iz Mojih djelatnosti.");
       },
     );
 

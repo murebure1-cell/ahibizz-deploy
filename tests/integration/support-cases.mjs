@@ -210,4 +210,83 @@ export async function verifySupportRequests({ auth, pool, owner, member, other }
       .rows[0].count,
     1,
   );
+
+  // "Pošalji i zatvori" (0134): the answer closes the question, stands on /nalog/pitanja, and
+  // leaves one notification and one e-mail, however many times it is sent.
+  const refused = (status, code) => (e) => e.status === status && e.code === code;
+  const asMember = new Headers(member.headers),
+    asOwner = new Headers(owner.headers);
+  asMember.set("X-AhiBizz-Account-ID", member.user.id);
+  asOwner.set("X-AhiBizz-Account-ID", owner.user.id);
+  const reference = `ostalo--${randomUUID()}`;
+  await inbox.submit(member.headers, "help", reference, "Kako da dodam drugi broj?");
+  const [question] = (await own()).filter((row) => row.reference === reference);
+  assert.deepEqual(
+    (await inbox.pending(owner.headers, 0, question.id)).requests.map((row) => row.id),
+    [question.id],
+  );
+  assert.deepEqual((await inbox.pending(owner.headers, 0, randomUUID())).requests, []);
+  await assert.rejects(inbox.answer(asMember, question.id, "Ovako."), (e) => e.status === 403);
+  await assert.rejects(
+    inbox.answer(switched, question.id, "Ovako."),
+    refused(401, "ACCOUNT_IDENTITY_CHANGED"),
+  );
+  for (const words of ["", "   ", "a".repeat(2001), 5])
+    await assert.rejects(
+      inbox.answer(asOwner, question.id, words),
+      refused(400, "INVALID_REQUEST"),
+    );
+  await assert.rejects(inbox.answer(asOwner, "nije-id", "Ovako."), refused(400, "INVALID_REQUEST"));
+  await Promise.all(
+    [1, 2].map(() => inbox.answer(asOwner, question.id, " Uredi djelatnost,\r\npa Kontakt. ")),
+  );
+  await assert.rejects(
+    inbox.answer(asOwner, question.id, "Nešto drugo."),
+    refused(409, "REQUEST_CHANGED"),
+  );
+  // What is not a question has no answer.
+  const [erasure] = await own();
+  assert.equal(erasure.subject, "deletion");
+  await assert.rejects(
+    inbox.answer(asOwner, erasure.id, "Ovako."),
+    refused(409, "REQUEST_CHANGED"),
+  );
+  const [asked1] = (await inbox.own(member.headers)).filter((row) => row.id === question.id);
+  assert.equal(asked1.answer, "Uredi djelatnost,\npa Kontakt.");
+  assert.equal(asked1.details, "Kako da dodam drugi broj?");
+  assert.ok(asked1.closedAt >= asked1.askedAt);
+  assert.ok(!(await inbox.own(other.headers)).some((row) => row.id === question.id));
+  assert.deepEqual(
+    (
+      await pool.query(
+        "SELECT kind,action,recipient_id AS recipient FROM account_activity WHERE subject_id=$1",
+        [question.id],
+      )
+    ).rows,
+    [{ kind: "support", action: "reply", recipient: member.user.id }],
+  );
+  assert.equal(
+    (
+      await pool.query(
+        "SELECT count(*)::int AS count FROM account_notice_mail WHERE kind='support-answered' AND support_request_id=$1",
+        [question.id],
+      )
+    ).rows[0].count,
+    1,
+  );
+  // Closed without words: she sees that it is closed, and hears nothing.
+  const quiet = `ostalo--${randomUUID()}`;
+  await inbox.submit(member.headers, "help", quiet, "Hvala na svemu.");
+  const [thanks] = (await own()).filter((row) => row.reference === quiet);
+  await resolveSupportRequest(inbox, owner.headers, owner.user.id, thanks.id);
+  const [closed] = (await inbox.own(member.headers)).filter((row) => row.id === thanks.id);
+  assert.deepEqual([closed.answer, Boolean(closed.closedAt)], [null, true]);
+  assert.equal(
+    (
+      await pool.query("SELECT count(*)::int AS count FROM account_activity WHERE subject_id=$1", [
+        thanks.id,
+      ])
+    ).rows[0].count,
+    0,
+  );
 }

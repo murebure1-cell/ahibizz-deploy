@@ -183,6 +183,8 @@ export type ReviewModerationItem = PublicReview & {
   guest: { confirmed: boolean } | null;
   /** The proof, if one was added: null while the administration has not decided. */
   proof: { decision: "accepted" | "rejected" | null } | null;
+  /** What the owner of the business answered. */
+  reply: string | null;
 };
 export type ReviewModerationPage = {
   items: ReviewModerationItem[];
@@ -468,6 +470,7 @@ export function readReviewModerationPage(value: unknown): ReviewModerationPage {
         proof: proof
           ? { decision: (proof.decision as "accepted" | "rejected" | null) ?? null }
           : null,
+        reply: typeof r.reply === "string" ? r.reply : null,
       };
     }),
   };
@@ -609,6 +612,13 @@ export const reviewReportReasons = {
 } as const;
 export type ReviewReportReason = keyof typeof reviewReportReasons;
 export const reviewReportReasonIds = Object.keys(reviewReportReasons) as ReviewReportReason[];
+/** The same reasons as the administration reads them, in Bosnian only (docs/I18N.md). */
+export const reviewComplaints: Record<ReviewReportReason, string> = {
+  no_such_guest: "Vlasnik kaže da gost nije bio",
+  inaccurate: "Vlasnik kaže da podaci nisu tačni",
+  insult: "Vlasnik kaže da je to uvreda",
+  competitor: "Vlasnik kaže da piše konkurencija",
+};
 export function reviewReportReason(value: unknown): value is ReviewReportReason {
   return typeof value === "string" && Object.hasOwn(reviewReportReasons, value);
 }

@@ -175,13 +175,12 @@ export const akcije: Messages = {
     "دفعة بانتظار التحقق",
     "Bir ödeme kontrol bekliyor",
   ],
-  "Otvori Članarine i provjeri je: član možda nema ono što je platio.": [
-    "Open Memberships and check it: the member may not have what they paid for.",
-    "Öffne die Mitgliedschaften und prüfe sie: Das Mitglied hat vielleicht nicht bekommen, was es bezahlt hat.",
-    "افتح العضويات وتحقق منها: قد لا يكون العضو قد حصل على ما دفع ثمنه.",
-    "Üyelikleri aç ve kontrol et: üye, ödediği şeyi almamış olabilir.",
+  "Otvori Kredite i uplate i provjeri je: član možda nema ono što je platio.": [
+    "Open Credits and payments and check it: the member may not have what they paid for.",
+    "Öffne Credits und Zahlungen und prüfe sie: Das Mitglied hat vielleicht nicht bekommen, was es bezahlt hat.",
+    "افتح الأرصدة والمدفوعات وتحقق منها: قد لا يكون العضو قد حصل على ما دفع ثمنه.",
+    "Krediler ve ödemeleri aç ve kontrol et: üye, ödediği şeyi almamış olabilir.",
   ],
-  "Stanje sistema": ["System status", "Systemstatus", "حالة النظام", "Sistem durumu"],
   "Djelatnost je objavljena": [
     "The business is published",
     "Das Unternehmen ist veröffentlicht",

@@ -1,7 +1,7 @@
 import type { PoolClient } from "pg";
 import { type AdminStatistics, csv, type StatisticsPeriod } from "../lib/admin-overview";
 import { isPackageId, type PackageId, packageName } from "../lib/packages";
-import { localToday } from "./admin-overview";
+import { localToday, readPositive } from "./admin-overview";
 
 type Query = Pick<PoolClient, "query">;
 
@@ -97,9 +97,8 @@ export async function readAdminStatisticsRows(
   const packages = await client.query<{ package: PackageId; n: number }>(
     `SELECT COALESCE(p.package,'basic') AS package, count(*)::int AS n
      FROM auth_user u LEFT JOIN account_package p ON p.user_id=u.id
+     -- The same members "Članarine" counts.
      WHERE u.account_kind='personal' AND u.erased_at IS NULL AND u.role='member' AND NOT u.founder
-       AND EXISTS (SELECT 1 FROM directory_business b WHERE b.owner_user_id=u.id
-                   AND b.deleted_at IS NULL AND b.status<>'archived')
      GROUP BY 1`,
   );
   const hours = await client.query<{ weekday: number; hour: number; views: number }>(
@@ -124,6 +123,7 @@ export async function readAdminStatisticsRows(
     },
     packages: counts,
     hours: hours.rows,
+    positive: await readPositive(client),
   };
 }
 

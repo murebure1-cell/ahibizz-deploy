@@ -1,17 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { type ReactNode, useCallback, useState } from "react";
+import { type ReactNode, useCallback } from "react";
 import { accountShortcuts as path } from "../../lib/account-shortcuts";
 import { type ActivityRow, activityTarget } from "../../lib/activity";
 import { inboxShows } from "../../lib/arrivals";
 import type { HeaderMenuAccount } from "../../lib/header-access";
 import type { NavigationDestination } from "../../lib/header-navigation";
 import { msg } from "../../lib/i18n/translate";
-import { forgetRememberedArea } from "../../lib/location-area-storage";
-import { clearBrowserMessagingRecovery } from "../../lib/messaging-recovery-storage";
 import { moderationPaths } from "../../lib/moderation";
-import { useAppAppearance } from "../appearance/AppAppearance";
+import { ThemeSwitch } from "../appearance/ThemeSwitch";
 import { Icon } from "../Icon";
 import { LanguagePicker } from "../i18n/LanguagePicker";
 import { useT } from "../i18n/LocaleProvider";
@@ -19,7 +17,8 @@ import { useBanner } from "../ui/Toast";
 import { AccountSwitch } from "./AccountSwitch";
 import styles from "./account-quick-menu.module.css";
 import { useActivityWatch } from "./activity-watch";
-import { UnreadDot } from "./UnreadDot";
+import { UnreadDot, UnreadThreads } from "./UnreadDot";
+import { useSignOut } from "./use-sign-out";
 
 type QuickMenuProps = {
   account: HeaderMenuAccount;
@@ -35,7 +34,11 @@ export function AccountQuickMenu(props: QuickMenuProps) {
   );
 }
 
-/** Everyday account destinations. Theme, blocked people and help live in settings and the app groups. */
+/**
+ * Everyday account destinations. Blocked people and help live in settings and the app groups; what
+ * the web bar leaves to this menu (`wide`: the number at Poruke, switching the account, the
+ * founder's way into the administration, the theme) shows only beside that bar.
+ */
 function PersonalQuickMenu({ account, currentHref, close }: QuickMenuProps) {
   const t = useT();
   // Only an account the administration marked "Inspektor" sees its tasks here. The server says
@@ -95,7 +98,9 @@ function PersonalQuickMenu({ account, currentHref, close }: QuickMenuProps) {
           {initials || "A"}
         </span>
         <span className={styles.profileText}>
-          <span>{t("Moj profil")}</span>
+          {/* On a computer /nalog is "Pregled"; "Moj profil" is an item of the menu beside it. */}
+          <span className={styles.narrow}>{t("Moj profil")}</span>
+          <span className={styles.wide}>{t("Pregled")}</span>
           <strong>{account.name}</strong>
         </span>
         <Icon name="arrow" />
@@ -105,6 +110,7 @@ function PersonalQuickMenu({ account, currentHref, close }: QuickMenuProps) {
         {link(
           { href: "/nalog?odjeljak=poruke", label: msg("Poruke"), icon: "message" },
           styles.tile,
+          <UnreadThreads className={styles.wide} />,
         )}
       </div>
       <div className={styles.groups}>
@@ -143,6 +149,16 @@ function PersonalQuickMenu({ account, currentHref, close }: QuickMenuProps) {
           <UnreadDot />,
         )}
         {link({ href: path.settings, label: msg("Postavke"), icon: "sliders" })}
+        <div className={styles.wide}>
+          {account.founder &&
+            account.role !== "owner" &&
+            link({
+              href: "/prijava?administracija=1",
+              label: msg("Ulaz u administraciju"),
+              icon: "shield",
+            })}
+          <AccountSwitch currentId={account.id} buttonClassName={styles.row} />
+        </div>
       </div>
       <div className={styles.publish}>
         {link({ href: path.newBusiness, label: msg("Dodaj djelatnost"), icon: "shop" })}
@@ -211,42 +227,25 @@ export function AccountMenuFooter({
   close: () => void;
 }) {
   const t = useT();
-  const { resetAppearance } = useAppAppearance();
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-  async function logout() {
-    if (saving) return;
-    setSaving(true);
-    setError("");
-    try {
-      const response = await fetch("/api/auth/sign-out", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: "{}",
-      });
-      if (!response.ok || (await response.json()).ok !== true) throw new Error("logout");
-      clearBrowserMessagingRecovery(account.id);
-      forgetRememberedArea();
-      resetAppearance();
-      close();
-      window.location.assign("/prijava");
-    } catch {
-      setError(t("Odjava nije uspjela. Pokušaj ponovo."));
-      setSaving(false);
-    }
-  }
+  const { leaving, failed, signOut } = useSignOut(account.id);
   return (
     <div className={styles.preferences}>
       <LanguagePicker className={styles.language} />
+      {!account.administration && (
+        <div className={`${styles.wide} ${styles.look}`}>
+          {t("Izgled")}
+          <ThemeSwitch account />
+        </div>
+      )}
       <button
         type="button"
         className={styles.logout}
-        disabled={saving}
-        onClick={() => void logout()}
+        disabled={leaving}
+        onClick={() => void signOut().then((left) => left && close())}
       >
         <Icon name="external" /> {t("Odjavi se")}
       </button>
-      {error && <p role="alert">{error}</p>}
+      {failed && <p role="alert">{t("Odjava nije uspjela. Pokušaj ponovo.")}</p>}
     </div>
   );
 }

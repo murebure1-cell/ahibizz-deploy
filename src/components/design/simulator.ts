@@ -9,7 +9,6 @@ export const screens = [
   ["profile", "Lični profil"],
   ["messages", "Poruke"],
   ["booking", "Termini"],
-  ["admin", "Administracija"],
 ] as const satisfies readonly (readonly [Exclude<DesignScreen, "global">, string])[];
 
 export type SimulatorScreen = (typeof screens)[number][0];
@@ -38,6 +37,5 @@ export function screenForPath(url: URL): SimulatorScreen | null {
         ? "booking"
         : "account";
   if (path.startsWith("/poruke")) return "messages";
-  if (path === "/administracija") return "admin";
   return null;
 }

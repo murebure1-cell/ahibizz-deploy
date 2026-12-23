@@ -9,8 +9,8 @@ import {
   blocksRequest,
 } from "../../lib/account-blocks";
 import { accountDate } from "../../lib/display-date";
+import { profileInitials } from "../../lib/people";
 import { useT } from "../i18n/LocaleProvider";
-import { profileInitials } from "../people/PersonalProfileCard";
 import { Switch } from "../ui/Switch";
 import styles from "./blocks.module.css";
 

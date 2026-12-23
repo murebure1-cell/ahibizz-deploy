@@ -179,9 +179,15 @@ export function createModerationService(auth: AuthService, pool: Pool) {
   }
 
   return {
-    /** Screen 4: open reports and inspections, or the resolved ones. */
-    async queue(headers: Headers, stateInput: unknown, page: number): Promise<ModerationQueue> {
+    /** Screen 4: open reports and inspections, or the resolved ones; with `idInput` only that one. */
+    async queue(
+      headers: Headers,
+      stateInput: unknown,
+      page: number,
+      idInput: string | null = null,
+    ): Promise<ModerationQueue> {
       const state = readQueueState(stateInput);
+      const id = idInput === null ? null : moderationUuid(idInput);
       if (!Number.isSafeInteger(page) || page < 0 || page > 9999) refuse(400, "INVALID_REQUEST");
       return admin(headers, "read", async (client, actor) => {
         const { reports, inspections, reviewReports } = queueStates[state];
@@ -212,8 +218,15 @@ export function createModerationService(auth: AuthService, pool: Pool) {
                NULL, NULL, NULL, NULL, NULL, 0, rr.reason
              FROM business_review_report rr JOIN directory_business b ON b.id = rr.business_id
              WHERE rr.status = ANY($5::text[])
-           ) items ORDER BY ${order} LIMIT $3 OFFSET $4`,
-          [reports, inspections, moderationPageSize + 1, page * moderationPageSize, reviewReports],
+           ) items WHERE $6::uuid IS NULL OR id = $6 ORDER BY ${order} LIMIT $3 OFFSET $4`,
+          [
+            reports,
+            inspections,
+            moderationPageSize + 1,
+            page * moderationPageSize,
+            reviewReports,
+            id,
+          ],
         );
         const counted = await client.query<{ count: number }>(
           `SELECT ((SELECT count(*) FROM business_report WHERE status = 'open')

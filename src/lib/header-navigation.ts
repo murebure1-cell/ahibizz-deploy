@@ -75,7 +75,6 @@ export const navigation = {
   map: "/mapa",
   reels: "/reels",
   messages: accountSectionPath("messages"),
-  appointments: accountShortcuts.appointments,
   publish: accountShortcuts.newBusiness,
   account: "/nalog",
   administration: "/administracija",
@@ -118,9 +117,9 @@ export function dockDestinationsFor(administration: boolean): readonly Navigatio
 }
 
 /**
- * The web top menu (from 1000px): a guest's or an unread account's four, a member's six. The
- * administration account gets the administration and the content in place of its own messages
- * and appointments.
+ * The web top menu (from 1000px): the same four for everyone; what is a member's own stands in
+ * her side menu (lib/account-navigation.ts) and under her avatar. The administration account gets
+ * the administration and the content beside them.
  */
 export function webMenuDestinations(
   access: HeaderAccess,
@@ -133,11 +132,6 @@ export function webMenuDestinations(
     { href: navigation.reels, label: msg("Reels"), icon: "play" },
   ];
   if (access === "owner" && administration) destinations.push(...administrationPlaces);
-  else if (access === "member" || access === "owner")
-    destinations.push(
-      { href: navigation.messages, label: msg("Poruke"), icon: "message" },
-      { href: navigation.appointments, label: msg("Moji termini"), icon: "calendar" },
-    );
   return destinations;
 }
 
@@ -146,16 +140,12 @@ export function webMenuCurrent(pathname: string, query: URLSearchParams): string
   if (pathname === navigation.map || pathname.startsWith(`${navigation.map}/`))
     return navigation.map;
   const current = headerCurrentDestination(pathname, query);
-  // The appointment history is a view of the same appointments.
-  if (current === accountShortcuts.appointmentHistory) return navigation.appointments;
   if (pathname === navigation.content || pathname.startsWith(`${navigation.content}/`))
     return navigation.content;
   const destinations: string[] = [
     navigation.home,
     navigation.search,
     navigation.reels,
-    navigation.messages,
-    navigation.appointments,
     navigation.administration,
   ];
   return destinations.includes(current) ? current : null;

@@ -1,18 +1,9 @@
 export type DesignVariant = "base" | "mobile" | "dark" | "mobileDark";
-export const homeCoverPhotos = {
-  community: { label: "Poslovna zajednica", src: "/images/home-cover.jpg" },
-  studio: { label: "Studio", src: "/preview/studio.webp" },
-  service: { label: "Servis", src: "/preview/service.webp" },
-  home: { label: "Uređenje doma", src: "/preview/home.webp" },
-  cafe: { label: "Ugostiteljstvo", src: "/preview/cafe.webp" },
-} as const;
-type HomeCoverPhotoId = keyof typeof homeCoverPhotos;
-export function homeCoverId(value: unknown): HomeCoverPhotoId {
-  if (value === undefined) return "community";
-  if (typeof value === "string" && Object.hasOwn(homeCoverPhotos, value))
-    return value as HomeCoverPhotoId;
-  return invalid();
-}
+// Saved designs still name a cover photo; the home has none any more, so the editor offers none.
+export const homeCoverPhotos = ["community", "studio", "service", "home", "cafe"] as const;
+type HomeCoverPhotoId = (typeof homeCoverPhotos)[number];
+const homeCoverId = (value: unknown): HomeCoverPhotoId =>
+  value === undefined ? "community" : (homeCoverPhotos.find((id) => id === value) ?? invalid());
 export type VisualDesign = {
   rules: Record<string, Partial<Record<DesignVariant, Record<string, string>>>>;
   homeOrder: string[];
@@ -30,7 +21,6 @@ export type DesignScreen =
   | "account"
   | "messages"
   | "booking"
-  | "admin"
   | "profile"
   | "auth";
 type DesignTarget = { id: string; label: string; selector: string; screen: DesignScreen };
@@ -97,10 +87,8 @@ export const designTargets: readonly DesignTarget[] = [
   target("business-profile", "Poslovni profil", "business"),
   target("account-panel", "Korisnički panel", "account"),
   target("account-summary", "Zaglavlje pregleda naloga", "account"),
-  target("account-metric", "Pločice pregleda naloga", "account"),
   target("messages-panel", "Poruke", "messages"),
   target("booking-panel", "Termini", "booking"),
-  target("admin-panel", "Administracija", "admin"),
   target("personal-profile", "Lični profil", "profile"),
   target("auth-form", "Prijava i registracija", "auth"),
   target("app-toggle", "Dugme menija", "global"),
@@ -112,16 +100,18 @@ export const designTargets: readonly DesignTarget[] = [
   target("business-cover", "Naslovnica djelatnosti", "business"),
   target("personal-name", "Ime na profilu", "profile"),
   target("auth-submit", "Dugme za prijavu", "auth"),
-  target("admin-heading", "Naslov administracije", "admin"),
   target("message-composer", "Polje za poruku", "messages"),
   target("booking-time", "Dostupni termin", "booking"),
-  target("account-sidebar", "Meni naloga", "account"),
-  target("home-photo", "Fotografija naslovnog banera", "home"),
   target("directory-photo", "Fotografija kartice", "search"),
   target("business-photo", "Fotografija poslovne naslovnice", "business"),
 ];
 // Read and preserve older saved designs without offering retired sections in the editor.
-const retiredHomeTargetIds = [
+const retiredTargetIds = [
+  "admin-panel",
+  "admin-heading",
+  "account-sidebar",
+  "account-metric",
+  "home-photo",
   "home-credits",
   "home-category-featured",
   "home-local-featured",
@@ -441,10 +431,7 @@ export function parseVisualDesign(input: unknown): VisualDesign {
     if (normalized) sectionTitles[id] = normalized;
   }
   design.sectionTitles = sectionTitles;
-  const targets = object(value.rules, [
-    ...designTargets.map(({ id }) => id),
-    ...retiredHomeTargetIds,
-  ]);
+  const targets = object(value.rules, [...designTargets.map(({ id }) => id), ...retiredTargetIds]);
   for (const [id, scopes] of Object.entries(targets)) {
     const scoped = object(scopes, variants);
     for (const variant of variants) {

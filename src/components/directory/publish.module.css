@@ -428,9 +428,8 @@
     -webkit-backdrop-filter: var(--blur-bar);
     backdrop-filter: var(--blur-bar);
   }
-  /* The flow has its own way out, so the site header and the account tabs step aside. */
-  :global(body):has(.flow[data-publish-flow])
-    :is(:global(.site-header), :global(.site-footer), :global([data-design="account-sidebar"])) {
+  /* The flow has its own way out, so the site header steps aside. */
+  :global(body):has(.flow[data-publish-flow]) :is(:global(.site-header), :global(.site-footer)) {
     display: none;
   }
 }

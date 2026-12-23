@@ -30,7 +30,7 @@ usluge: ne daje pravo na ulaganje, dobit ni finansiranje, ni značku identiteta 
 Tri paketa: **Basic**, **Startup**, **Business**. Paket određuje koliko djelatnosti nalog smije
 imati i koliko analitike vidi. Paket pripada nalogu, a ne pojedinoj djelatnosti; nalog bez upisa
 ima Basic **[postoji]**. Dok naplata na webu nije uključena (`AHIBIZZ_BILLING`), paket ručno mijenja administrator u
-`/administracija` → Nalozi → Odobreni → „Paket”, uz razlog koji ostaje zapisan **[postoji]**.
+`/administracija` → Članovi → kartica člana → „Promijeni članarinu”, uz razlog koji ostaje zapisan **[postoji]**.
 Kad je uključena, plaćena članarina paket postavlja sama, a ručna promjena ostaje moguća i
 naplata je ne poništava (izgrađeno 5. 12. 2026., nije pušteno; `docs/handover/DODO-PRIPREMA.md`).
 Stare oznake `basic`, `business`, `premium` žive samo u arhivi ranijih ugovora i ne koriste se.
@@ -355,8 +355,8 @@ potkategorije; tačan spisak ide vlasniku na potvrdu prije unosa.
     stranice), lista po stanju (nova, kontaktirana, prihvaćena, odbijena) u kojoj red pokazuje
     ime, email, grad i iznos, jedna prijava sa svim podacima, izmjena stanja i
     bilješka koju vidi samo administracija, te trajno brisanje uz potvrdu na samoj stranici.
-    Do liste vodi red „Prijave investitora” na početnoj administracije, s brojem novih; nove
-    prijave ulaze i u zbir „čeka odluku”.
+    Do liste vodi dio „Investitori” u meniju Članovi, s brojem novih; nove prijave stoje i na
+    „Danas” među onim što čeka.
   - U aplikaciji: red „Ahi investment” u Meniju vodi na ekran `/ahi-investment` (oznaka da su
     prijave otvorene, kratak opis, dugme „Prijavi se kao investitor” koje vodi na
     `/investment#prijava`, sedam modela i napomena da slanje biznis planova otvaramo naknadno).
@@ -672,7 +672,7 @@ Odluka vlasnika od 26. 11. 2026:
 - **Administracija ima svoj nalog**, „AhiBizz administracija“ (administracija@ahibizz.com; na prijavi se može upisati i `administrator`). Taj nalog odobrava naloge, objavljuje i odlučuje.
 - **Lični nalog osnivača je običan nalog** s oznakom „Osnivač AhiBizza“ (krunica, akcent oko fotografije na javnom profilu). Oznaka je uloga, a ne verifikacija.
 - **Bez ograničenja:** osnivač drži djelatnosti i objavljuje reelse koliko hoće. Administracija isto objavljuje reelse koliko hoće, u jednom danu također.
-- **Kako se odvaja** (Meni → Odvojena administracija):
+- **Kako se odvaja** (Sistem → Ko vodi administraciju):
   1. Osnivač, dok još ima ulogu vlasnika, napravi nalog.
   2. Lozinku bira sam, na jednokratnom linku koji vrijedi sat vremena. Lozinku nikad ne pravi ni ne vidi niko drugi.
   3. Doda taj nalog na uređaj (Prebaci nalog → Dodaj nalog).

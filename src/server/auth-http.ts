@@ -135,6 +135,9 @@ export function createAuthHttpHandler(options: {
         const body = await bodyWithinLimit(request);
         if (Object.keys(body).some((key) => !fields[path]?.includes(key)))
           return reply({ code: "UNEXPECTED_FIELD" }, 400);
+        // The library takes spaces for a name.
+        if (path === "/sign-up/email" && !String(body.name ?? "").trim())
+          return reply({ code: "INVALID_NAME" }, 400);
         if (path === "/sign-in/social") {
           if (typeof body.provider !== "string" || !social.has(body.provider))
             return reply({ code: "PROVIDER_NOT_FOUND" }, 404);

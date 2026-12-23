@@ -1,9 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { adminSectionPath } from "../../lib/admin-navigation";
 import { bosnianDateTime } from "../../lib/display-date";
-import { localeNames } from "../../lib/i18n/locales";
+import { type Locale, localeNames } from "../../lib/i18n/locales";
 import {
   accentProblem,
   contrast,
@@ -11,19 +10,21 @@ import {
   type LandingDoc,
   type LandingSection,
   type LandingSectionId,
+  type LandingText,
   type LandingTheme,
+  type LandingTranslation,
   landingImageUrl,
   landingPreviewPath,
   landingSectionIds,
   landingSectionNames,
+  type TranslatedLocale,
   translatedLocales,
   uncheckedTexts,
 } from "../../lib/landing-editor";
 import type { LandingTextField } from "../../server/landing-content";
 import type { LandingEditorState } from "../../server/landing-editor-store";
-import { Icon } from "../Icon";
-import { useT } from "../i18n/LocaleProvider";
-import { ScreenBar } from "../ui/Rows";
+import { phArrowUp, phEye, phEyeSlash } from "../ph-icons";
+import { PanelItem, PanelList, PanelSegment, Ph, panel } from "../ui/Panel";
 import { Sheet } from "../ui/Sheet";
 import {
   type LandingEditorReply,
@@ -33,107 +34,149 @@ import {
   setLandingText,
   uploadLandingImage,
 } from "./actions";
+import { landingChanges, oneAtATime } from "./draft";
+import { EditorFrame, type EditorPane, EditorParts, editor, ScaledPage } from "./EditorFrame";
 import styles from "./landing-editor.module.css";
 
-const devices = [
-  { id: "phone", label: "Telefon", width: 390 },
-  { id: "tablet", label: "Tablet", width: 768 },
-  { id: "desktop", label: "Računar", width: 1280 },
+const tabs = [
+  ["content", "Sadržaj"],
+  ["look", "Izgled"],
+  ["motion", "Animacija"],
+  ["theme", "Tema"],
 ] as const;
-type Device = (typeof devices)[number]["id"];
-type Tab = "content" | "look" | "motion" | "theme";
+const widths = [
+  ["narrow", "Uska"],
+  ["medium", "Kao sada"],
+  ["full", "Šira"],
+] as const;
+const backgrounds = [
+  ["theme", "Kao sada"],
+  ["soft", "Istaknuta"],
+] as const;
+const motions = [
+  ["built", "Kao sada", "Pokreti kakvi su napravljeni za ovaj dio."],
+  ["none", "Bez pokreta", "Ovaj dio stoji mirno."],
+] as const;
+
+type Change = (doc: LandingDoc) => LandingDoc;
+const noProblem = { message: "", conflict: false };
 
 /**
- * The landing editor (canvas "AhiBizz uređivač naslovne", 2026-12-08): the sections on the left
- * (order, hide), the draft drawn as the real page at phone, tablet or computer width, and the
- * chosen section's texts, look and motion on the right. Every change is saved to the draft at
- * once; visitors see nothing until he publishes. A changed text is translated into the four
- * other languages, which wait for his confirmation beside it.
+ * "Web stranica" (drawing "Urednik", 2026-12-23): the parts of the landing page with their order
+ * and the eye that hides one, the draft drawn as the real page, and the texts, look and motion of
+ * the chosen part. The draft saves itself, a choice at once and a text when its field is left;
+ * visitors see it once it is published. A changed text is translated into the four other
+ * languages, which wait to be confirmed beside it.
  */
 export function LandingEditor({
   actor,
   initial,
+  words,
   sectionTexts,
   sectionImages,
 }: {
   actor: string;
   initial: LandingEditorState;
+  /** The built texts that "Prijevodi" changed: the page shows them where this editor says nothing. */
+  words: Record<string, string>;
   sectionTexts: Record<LandingSectionId, LandingTextField[]>;
   sectionImages: Partial<Record<LandingSectionId, string[]>>;
 }) {
-  const t = useT();
+  // What the server has confirmed, and over it the changes that are still on their way there.
   const [state, setState] = useState(initial);
-  const [selected, setSelected] = useState<LandingSectionId>("hero");
-  const [device, setDevice] = useState<Device>("desktop");
-  const [tab, setTab] = useState<Tab>("content");
-  const [view, setView] = useState<"edit" | "history">("edit");
-  const [busy, setBusy] = useState("");
-  const [error, setError] = useState("");
-  const [confirming, setConfirming] = useState(false);
-  const [undo, setUndo] = useState<LandingDoc[]>([]);
+  const [shown, setShown] = useState<Change[]>([]);
+  const [inTurn] = useState(() => oneAtATime(initial));
+  const [writes, setWrites] = useState(0);
+  const [publishing, setPublishing] = useState(false);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
+  const [problem, setProblem] = useState(noProblem);
+  const [undo, setUndo] = useState<LandingDoc[]>([]);
+  // What stands in a field and is not in the draft yet, with the part it belongs to.
+  const [typed, setTyped] = useState<Record<string, { value: string; where: string }>>({});
+
+  const [selected, setSelected] = useState<LandingSectionId>("hero");
+  const [tab, setTab] = useState<(typeof tabs)[number][0]>("content");
+  const [width, setWidth] = useState(1280);
+  const [pane, setPane] = useState<EditorPane>("preview");
+  const [sheet, setSheet] = useState<"publish" | "history" | null>(null);
   const frame = useRef<HTMLIFrameElement>(null);
-  const stage = useRef<HTMLDivElement>(null);
-  const [room, setRoom] = useState({ width: 800, height: 700 });
 
-  const doc = state.draft;
+  const doc = shown.reduce((draft, change) => change(draft), state.draft);
   // Every section is always in the document (parseLandingDoc), so the chosen one is found.
-  const section = (doc.sections.find((item) => item.id === selected) ??
-    doc.sections[0]) as LandingSection;
+  const place = doc.sections.findIndex((item) => item.id === selected);
+  const section = doc.sections[place] as LandingSection;
+  const name = landingSectionNames[selected];
 
-  const take = useCallback((reply: LandingEditorReply) => {
+  /** A refusal is read until the next try, also when something sent beside it was accepted. */
+  function tryAgain() {
+    if (!writes && !problem.conflict) setProblem(noProblem);
+  }
+  async function write(
+    send: (now: LandingEditorState) => Promise<LandingEditorReply>,
+    { show, back }: { show?: Change; back?: boolean } = {},
+  ): Promise<boolean> {
+    tryAgain();
+    if (show) setShown((list) => [...list, show]);
+    setWrites((count) => count + 1);
+    const { before, reply } = await inTurn<LandingEditorReply>(send, {
+      ok: false,
+      message: "Veza je prekinuta i izmjena nije potvrđena. Pokušaj ponovo ili osvježi stranicu.",
+    });
     if (reply.ok) {
       setState(reply.state);
       setSavedAt(new Date());
-      setError("");
-      return true;
-    }
-    setError(reply.message);
-    return false;
-  }, []);
-
-  async function save(next: LandingDoc) {
-    setUndo((list) => [doc, ...list].slice(0, 30));
-    setState((current) => ({ ...current, draft: next }));
-    setBusy("save");
-    take(await saveLanding(actor, state.revision, next));
-    setBusy("");
+      if (back) setUndo((list) => list.slice(1));
+      else if (landingChanges(reply.state.draft, before.draft).length)
+        setUndo((list) => [before.draft, ...list].slice(0, 30));
+    } else setProblem({ message: reply.message, conflict: Boolean(reply.conflict) });
+    if (show) setShown((list) => list.filter((item) => item !== show));
+    setWrites((count) => count - 1);
+    return reply.ok;
   }
-  const change = (id: LandingSectionId, patch: Partial<LandingSection>) =>
-    save({
-      ...doc,
-      sections: doc.sections.map((item) => (item.id === id ? { ...item, ...patch } : item)),
+  /** A change of the whole draft is seen at once, and taken back when the server refuses it. */
+  const save = (show: Change) =>
+    write((now) => saveLanding(actor, now.revision, show(now.draft)), { show });
+  const restyle = (id: LandingSectionId, patch: Partial<LandingSection>) =>
+    void save((draft) => ({
+      ...draft,
+      sections: draft.sections.map((item) => (item.id === id ? { ...item, ...patch } : item)),
+    }));
+  const move = (by: -1 | 1) =>
+    void save((draft) => {
+      const sections = [...draft.sections];
+      const from = sections.findIndex((item) => item.id === selected);
+      sections.splice(Math.max(0, from + by), 0, ...sections.splice(from, 1));
+      return { ...draft, sections };
     });
-  function move(id: LandingSectionId, by: -1 | 1) {
-    const list = [...doc.sections];
-    const at = list.findIndex((item) => item.id === id);
-    const to = at + by;
-    if (to < 0 || to >= list.length) return;
-    const [moved] = list.splice(at, 1);
-    if (moved) list.splice(to, 0, moved);
-    void save({ ...doc, sections: list });
+  async function publish() {
+    setPublishing(true);
+    await write((now) => publishLanding(actor, now.revision));
+    setPublishing(false);
+    setSheet(null);
   }
-  async function back() {
-    const [previous, ...rest] = undo;
-    if (!previous) return;
-    setUndo(rest);
-    setBusy("save");
-    take(await saveLanding(actor, state.revision, previous));
-    setBusy("");
+  async function restore(version: string) {
+    await write((now) => restoreLanding(actor, now.revision, version));
+    setSheet(null);
   }
 
-  // The preview is the real page at the chosen width, shrunk to fit the stage.
-  useEffect(() => {
-    const element = stage.current;
-    if (!element) return;
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry) setRoom({ width: entry.contentRect.width, height: entry.contentRect.height });
-    });
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
-  const width = devices.find((item) => item.id === device)?.width ?? 1280;
-  const scale = Math.min(1, room.width / width);
+  function keep(id: string, value: string | undefined, where: string) {
+    if (value === undefined) tryAgain();
+    setTyped(({ [id]: _, ...rest }) =>
+      value === undefined ? rest : { ...rest, [id]: { value, where } },
+    );
+  }
+  /** What was typed stays in its field until the server has it, and longer if it went on. */
+  async function store(id: string, saving: Promise<boolean>) {
+    const sent = typed[id]?.value;
+    const saved = await saving;
+    if (saved)
+      setTyped(({ [id]: field, ...rest }) =>
+        field && field.value !== sent ? { ...rest, [id]: field } : rest,
+      );
+    return saved;
+  }
+
+  /** Marks the chosen part in the preview and brings it into view. */
   const mark = useCallback(() => {
     const page = frame.current?.contentDocument;
     if (!page) return;
@@ -146,569 +189,541 @@ export function LandingEditor({
     if (part && view)
       view.scrollTo({ top: part.getBoundingClientRect().top + view.scrollY, behavior: "instant" });
   }, [selected]);
-  useEffect(mark, [mark]);
+  // Again when a phone comes back to the preview: hidden, it had nothing to measure.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the pane is the trigger.
+  useEffect(mark, [mark, pane]);
+  // On a phone the computer's width would be too small to read.
+  useEffect(() => {
+    if (window.matchMedia("(max-width: 900px)").matches) setWidth(390);
+  }, []);
 
+  const [previous] = undo;
+  const changes = landingChanges(doc, state.published);
   const unchecked = uncheckedTexts(doc);
-  const changed = JSON.stringify(doc) !== JSON.stringify(state.published);
+  const busy = writes > 0;
+  // A translation whose text went back to the built one has no field that could still save it.
+  const unsaved =
+    Object.entries(typed).find(
+      ([id]) =>
+        !translatedLocales.some((locale) => id.startsWith(`${locale} `)) ||
+        doc.texts[id.slice(id.indexOf(" ") + 1)],
+    )?.[1].where ?? false;
 
   return (
-    <main id="glavni-sadrzaj" className={styles.editor}>
-      <ScreenBar
-        title="Uređivač naslovne"
-        backHref={adminSectionPath("content")}
-        backLabel={t("Sadržaj")}
-      />
-      <header className={styles.bar}>
-        <span className={styles.status} data-tone={changed ? "draft" : "live"}>
-          {busy === "save"
-            ? "Čuvam…"
-            : changed
-              ? `Nacrt${savedAt ? ` · sačuvano ${savedAt.toLocaleTimeString("bs-BA", { hour: "2-digit", minute: "2-digit" })}` : ""}`
-              : "Sve je objavljeno"}
-        </span>
-        <fieldset className={styles.devices}>
-          <legend className={styles.hidden}>Veličina pregleda</legend>
-          {devices.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              aria-pressed={device === item.id}
-              onClick={() => setDevice(item.id)}
-            >
-              {item.label}
-            </button>
-          ))}
-        </fieldset>
-        <div className={styles.actions}>
-          <button
-            type="button"
-            className={styles.ghost}
-            onClick={back}
-            disabled={!undo.length || Boolean(busy)}
-          >
-            Poništi
-          </button>
-          <button
-            type="button"
-            className={styles.ghost}
-            aria-pressed={view === "history"}
-            onClick={() => setView(view === "history" ? "edit" : "history")}
-          >
+    <EditorFrame
+      title="Web stranica"
+      draft={{
+        busy: publishing ? "publish" : busy ? "save" : null,
+        conflict: problem.conflict,
+        unsaved,
+        changed: changes.length > 0,
+        savedAt,
+      }}
+      problem={problem.message}
+      onUndo={
+        previous &&
+        (() =>
+          void write((now) => saveLanding(actor, now.revision, previous), {
+            show: () => previous,
+            back: true,
+          }))
+      }
+      actions={
+        <>
+          <button type="button" className={panel.quiet} onClick={() => setSheet("history")}>
             Historija
           </button>
           <button
             type="button"
-            className={styles.primary}
-            disabled={!changed || Boolean(busy)}
-            onClick={() => setConfirming(true)}
+            className={panel.main}
+            disabled={busy || problem.conflict || unsaved !== false || !changes.length}
+            onClick={() => setSheet("publish")}
           >
             Objavi
           </button>
-        </div>
-      </header>
-      {error && (
-        <p className={styles.error} role="alert">
-          {error}
-        </p>
-      )}
-
-      <div className={styles.body}>
-        <aside className={styles.sections} aria-label="Sekcije">
-          <h2>Sekcije</h2>
-          <ol>
-            {doc.sections.map((item, index) => (
-              <li key={item.id} data-selected={item.id === selected || undefined}>
+        </>
+      }
+      width={width}
+      onWidth={setWidth}
+      pane={pane}
+      onPane={setPane}
+      parts={
+        <>
+          <EditorParts
+            current={selected}
+            onChoose={(id) => {
+              setSelected(id);
+              if (tab === "theme") setTab("content");
+              setPane("fields");
+            }}
+            parts={doc.sections.map(({ id, hidden }) => ({
+              id,
+              name: landingSectionNames[id],
+              hidden,
+              end: (
                 <button
                   type="button"
-                  className={styles.sectionName}
-                  data-hidden={item.hidden || undefined}
-                  aria-current={item.id === selected ? "true" : undefined}
-                  onClick={() => setSelected(item.id)}
+                  className={styles.eye}
+                  aria-label={`${hidden ? "Prikaži" : "Sakrij"} ${landingSectionNames[id]}`}
+                  onClick={() => restyle(id, { hidden: !hidden })}
                 >
-                  {landingSectionNames[item.id]}
+                  <Ph icon={hidden ? phEyeSlash : phEye} size={20} />
                 </button>
-                <button
-                  type="button"
-                  className={styles.icon}
-                  aria-label={`Pomjeri gore: ${landingSectionNames[item.id]}`}
-                  disabled={index === 0 || Boolean(busy)}
-                  onClick={() => move(item.id, -1)}
-                >
-                  <Icon name="chevron" className={styles.up} aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  className={styles.icon}
-                  aria-label={`Pomjeri dolje: ${landingSectionNames[item.id]}`}
-                  disabled={index === doc.sections.length - 1 || Boolean(busy)}
-                  onClick={() => move(item.id, 1)}
-                >
-                  <Icon name="chevron" className={styles.down} aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  className={styles.icon}
-                  aria-label={`${item.hidden ? "Prikaži" : "Sakrij"}: ${landingSectionNames[item.id]}`}
-                  aria-pressed={item.hidden}
-                  disabled={Boolean(busy)}
-                  onClick={() => change(item.id, { hidden: !item.hidden })}
-                >
-                  <Icon name={item.hidden ? "block" : "eye"} aria-hidden="true" />
-                </button>
-              </li>
-            ))}
-          </ol>
-        </aside>
-
-        <div className={styles.stage} ref={stage}>
-          {view === "history" ? (
-            <History
-              state={state}
-              busy={Boolean(busy)}
-              onRestore={async (at) => {
-                setBusy("restore");
-                // Poništi brings back the draft the restore replaced.
-                if (take(await restoreLanding(actor, state.revision, at))) {
-                  setUndo((list) => [doc, ...list].slice(0, 30));
-                  setView("edit");
-                }
-                setBusy("");
-              }}
+              ),
+            }))}
+          />
+          <div className={styles.order}>
+            <span>Redoslijed</span>
+            <button
+              type="button"
+              className={panel.round}
+              aria-label={`Pomjeri gore: ${name}`}
+              disabled={place === 0}
+              onClick={() => move(-1)}
+            >
+              <Ph icon={phArrowUp} size={20} />
+            </button>
+            <button
+              type="button"
+              className={panel.round}
+              aria-label={`Pomjeri dolje: ${name}`}
+              disabled={place === doc.sections.length - 1}
+              onClick={() => move(1)}
+            >
+              <Ph icon={phArrowUp} size={20} className={panel.down} />
+            </button>
+          </div>
+        </>
+      }
+      preview={
+        <ScaledPage
+          ref={frame}
+          title="Pregled nacrta"
+          src={`${landingPreviewPath}?v=${state.revision}`}
+          width={width}
+          onLoad={mark}
+        />
+      }
+      part={selected}
+      heading={tab === "theme" ? "Tema" : name}
+      fields={
+        <>
+          <div className={`${editor.even} ${editor.tabs}`}>
+            <PanelSegment
+              label="Šta uređuješ"
+              parts={tabs.map(([id, label]) => ({
+                label,
+                current: tab === id,
+                onSelect: () => setTab(id),
+              }))}
             />
-          ) : (
-            <div className={styles.frameBox} style={{ width: width * scale, height: room.height }}>
-              <iframe
-                ref={frame}
-                key={state.revision}
-                title="Pregled nacrta naslovne"
-                src={`${landingPreviewPath}?v=${state.revision}`}
-                onLoad={mark}
-                style={{
-                  width,
-                  height: room.height / scale,
-                  transform: `scale(${scale})`,
-                }}
-              />
-            </div>
-          )}
-        </div>
-
-        <aside className={styles.panel} aria-label={`Uredi: ${landingSectionNames[section.id]}`}>
-          <h2>{tab === "theme" ? "Tema naslovne" : `Uredi: ${landingSectionNames[section.id]}`}</h2>
-          <div className={styles.tabs} role="tablist">
-            {(
-              [
-                ["content", "Sadržaj"],
-                ["look", "Izgled"],
-                ["motion", "Animacija"],
-                ["theme", "Tema"],
-              ] as const
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={tab === id}
-                onClick={() => setTab(id)}
-              >
-                {label}
-              </button>
-            ))}
           </div>
           {tab === "content" && (
-            <div className={styles.texts}>
-              {(sectionImages[section.id] ?? []).map((src) => (
-                <PictureField
-                  key={src}
-                  alsoIn={landingSectionIds
-                    .filter((id) => id !== section.id && sectionImages[id]?.includes(src))
-                    .map((id) => landingSectionNames[id])}
-                  current={doc.images[src] ? landingImageUrl(doc.images[src] as string) : src}
-                  replaced={Boolean(doc.images[src])}
-                  busy={Boolean(busy)}
-                  onUpload={async (file) => {
-                    setBusy("image");
-                    setUndo((list) => [doc, ...list].slice(0, 30));
-                    const form = new FormData();
-                    form.set("slika", file);
-                    take(await uploadLandingImage(actor, state.revision, src, form));
-                    setBusy("");
-                  }}
-                  onReset={() => {
-                    const images = { ...doc.images };
-                    delete images[src];
-                    void save({ ...doc, images });
-                  }}
-                />
-              ))}
-              {sectionTexts[section.id].length === 0 && (
-                <p className={styles.note}>Ova sekcija nema tekstova koji se ovdje mijenjaju.</p>
-              )}
-              {sectionTexts[section.id].map(({ key, label }) => (
+            <>
+              {sectionTexts[selected].map(({ key, label }) => (
                 <TextField
                   key={key}
                   label={label}
-                  builtText={key}
-                  doc={doc}
-                  busy={Boolean(busy)}
-                  onText={async (bs) => {
-                    setBusy("text");
-                    setUndo((list) => [doc, ...list].slice(0, 30));
-                    take(await setLandingText(actor, state.revision, key, bs));
-                    setBusy("");
+                  built={key}
+                  shown={words[key] ?? key}
+                  entry={doc.texts[key]}
+                  typed={(locale) => typed[`${locale} ${key}`]?.value}
+                  onType={(locale, value) => keep(`${locale} ${key}`, value, name)}
+                  // What is on its way to the server closes by itself once it is there.
+                  onDrop={(locale) => {
+                    if (!busy) keep(`${locale} ${key}`, undefined, name);
                   }}
-                  onTranslations={(translations) => {
-                    const entry = doc.texts[key];
-                    if (entry)
-                      void save({
-                        ...doc,
-                        texts: { ...doc.texts, [key]: { ...entry, translations } },
-                      });
-                  }}
+                  onText={(bs) =>
+                    store(
+                      `bs ${key}`,
+                      write((now) => setLandingText(actor, now.revision, key, bs)),
+                    )
+                  }
+                  onTranslation={(locale, translation) =>
+                    store(
+                      `${locale} ${key}`,
+                      save((draft) => {
+                        const entry = draft.texts[key];
+                        if (!entry) return draft;
+                        const translations = { ...entry.translations, [locale]: translation };
+                        return {
+                          ...draft,
+                          texts: { ...draft.texts, [key]: { ...entry, translations } },
+                        };
+                      }),
+                    )
+                  }
                 />
               ))}
-            </div>
+              {sectionTexts[selected].length === 0 && (
+                <p className={editor.note}>Ovaj dio nema tekstova koji se ovdje mijenjaju.</p>
+              )}
+              {(sectionImages[selected] ?? []).map((src) => (
+                <PictureField
+                  key={src}
+                  alsoIn={landingSectionIds
+                    .filter((id) => id !== selected && sectionImages[id]?.includes(src))
+                    .map((id) => landingSectionNames[id])}
+                  current={doc.images[src] ? landingImageUrl(doc.images[src]) : src}
+                  replaced={Boolean(doc.images[src])}
+                  onUpload={(file) => {
+                    const form = new FormData();
+                    form.set("slika", file);
+                    return write((now) => uploadLandingImage(actor, now.revision, src, form));
+                  }}
+                  onReset={() =>
+                    void save((draft) => {
+                      const { [src]: _, ...images } = draft.images;
+                      return { ...draft, images };
+                    })
+                  }
+                />
+              ))}
+            </>
           )}
           {tab === "look" && (
-            <div className={styles.look}>
-              <fieldset className={styles.choice}>
-                <legend>Širina</legend>
-                {fullBleedSections.includes(section.id) ? (
-                  <p className={styles.note}>Ova sekcija ide cijelom širinom ekrana.</p>
+            <>
+              <div className={panel.field}>
+                <span>Širina</span>
+                {fullBleedSections.includes(selected) ? (
+                  <p className={editor.note}>Ovaj dio ide cijelom širinom ekrana.</p>
                 ) : (
-                  (
-                    [
-                      ["narrow", "Uska"],
-                      ["medium", "Kao sada"],
-                      ["full", "Šira"],
-                    ] as const
-                  ).map(([id, label]) => (
-                    <button
-                      key={id}
-                      type="button"
-                      aria-pressed={section.width === id}
-                      disabled={Boolean(busy)}
-                      onClick={() => change(section.id, { width: id })}
-                    >
-                      {label}
-                    </button>
-                  ))
+                  <PanelSegment
+                    label="Širina"
+                    parts={widths.map(([id, label]) => ({
+                      label,
+                      current: section.width === id,
+                      onSelect: () => restyle(selected, { width: id }),
+                    }))}
+                  />
                 )}
-              </fieldset>
-              <fieldset className={styles.choice}>
-                <legend>Pozadina</legend>
-                {(
-                  [
-                    ["theme", "Kao sada"],
-                    ["soft", "Istaknuta"],
-                  ] as const
-                ).map(([id, label]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    aria-pressed={section.background === id}
-                    disabled={Boolean(busy)}
-                    onClick={() => change(section.id, { background: id })}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </fieldset>
-              <p className={styles.note}>
-                Boje i fontovi su iz teme, pa naslovna ostaje u izgledu AhiBizza. Zlatna je samo za
+              </div>
+              <div className={panel.field}>
+                <span>Pozadina</span>
+                <PanelSegment
+                  label="Pozadina"
+                  parts={backgrounds.map(([id, label]) => ({
+                    label,
+                    current: section.background === id,
+                    onSelect: () => restyle(selected, { background: id }),
+                  }))}
+                />
+              </div>
+              <p className={editor.note}>
+                Boje i fontovi su iz teme, pa stranica ostaje u izgledu AhiBizza. Zlatna je samo za
                 riječ Business.
               </p>
-            </div>
+            </>
+          )}
+          {tab === "motion" && (
+            <>
+              <PanelSegment
+                label="Animacija"
+                parts={motions.map(([id, label]) => ({
+                  label,
+                  current: section.motion === id,
+                  onSelect: () => restyle(selected, { motion: id }),
+                }))}
+              />
+              <p className={editor.note}>
+                {motions.find(([id]) => id === section.motion)?.[2]} Ko je na telefonu isključio
+                animacije, ionako ga vidi bez pokreta.
+              </p>
+            </>
           )}
           {tab === "theme" && (
             <ThemeFields
               theme={doc.theme}
-              busy={Boolean(busy)}
-              onTheme={(theme) => save({ ...doc, theme })}
+              typed={(mode) => typed[mode]?.value}
+              onType={(mode, value) => keep(mode, value, "Tema")}
+              onColour={(mode, hex) =>
+                void store(
+                  mode,
+                  save((draft) => ({ ...draft, theme: { ...draft.theme, [mode]: hex } })),
+                )
+              }
             />
           )}
-          {tab === "motion" && (
-            <div className={styles.look}>
-              <fieldset className={styles.choice} data-stack="">
-                <legend>Animacija</legend>
-                {(
-                  [
-                    ["built", "Kao sada", "Pokreti kakvi su napravljeni za ovu sekciju."],
-                    ["none", "Bez pokreta", "Sekcija stoji mirno."],
-                  ] as const
-                ).map(([id, label, text]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    aria-pressed={section.motion === id}
-                    disabled={Boolean(busy)}
-                    onClick={() => change(section.id, { motion: id })}
-                  >
-                    <strong>{label}</strong>
-                    <span>{text}</span>
-                  </button>
-                ))}
-              </fieldset>
-              <p className={styles.note}>
-                Ko je na telefonu isključio animacije, ionako vidi sekciju bez pokreta.
-              </p>
-            </div>
-          )}
-        </aside>
-      </div>
-
+          <p className={editor.note}>Nacrt se čuva sam. Gosti ga vide tek kad klikneš Objavi.</p>
+        </>
+      }
+    >
       <Sheet
-        open={confirming}
-        onClose={() => setConfirming(false)}
+        open={sheet === "publish"}
+        onClose={() => setSheet(null)}
         title="Objaviti promjene?"
         closeLabel="Zatvori"
       >
-        <div className={styles.dialog}>
-          <p>Ovo vide svi posjetioci naslovne čim objaviš.</p>
-          <ul>
-            {summary(doc, state.published).map((line) => (
+        <div className={editor.sheet}>
+          <p>Gosti ih vide čim klikneš Objavi sada.</p>
+          <ul className={styles.changes}>
+            {changes.map((line) => (
               <li key={line}>{line}</li>
             ))}
           </ul>
           {unchecked > 0 && (
-            <p className={styles.warn}>
-              {unchecked === 1
-                ? "Jedan tekst ima prijevod koji još nisi provjerio."
-                : `${unchecked} teksta imaju prijevode koje još nisi provjerio.`}{" "}
-              Možeš objaviti i provjeriti ih kasnije.
+            <p>
+              <span className={panel.tone} data-tone="warn">
+                Tekstovi s prijevodom koji nije potvrđen: {unchecked}.
+              </span>{" "}
+              Možeš objaviti i potvrditi ih kasnije.
             </p>
           )}
-          <div className={styles.dialogActions}>
-            <button type="button" className={styles.ghost} onClick={() => setConfirming(false)}>
+          <div className={editor.sheetActions}>
+            <button type="button" className={panel.quiet} onClick={() => setSheet(null)}>
               Nastavi uređivati
             </button>
-            <button
-              type="button"
-              className={styles.primary}
-              disabled={Boolean(busy)}
-              onClick={async () => {
-                setBusy("publish");
-                if (take(await publishLanding(actor, state.revision))) setConfirming(false);
-                setBusy("");
-              }}
-            >
-              {busy === "publish" ? "Objavljujem…" : "Objavi sada"}
+            <button type="button" className={panel.main} disabled={busy} onClick={publish}>
+              {publishing ? "Objavljujem…" : "Objavi sada"}
             </button>
           </div>
         </div>
       </Sheet>
-    </main>
+      <Sheet
+        open={sheet === "history"}
+        onClose={() => setSheet(null)}
+        title="Objavljene verzije"
+        closeLabel="Zatvori"
+      >
+        <div className={`${editor.sheet} ${styles.history}`}>
+          {state.history.length === 0 && (
+            <p className={editor.note}>Još ništa nije objavljeno odavde.</p>
+          )}
+          <PanelList>
+            {[
+              ...state.history.map(({ at }, index) => ({
+                version: at,
+                title: bosnianDateTime(at),
+                sub: index === 0 ? "Uživo" : undefined,
+              })),
+              { version: "built", title: "Izvorna stranica", sub: "Bez ijedne izmjene odavde" },
+            ].map(({ version, title, sub }) => (
+              <PanelItem
+                key={version}
+                title={title}
+                sub={sub}
+                end={
+                  <button
+                    type="button"
+                    className={panel.link}
+                    aria-label={`Vrati: ${title}`}
+                    disabled={busy}
+                    onClick={() => restore(version)}
+                  >
+                    Vrati
+                  </button>
+                }
+              />
+            ))}
+          </PanelList>
+          <p className={editor.note}>
+            Vraćena verzija postaje nacrt. Gosti je vide tek kad klikneš Objavi, pa ništa nije
+            izgubljeno.
+          </p>
+        </div>
+      </Sheet>
+    </EditorFrame>
   );
 }
 
-/** What publishing would change, in a few lines. */
-function summary(draft: LandingDoc, live: LandingDoc): string[] {
-  const lines: string[] = [];
-  const order = (doc: LandingDoc) => doc.sections.map((item) => item.id).join();
-  if (order(draft) !== order(live)) lines.push("Novi redoslijed sekcija");
-  for (const item of draft.sections) {
-    const before = live.sections.find((other) => other.id === item.id);
-    const name = landingSectionNames[item.id];
-    if (before?.hidden !== item.hidden)
-      lines.push(item.hidden ? `${name}: sakrivena` : `${name}: ponovo vidljiva`);
-    else if (
-      before.width !== item.width ||
-      before.background !== item.background ||
-      before.motion !== item.motion
-    )
-      lines.push(`${name}: novi izgled`);
+/** As many rows as the text takes in the drawn column, and a spare one when it takes several. */
+function rowsOf(text: string): number {
+  const rows = text
+    .split("\n")
+    .reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / 31)), 0);
+  return rows > 1 ? Math.min(14, rows + 1) : 1;
+}
+
+/** A text that is saved as its field is left; the button under it saves it without leaving. */
+function TextBox({
+  label,
+  dir,
+  stored,
+  typed,
+  action,
+  doing,
+  onType,
+  onSave,
+}: {
+  label: string;
+  dir?: "rtl";
+  stored: string;
+  typed: string | undefined;
+  action: string;
+  doing: string;
+  onType: (value: string | undefined) => void;
+  onSave: (text: string) => Promise<boolean>;
+}) {
+  const [sent, setSent] = useState<string | null>(null);
+  const value = typed ?? stored;
+  const text = value.trim();
+  const ready = text !== "" && text !== stored;
+  async function save() {
+    setSent(text);
+    await onSave(text);
+    setSent((now) => (now === text ? null : now));
   }
-  const texts = new Set([...Object.keys(draft.texts), ...Object.keys(live.texts)]);
-  const changedTexts = [...texts].filter(
-    (key) => JSON.stringify(draft.texts[key]) !== JSON.stringify(live.texts[key]),
-  ).length;
-  if (changedTexts) lines.push(changedTexts === 1 ? "1 tekst" : `${changedTexts} teksta`);
-  return lines.length ? lines : ["Nema promjena"];
+  return (
+    <>
+      <label className={panel.field}>
+        <span>{label}</span>
+        <textarea
+          className={panel.input}
+          dir={dir}
+          rows={rowsOf(value)}
+          value={value}
+          onChange={(event) => onType(event.target.value)}
+          onBlur={() => {
+            if (typed === undefined || text === sent) return;
+            if (ready) void save();
+            else onType(undefined);
+          }}
+        />
+      </label>
+      {typed !== undefined && !text && <p className={editor.note}>Tekst ne može biti prazan.</p>}
+      {ready && (
+        <button type="button" className={panel.quiet} disabled={text === sent} onClick={save}>
+          {text === sent ? doing : action}
+        </button>
+      )}
+    </>
+  );
 }
 
 function TextField({
   label,
-  builtText,
-  doc,
-  busy,
+  built,
+  shown,
+  entry,
+  typed,
+  onType,
+  onDrop,
   onText,
-  onTranslations,
+  onTranslation,
 }: {
   label: string;
-  builtText: string;
-  doc: LandingDoc;
-  busy: boolean;
-  onText: (bs: string) => Promise<void>;
-  onTranslations: (next: LandingDoc["texts"][string]["translations"]) => void;
+  built: string;
+  /** What the page says while nothing is written here. */
+  shown: string;
+  entry: LandingText | undefined;
+  typed: (locale: Locale) => string | undefined;
+  onType: (locale: Locale, value: string | undefined) => void;
+  onDrop: (locale: Locale) => void;
+  onText: (bs: string) => Promise<boolean>;
+  onTranslation: (locale: TranslatedLocale, translation: LandingTranslation) => Promise<boolean>;
 }) {
-  const entry = doc.texts[builtText];
-  const current = entry?.bs ?? builtText;
-  const [value, setValue] = useState(current);
-  const [editing, setEditing] = useState<string | null>(null);
-  const [draft, setDraft] = useState("");
-  const [saving, setSaving] = useState(false);
-  useEffect(() => setValue(current), [current]);
-  const dirty = value.trim() !== current;
   return (
-    <div className={styles.text} data-changed={entry ? "" : undefined}>
-      <label>
-        <span className={styles.fieldLabel}>{label}</span>
-        <textarea
-          value={value}
-          rows={Math.min(6, Math.max(2, Math.ceil(value.length / 38)))}
-          onChange={(event) => setValue(event.target.value)}
-        />
-      </label>
-      <div className={styles.textActions}>
-        {entry && !dirty && (
-          <button
-            type="button"
-            className={styles.link}
-            disabled={busy}
-            onClick={() => onText(builtText)}
-          >
-            Vrati izvorni tekst
-          </button>
-        )}
-        {dirty && (
-          <button
-            type="button"
-            className={styles.primary}
-            disabled={busy || !value.trim()}
-            onClick={async () => {
-              setSaving(true);
-              await onText(value);
-              setSaving(false);
-            }}
-          >
-            {saving ? "Spremam i prevodim…" : "Sačuvaj i prevedi"}
-          </button>
-        )}
-      </div>
+    <div className={styles.text}>
+      <TextBox
+        label={label}
+        stored={entry?.bs ?? shown}
+        typed={typed("bs")}
+        action="Sačuvaj i prevedi"
+        doing="Čuvam i prevodim…"
+        onType={(value) => onType("bs", value)}
+        onSave={onText}
+      />
+      {entry && typed("bs") === undefined && (
+        <button type="button" className={panel.link} onClick={() => onText(built)}>
+          Vrati izvorni tekst
+        </button>
+      )}
       {entry && (
         <ul className={styles.translations}>
-          {translatedLocales.map((locale) => {
-            const item = entry.translations[locale];
-            return (
-              <li key={locale}>
-                <span className={styles.lang}>{localeNames[locale]}</span>
-                {editing === locale ? (
-                  <span className={styles.translationEdit}>
-                    <textarea
-                      dir={locale === "ar" ? "rtl" : "auto"}
-                      value={draft}
-                      rows={2}
-                      onChange={(event) => setDraft(event.target.value)}
-                    />
-                    <button
-                      type="button"
-                      className={styles.primary}
-                      disabled={busy || !draft.trim()}
-                      onClick={() => {
-                        onTranslations({
-                          ...entry.translations,
-                          [locale]: { text: draft.trim(), checked: true, manual: true },
-                        });
-                        setEditing(null);
-                      }}
-                    >
-                      Sačuvaj
-                    </button>
-                  </span>
-                ) : (
-                  <span dir={locale === "ar" ? "rtl" : "auto"} className={styles.translated}>
-                    {item?.text ?? "Prijevod nije stigao; ostaje stari prijevod."}
-                  </span>
-                )}
-                {editing !== locale && (
-                  <span className={styles.translationActions}>
-                    {item && !item.checked && (
-                      <button
-                        type="button"
-                        className={styles.primary}
-                        disabled={busy}
-                        onClick={() =>
-                          onTranslations({
-                            ...entry.translations,
-                            [locale]: { ...item, checked: true },
-                          })
-                        }
-                      >
-                        Potvrdi
-                      </button>
-                    )}
-                    {item?.checked && <span className={styles.ok}>Potvrđeno</span>}
-                    <button
-                      type="button"
-                      className={styles.link}
-                      disabled={busy}
-                      onClick={() => {
-                        setDraft(item?.text ?? "");
-                        setEditing(locale);
-                      }}
-                    >
-                      Uredi
-                    </button>
-                  </span>
-                )}
-              </li>
-            );
-          })}
+          {translatedLocales.map((locale) => (
+            <TranslationField
+              key={locale}
+              locale={locale}
+              current={entry.translations[locale]}
+              renewed={typed("bs") !== undefined}
+              typed={typed(locale)}
+              onType={(value) => onType(locale, value)}
+              onDrop={() => onDrop(locale)}
+              onSave={(translation) => onTranslation(locale, translation)}
+            />
+          ))}
         </ul>
       )}
     </div>
   );
 }
 
-function History({
-  state,
-  busy,
-  onRestore,
+function TranslationField({
+  locale,
+  current,
+  renewed,
+  typed,
+  onType,
+  onDrop,
+  onSave,
 }: {
-  state: LandingEditorState;
-  busy: boolean;
-  onRestore: (at: string) => void;
+  locale: TranslatedLocale;
+  current: LandingTranslation | undefined;
+  /** The Bosnian text is being changed: this translation is of the one before it. */
+  renewed: boolean;
+  typed: string | undefined;
+  onType: (value: string | undefined) => void;
+  onDrop: () => void;
+  onSave: (translation: LandingTranslation) => Promise<boolean>;
 }) {
+  // A text the server did not take stays open, so it is not lost behind the stored one.
+  const [open, setOpen] = useState(typed !== undefined);
+  const editing = open || typed !== undefined;
+  const dir = locale === "ar" ? "rtl" : undefined;
   return (
-    <section className={styles.history} aria-labelledby="historija-naslova">
-      <h2 id="historija-naslova">Objavljene verzije</h2>
-      {state.history.length === 0 ? (
-        <p className={styles.note}>Još ništa nije objavljeno iz uređivača.</p>
+    <li>
+      {editing ? (
+        <TextBox
+          label={localeNames[locale]}
+          dir={dir}
+          stored={current?.text ?? ""}
+          typed={typed}
+          action="Sačuvaj"
+          doing="Čuvam…"
+          onType={onType}
+          onSave={async (text) => {
+            const saved = await onSave({ text, checked: true, manual: true });
+            if (saved) setOpen(false);
+            return saved;
+          }}
+        />
       ) : (
-        <ol>
-          {state.history.map((version, index) => (
-            <li key={version.at}>
-              <span>
-                <strong>{bosnianDateTime(version.at)}</strong>
-                {index === 0 && <span className={styles.ok}>Uživo</span>}
-              </span>
-              <button
-                type="button"
-                className={styles.ghost}
-                disabled={busy}
-                onClick={() => onRestore(version.at)}
-              >
-                Vrati ovu
-              </button>
-            </li>
-          ))}
-        </ol>
+        <>
+          <span className={styles.language}>
+            {localeNames[locale]}
+            {current?.checked && <span>Potvrđeno</span>}
+          </span>
+          <p dir={dir} lang={current && locale}>
+            {current?.text ?? "Prijevod nije stigao; ostaje stari prijevod."}
+          </p>
+        </>
       )}
-      <p className={styles.note}>
+      <div className={styles.acts}>
+        {!editing && current && !current.checked && (
+          <button
+            type="button"
+            className={panel.link}
+            aria-label={`Potvrdi: ${localeNames[locale]}`}
+            disabled={renewed}
+            onClick={() => onSave({ ...current, checked: true })}
+          >
+            Potvrdi
+          </button>
+        )}
         <button
           type="button"
-          className={styles.ghost}
-          disabled={busy}
-          onClick={() => onRestore("built")}
+          className={panel.link}
+          data-quiet=""
+          aria-label={`${editing ? "Zatvori" : "Uredi"}: ${localeNames[locale]}`}
+          onClick={() => {
+            if (editing) onDrop();
+            setOpen(!editing);
+          }}
         >
-          Vrati izvornu naslovnu
-        </button>{" "}
-        Stranica kakva je napravljena, bez ijedne izmjene iz uređivača.
-      </p>
-      <p className={styles.note}>
-        Vraćena verzija postaje nacrt. Uživo ide tek kad je objaviš, pa ništa nije izgubljeno.
-      </p>
-    </section>
+          {editing ? "Zatvori" : "Uredi"}
+        </button>
+      </div>
+    </li>
   );
 }
 
@@ -734,157 +749,150 @@ function PictureField({
   alsoIn,
   current,
   replaced,
-  busy,
   onUpload,
   onReset,
 }: {
   alsoIn: string[];
   current: string;
   replaced: boolean;
-  busy: boolean;
-  onUpload: (file: Blob) => Promise<void>;
+  onUpload: (file: Blob) => Promise<unknown>;
   onReset: () => void;
 }) {
+  const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   return (
-    <div className={styles.text} data-changed={replaced ? "" : undefined}>
-      <span className={styles.fieldLabel}>Slika u nacrtanom telefonu</span>
-      <div className={styles.picture}>
-        {/* biome-ignore lint/performance/noImgElement: A small preview of the chosen picture. */}
-        <img src={current} alt="" width={72} height={72} />
-        <label className={styles.ghost}>
-          Zamijeni sliku
-          <input
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            className={styles.hidden}
-            disabled={busy}
-            onChange={async (event) => {
-              const file = event.target.files?.[0];
-              event.target.value = "";
-              if (!file) return;
-              setError("");
-              try {
-                await onUpload(await shrink(file));
-              } catch {
-                setError("Ovu sliku nije moguće otvoriti. Izaberi JPG, PNG ili WEBP.");
-              }
-            }}
-          />
-        </label>
-        {replaced && (
-          <button type="button" className={styles.link} disabled={busy} onClick={onReset}>
-            Vrati izvornu
-          </button>
-        )}
+    <div className={styles.text}>
+      <div className={panel.field}>
+        <span>Slika u nacrtanom telefonu</span>
+        <div className={styles.picture}>
+          {/* biome-ignore lint/performance/noImgElement: A small preview of the chosen picture. */}
+          <img src={current} alt="" width={72} height={72} />
+          <label className={panel.quiet}>
+            {sending ? "Šaljem…" : "Zamijeni sliku"}
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className={panel.srOnly}
+              disabled={sending}
+              onChange={async (event) => {
+                const file = event.target.files?.[0];
+                event.target.value = "";
+                if (!file) return;
+                setError("");
+                setSending(true);
+                try {
+                  await onUpload(await shrink(file));
+                } catch {
+                  setError("Ovu sliku nije moguće otvoriti. Izaberi JPG, PNG ili WEBP.");
+                }
+                setSending(false);
+              }}
+            />
+          </label>
+        </div>
       </div>
+      {error && (
+        <p className={editor.note} role="alert">
+          {error}
+        </p>
+      )}
+      {replaced && (
+        <button type="button" className={panel.link} onClick={onReset}>
+          Vrati izvornu sliku
+        </button>
+      )}
       {alsoIn.length > 0 && (
-        <p className={styles.note}>
+        <p className={editor.note}>
           Ista slika je i u: {alsoIn.join(", ")}. Mijenja se na oba mjesta.
         </p>
       )}
-      {error && <p className={styles.note}>{error}</p>}
     </div>
   );
 }
 
-const builtAccent = { light: "#0a6e4b", dark: "#3ccb8f" } as const;
+const themes = [
+  { mode: "light", label: "Svijetla tema", page: "#e8ebef", built: "#0a6e4b" },
+  { mode: "dark", label: "Tamna tema", page: "#0b0d10", built: "#3ccb8f" },
+] as const;
+type Mode = keyof LandingTheme;
 
 function ThemeFields({
   theme,
-  busy,
-  onTheme,
+  typed,
+  onType,
+  onColour,
 }: {
   theme: LandingTheme;
-  busy: boolean;
-  onTheme: (theme: LandingTheme) => void;
+  typed: (mode: Mode) => string | undefined;
+  onType: (mode: Mode, value: string | undefined) => void;
+  /** Null brings the built colour back. */
+  onColour: (mode: Mode, hex: string | null) => void;
 }) {
   return (
-    <div className={styles.look}>
-      <p className={styles.note}>
-        Boja isticanja za cijelu naslovnu: dugmad, linkovi i oznake. Aplikacija ostaje u svojim
+    <>
+      <p className={editor.note}>
+        Boja isticanja na cijeloj web stranici: dugmad, linkovi i oznake. Aplikacija ostaje u svojim
         bojama. Boja se sačuva samo ako se tekst na njoj i oko nje može čitati.
       </p>
-      {(
-        [
-          ["light", "Svijetla tema", "#e8ebef"],
-          ["dark", "Tamna tema", "#0b0d10"],
-        ] as const
-      ).map(([mode, label, page]) => (
-        <AccentField
-          key={mode}
-          label={label}
-          value={theme[mode] ?? builtAccent[mode]}
-          changed={theme[mode] !== null}
-          problem={(hex) => accentProblem(hex, mode)}
-          ratio={(hex) => contrast(hex, page)}
-          busy={busy}
-          onSave={(hex) => onTheme({ ...theme, [mode]: hex === builtAccent[mode] ? null : hex })}
-          onReset={() => onTheme({ ...theme, [mode]: null })}
-        />
-      ))}
-      <p className={styles.note}>Zlatna ostaje samo za riječ Business, a font ostaje Figtree.</p>
-    </div>
-  );
-}
-
-function AccentField({
-  label,
-  value,
-  changed,
-  problem,
-  ratio,
-  busy,
-  onSave,
-  onReset,
-}: {
-  label: string;
-  value: string;
-  changed: boolean;
-  problem: (hex: string) => string | null;
-  ratio: (hex: string) => number;
-  busy: boolean;
-  onSave: (hex: string) => void;
-  onReset: () => void;
-}) {
-  const [hex, setHex] = useState(value);
-  useEffect(() => setHex(value), [value]);
-  const clean = hex.trim().toLowerCase();
-  const issue = problem(clean);
-  return (
-    <fieldset className={styles.accent}>
-      <legend>{label}</legend>
-      <div className={styles.accentRow}>
-        <input
-          type="color"
-          aria-label={`${label}: boja`}
-          value={/^#[0-9a-f]{6}$/.test(clean) ? clean : value}
-          onChange={(event) => setHex(event.target.value)}
-        />
-        <input
-          type="text"
-          aria-label={`${label}: kod boje`}
-          value={hex}
-          maxLength={7}
-          onChange={(event) => setHex(event.target.value)}
-        />
-        <button
-          type="button"
-          className={styles.primary}
-          disabled={busy || Boolean(issue) || clean === value}
-          onClick={() => onSave(clean)}
-        >
-          Sačuvaj
-        </button>
-      </div>
-      <p className={styles.note} data-bad={issue ? "" : undefined}>
-        {issue ?? `Čitljivo: ${ratio(clean).toFixed(1).replace(".", ",")} : 1 prema stranici.`}
-      </p>
-      {changed && (
-        <button type="button" className={styles.link} disabled={busy} onClick={onReset}>
-          Vrati izvornu boju
-        </button>
-      )}
-    </fieldset>
+      {themes.map(({ mode, label, page, built }) => {
+        const stored = theme[mode] ?? built;
+        const value = typed(mode) ?? stored;
+        const hex = value.trim().toLowerCase();
+        const issue = accentProblem(hex, mode);
+        const ready = !issue && hex !== stored;
+        const save = () => onColour(mode, hex === built ? null : hex);
+        return (
+          <fieldset
+            key={mode}
+            className={styles.accent}
+            onBlur={(event) => {
+              if (typed(mode) === undefined || event.currentTarget.contains(event.relatedTarget))
+                return;
+              if (ready) save();
+              else onType(mode, undefined);
+            }}
+          >
+            <legend>{label}</legend>
+            <div className={styles.colour}>
+              <input
+                type="color"
+                className={panel.input}
+                aria-label={`${label}: boja`}
+                value={/^#[0-9a-f]{6}$/.test(hex) ? hex : stored}
+                onChange={(event) => onType(mode, event.target.value)}
+              />
+              <input
+                type="text"
+                className={panel.input}
+                aria-label={`${label}: kod boje`}
+                value={value}
+                maxLength={7}
+                onChange={(event) => onType(mode, event.target.value)}
+              />
+              <button type="button" className={panel.quiet} disabled={!ready} onClick={save}>
+                Sačuvaj
+              </button>
+            </div>
+            <p className={editor.note} data-bad={issue ? "" : undefined}>
+              {issue ??
+                `Čitljivo: ${contrast(hex, page).toFixed(1).replace(".", ",")} : 1 prema stranici.`}
+            </p>
+            {theme[mode] !== null && (
+              <button
+                type="button"
+                className={panel.link}
+                onClick={() => {
+                  onType(mode, undefined);
+                  onColour(mode, null);
+                }}
+              >
+                Vrati izvornu boju
+              </button>
+            )}
+          </fieldset>
+        );
+      })}
+      <p className={editor.note}>Zlatna ostaje samo za riječ Business, a font ostaje Figtree.</p>
+    </>
   );
 }

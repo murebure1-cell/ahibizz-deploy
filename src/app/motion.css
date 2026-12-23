@@ -79,20 +79,11 @@
   --sheen-delay: 1400ms;
   /* The sheen's sweep: a plain standard ease, quicker in than out. */
   --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
-  /* The web administration (drawn 2026-11-30): numbers roll, charts draw in, marks pulse. */
+  /* Numbers that roll to their value. */
   --ease-emphasis: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-ping: cubic-bezier(0, 0, 0.2, 1);
   --motion-roll: 900ms;
   /* The reward coin jumps, turns once and lands (LogoAnimSkok, 580 ms). */
   --motion-coin: 580ms;
-  --motion-draw: 1100ms;
-  --motion-grow: 700ms;
-  --motion-grow-wide: 800ms;
-  --motion-admin-rise: 420ms;
-  --motion-pop: 380ms;
-  --motion-seg: 600ms;
-  --motion-pulse: 1600ms;
-  --motion-float: 2400ms;
   /*
    * Membership cards (board "Članske kartice"): on hover with a fine pointer a card tilts a
    * little, and it turns over to its back. All of it is still under reduced motion.
@@ -258,15 +249,6 @@ html[data-vt="theme"]::view-transition-new(*) {
 /* Press feedback eases in and out instead of snapping; zero specificity so module transitions win. */
 :where(button, [role="button"], summary, input:is([type="submit"], [type="button"]), [data-press]) {
   transition: scale var(--motion-press) var(--ease-out);
-}
-
-/*
- * The administration's alert ring when motion is reduced: a still ring, wider than the mark,
- * so the mark is still told apart without movement. Its label says the same in words.
- */
-[data-admin-anim="ping"] {
-  scale: 1.8;
-  opacity: 0.45;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -705,81 +687,6 @@ html[data-vt="theme"]::view-transition-new(*) {
   @keyframes ahibizz-busy {
     to {
       opacity: 0.72;
-    }
-  }
-
-  /* Web administration: numbers, charts and marks are drawn at once (owner, 2026-12-15). */
-  @keyframes admin-rise {
-    from {
-      opacity: 0;
-      translate: 0 8px;
-    }
-  }
-  @keyframes admin-grow-y {
-    from {
-      scale: 1 0;
-    }
-  }
-  @keyframes admin-grow-x {
-    from {
-      scale: 0 1;
-    }
-  }
-  @keyframes admin-draw {
-    from {
-      clip-path: inset(0 100% 0 0);
-    }
-    to {
-      clip-path: inset(0 0 0 0);
-    }
-  }
-  @keyframes admin-pop {
-    from {
-      opacity: 0;
-      scale: 0.4;
-    }
-  }
-  @keyframes admin-seg {
-    from {
-      opacity: 0;
-      rotate: -30deg;
-    }
-  }
-  @keyframes admin-slide {
-    from {
-      opacity: 0;
-      translate: 56px 0;
-    }
-  }
-  @keyframes admin-float {
-    0%,
-    100% {
-      translate: 0 0;
-      rotate: 2deg;
-    }
-    50% {
-      translate: 0 -5px;
-      rotate: 2.6deg;
-    }
-  }
-  @keyframes admin-pulse {
-    0%,
-    100% {
-      opacity: 0.6;
-    }
-    50% {
-      opacity: 1;
-    }
-  }
-  @keyframes admin-ping {
-    0% {
-      scale: 1;
-      opacity: 0.75;
-    }
-    80%,
-    100% {
-      scale: 2.6;
-      opacity: 0;
     }
   }
 }

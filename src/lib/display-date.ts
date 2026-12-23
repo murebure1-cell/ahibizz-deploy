@@ -240,3 +240,59 @@ export function upcomingDay(
     timeZone,
   }).format(date);
 }
+
+/** The date a person reads in a line, "2. 12." in Sarajevo, without Bosnian data in Intl. */
+export function shortDate(value: string | Date): string {
+  const { day, month } = dayNumber(new Date(value), defaultTimeZone);
+  return `${day}. ${month}.`;
+}
+
+const daysBack = (date: Date, now: Date) =>
+  dayNumber(now, defaultTimeZone).number - dayNumber(date, defaultTimeZone).number;
+
+// The administration's lists, in Bosnian only like the rest of it (docs/I18N.md).
+
+/** How long something waits: "prije 2 h" today, then "jučer", then "3 dana". */
+export function waitingSince(value: string | Date, now: Date): string {
+  const date = new Date(value);
+  const back = daysBack(date, now);
+  if (back === 1) return "jučer";
+  if (back > 1) return `${back} ${back % 10 === 1 && back % 100 !== 11 ? "dan" : "dana"}`;
+  const minutes = Math.floor((now.getTime() - date.getTime()) / 60_000);
+  if (minutes < 1) return "upravo";
+  return minutes < 60 ? `prije ${minutes} min` : `prije ${Math.floor(minutes / 60)} h`;
+}
+
+/** When somebody was last here: "danas", "jučer", "prije 12 dana", then the date. */
+export function lastSeen(value: string | Date, now: Date): string {
+  const back = daysBack(new Date(value), now);
+  if (back <= 0) return "danas";
+  if (back === 1) return "jučer";
+  return back < 31 ? `prije ${waitingSince(value, now)}` : accountDate(value);
+}
+
+/** When something happened: "danas u 9:12", "jučer u 18:40", "20. 12. u 11:05", then the date. */
+export function happenedAt(value: string | Date, now: Date): string {
+  const back = daysBack(new Date(value), now);
+  const day =
+    back <= 0
+      ? "danas"
+      : back === 1
+        ? "jučer"
+        : dayNumber(new Date(value), defaultTimeZone).year === dayNumber(now, defaultTimeZone).year
+          ? shortDate(value)
+          : null;
+  return day ? `${day} u ${clockTime(value).replace(/^0/, "")}` : accountDate(value);
+}
+
+/** The day of a reminder ("2026-12-25"): "danas", "sutra", "petak", "2. 1."; `due` from that day on. */
+export function reminderDay(day: string, now: Date): { text: string; due: boolean } {
+  const date = new Date(`${day}T12:00:00Z`);
+  return { text: upcomingDay(date, now, "bs").toLowerCase(), due: daysBack(date, now) >= 0 };
+}
+
+/** The month of a sum: "u decembru". */
+export function inThisMonth(now: Date): string {
+  const name = bosnianMonthNames[dayNumber(now, defaultTimeZone).month - 1] ?? "";
+  return `u ${name.replace(/bar$/, "br").replace(/i$/, "")}u`;
+}

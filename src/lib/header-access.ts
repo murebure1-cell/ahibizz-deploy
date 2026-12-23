@@ -10,6 +10,10 @@ export type HeaderMenuAccount = {
   administration: boolean;
   /** The account carries the mark "Inspektor": the account menu shows "Inspekcija". */
   inspector: boolean;
+  /** The founder's personal account: the account menu shows the way into the administration. */
+  founder: boolean;
+  /** The address of the person's own picture, for the phone dock. */
+  photo: string | null;
 };
 export async function headerMenuRequest({
   signal,
@@ -43,29 +47,34 @@ export async function headerMenuRequest({
     role,
     appearance: account.appearance,
     administration: account.administration,
-    // An answer without the mark (an older one) reads as no inspector, never as a broken menu.
+    // An answer without a mark (an older one) reads as none, never as a broken menu.
     inspector: account.inspector === true && !account.administration,
+    founder: account.founder === true && !account.administration,
+    photo: typeof account.photo === "string" ? account.photo : null,
   };
 }
 
 /**
- * Whether the account the header last read is the administration account, for the phone dock,
- * which stands apart from the header and reads no account of its own. Presentation only.
+ * What the phone dock shows of the account the header last read: it stands apart from the header
+ * and reads no account of its own. Presentation only.
  */
-let administrationShown = false;
-const administrationListeners = new Set<() => void>();
-export function shareAdministrationAccount(value: boolean) {
-  if (administrationShown === value) return;
-  administrationShown = value;
-  for (const listener of administrationListeners) listener();
+export type DockAccount = Pick<HeaderMenuAccount, "administration" | "photo">;
+export const noDockAccount: DockAccount = { administration: false, photo: null };
+let dockAccount = noDockAccount;
+const dockListeners = new Set<() => void>();
+export function shareDockAccount(next: Partial<DockAccount>) {
+  const { administration, photo } = { ...dockAccount, ...next };
+  if (administration === dockAccount.administration && photo === dockAccount.photo) return;
+  dockAccount = { administration, photo };
+  for (const listener of dockListeners) listener();
 }
-export function subscribeAdministrationAccount(listener: () => void) {
-  administrationListeners.add(listener);
+export function subscribeDockAccount(listener: () => void) {
+  dockListeners.add(listener);
   return () => {
-    administrationListeners.delete(listener);
+    dockListeners.delete(listener);
   };
 }
-export const administrationAccountShown = () => administrationShown;
+export const dockAccountShown = () => dockAccount;
 
 export type HeaderAccess = NavigationRole | "unknown" | "guest";
 export type HeaderAccessRequest = (options: { signal: AbortSignal }) => Promise<HeaderAccess>;

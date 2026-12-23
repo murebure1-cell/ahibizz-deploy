@@ -1,28 +1,29 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { adminMailPath, adminSectionPath } from "../../lib/admin-navigation";
+import { adminMailPath, systemBack } from "../../lib/admin-navigation";
+import { counted, groupDigits } from "../../lib/admin-overview";
 import { AdminRequestError, adminActorRequest, responseData } from "../../lib/admin-responses";
-import { bosnianForm, msg } from "../../lib/i18n/translate";
 import type { OpeningMailSending, OpeningMailStatus, OpeningVariant } from "../../lib/opening-mail";
-import { useI18n } from "../i18n/LocaleProvider";
-import { Row, RowGroup, rowStyles, ScreenBar } from "../ui/Rows";
-import styles from "./preregistration-import.module.css";
+import { phEye } from "../ph-icons";
+import { PanelGroup, PanelItem, panel } from "../ui/Panel";
+import { AdminScreen } from "./AdminScreen";
+import styles from "./admin-system.module.css";
 
-const closedText = msg("Prvo otvori aplikaciju. Dok je zatvorena, ovaj email se ne šalje.");
+const closedText = "Prvo otvori aplikaciju. Dok je zatvorena, ovaj email se ne šalje.";
 
 function failure(error: unknown, delivered: number): string {
   const code = error instanceof AdminRequestError ? error.code : "";
   const status = error instanceof AdminRequestError ? error.status : 0;
   // Once a message went out, "nothing was confirmed" would be false: say what went.
-  if (delivered > 0) return msg("Slanje je prekinuto. Poslano: {count}; ostale pošalji ponovo.");
-  if (status === 401) return msg("Prijava više nije dostupna. Prijavi se ponovo.");
-  if (status === 403) return msg("Nemaš pristup ovoj radnji.");
-  if (status === 429) return msg("Previše pokušaja. Pokušaj ponovo za nekoliko minuta.");
+  if (delivered > 0) return `Slanje je prekinuto. Poslano: ${delivered}; ostale pošalji ponovo.`;
+  if (status === 401) return "Prijava više nije dostupna. Prijavi se ponovo.";
+  if (status === 403) return "Nemaš pristup ovoj radnji.";
+  if (status === 429) return "Previše pokušaja. Pokušaj ponovo za nekoliko minuta.";
   if (code === "APP_CLOSED") return closedText;
   if (code === "RECIPIENTS_CHANGED")
-    return msg("Broj primalaca se promijenio. Provjeri novi broj i potvrdi ponovo.");
-  return msg("Radnja nije uspjela. Ništa nije potvrđeno; provjeri i pokušaj ponovo.");
+    return "Broj primalaca se promijenio. Provjeri novi broj i potvrdi ponovo.";
+  return "Radnja nije uspjela. Ništa nije potvrđeno; provjeri i pokušaj ponovo.";
 }
 
 /** The three forms of the message, as the page names them, and their examples. */
@@ -35,42 +36,35 @@ const variants: {
   {
     id: "sign-in",
     key: "signIn",
-    title: msg("Sa lozinkom"),
-    sub: msg("Lozinka ili Google · dugme „Prijavi se“"),
+    title: "Sa lozinkom",
+    sub: "Lozinka ili Google · dugme „Prijavi se”",
   },
   {
     id: "set-password",
     key: "setPassword",
-    title: msg("Bez lozinke"),
-    sub: msg("Dugme „Postavi lozinku“ s linkom za tu osobu"),
+    title: "Bez lozinke",
+    sub: "Dugme „Postavi lozinku” s linkom za tu osobu",
   },
   {
     id: "confirm",
     key: "confirm",
-    title: msg("Email nije potvrđen"),
-    sub: msg("Dugme „Potvrdi email“"),
+    title: "Email nije potvrđen",
+    sub: "Dugme „Potvrdi email”",
   },
 ];
 
 /**
  * "AhiBizz je otvoren", for the administration: who would get which form of the message, an
  * example of each, and one action that sends it, confirmed on the page and never in a browser
- * dialog. While the app is closed for the public nothing is sent. The screen is not drawn on
- * the canvas; it is built from the list screens' own rows, as the pre-registrations beside it.
- *
- * `fixture` is for the local preview only: it shows a result without a server, and no request
- * is made.
+ * dialog. While the app is closed for the public nothing is sent.
  */
 export function OpeningMail({
   operatorId,
   status: initialStatus,
-  fixture,
 }: {
   operatorId: string;
   status: OpeningMailStatus | null;
-  fixture?: { sending?: Pick<OpeningMailSending, "delivered" | "sentTo" | "failed"> };
 }) {
-  const { t } = useI18n();
   const request = adminActorRequest(operatorId);
   const [status, setStatus] = useState(initialStatus);
   const [busy, setBusy] = useState(false);
@@ -78,7 +72,7 @@ export function OpeningMail({
   const [sending, setSending] = useState<Pick<
     OpeningMailSending,
     "delivered" | "sentTo" | "failed"
-  > | null>(fixture?.sending ?? null);
+  > | null>(null);
   const [error, setError] = useState("");
   const startButton = useRef<HTMLButtonElement>(null);
   const confirmButton = useRef<HTMLButtonElement>(null);
@@ -96,7 +90,6 @@ export function OpeningMail({
   }, [confirming, busy]);
 
   async function refresh() {
-    if (fixture) return;
     try {
       setStatus(
         (await responseData(
@@ -109,7 +102,7 @@ export function OpeningMail({
   }
 
   async function send() {
-    if (busy || fixture || !status?.waiting || status.closed) return;
+    if (busy || !status?.waiting || status.closed) return;
     setBusy(true);
     setError("");
     setConfirming(false);
@@ -149,167 +142,135 @@ export function OpeningMail({
     }
   }
 
-  const closed = status?.closed !== false;
   const waiting = status?.waiting ?? 0;
+  const shown = (count: number | undefined) => (count === undefined ? "—" : groupDigits(count));
   return (
-    <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="opening-mail">
-      <ScreenBar
-        title={t("Email o otvaranju")}
-        backHref={adminSectionPath("system")}
-        backLabel={t("Alati")}
-      />
-      <p className={rowStyles.lead}>
-        {t(
-          "Jedan email svima koji su tražili nalog: da je aplikacija otvorena i kako da uđu. Svaka osoba ga dobija jednom.",
-        )}
-      </p>
-      {status && (
-        <p
-          className={styles.notice}
-          data-bad={status.closed ? "" : undefined}
-          role={status.closed ? "alert" : "status"}
-        >
-          {status.closed ? t(closedText) : t("Aplikacija je otvorena.")}
-        </p>
-      )}
-
-      <RowGroup title={t("Primaoci")}>
-        {variants.map((variant) => (
-          <Row
-            key={variant.id}
-            icon="mail"
-            title={t(variant.title)}
-            sub={t(variant.sub)}
-            value={status ? String(status.groups[variant.key]) : "—"}
-          />
-        ))}
-        <Row
-          icon="clock"
-          title={t("Od toga čeka odobrenje")}
-          value={status ? String(status.groups.pending) : "—"}
-        />
-        <Row icon="people" title={t("Ukupno")} value={status ? String(status.waiting) : "—"} />
-        <Row icon="check" title={t("Poslano")} value={status ? String(status.sent) : "—"} />
-      </RowGroup>
-
-      <RowGroup title={t("Pogledaj email")}>
-        {variants.map((variant) => (
-          <Row
-            key={variant.id}
-            icon="eye"
-            title={t(variant.title)}
-            href={`${adminMailPath}?primjer=opening-${variant.id}`}
-          />
-        ))}
-      </RowGroup>
-
-      <section className={styles.panel} aria-label={t("Slanje emaila o otvaranju")}>
-        {!confirming ? (
-          <div className={styles.actions}>
-            <button
-              ref={startButton}
-              className="button button-primary"
-              type="button"
-              disabled={busy || closed || !status?.waiting || Boolean(fixture)}
-              aria-busy={busy}
-              onClick={() => {
-                setSending(null);
-                setError("");
-                setConfirming(true);
-              }}
-            >
-              {busy ? t("Šaljemo…") : t("Pošalji email o otvaranju")}
-            </button>
-          </div>
-        ) : (
-          <>
-            <p role="alert">
-              {t(
-                bosnianForm(
-                  waiting,
-                  msg(
-                    "Email će dobiti {count} osoba. Poslan email se ne može povući. Svaka osoba ga dobija jednom.",
-                  ),
-                  msg(
-                    "Email će dobiti {count} osobe. Poslan email se ne može povući. Svaka osoba ga dobija jednom.",
-                  ),
-                  msg(
-                    "Email će dobiti {count} osoba. Poslan email se ne može povući. Svaka osoba ga dobija jednom.",
-                  ),
-                ),
-                { count: waiting },
-              )}
-            </p>
-            <div className={styles.actions}>
-              <button
-                ref={confirmButton}
-                className="button button-primary"
-                type="button"
-                onClick={() => void send()}
-              >
-                {t(
-                  bosnianForm(
-                    waiting,
-                    msg("Pošalji na {count} adresu"),
-                    msg("Pošalji na {count} adrese"),
-                    msg("Pošalji na {count} adresa"),
-                  ),
-                  { count: waiting },
-                )}
-              </button>
-              <button className="button" type="button" onClick={() => setConfirming(false)}>
-                {t("Odustani")}
-              </button>
-            </div>
-          </>
-        )}
-        {sending && (
-          <p role="status">
-            {t("Poslano sada: {count}.", { count: sending.delivered })}
-            {sending.failed.length > 0 && (
+    <AdminScreen
+      title="Email „AhiBizz je otvoren”"
+      lead="Jedan email svima koji su tražili nalog: da je aplikacija otvorena i kako da uđu. Svaka osoba ga dobija jednom."
+      back={systemBack}
+      design="opening-mail"
+    >
+      <div className={panel.halves}>
+        <div>
+          <PanelGroup title="Primaoci">
+            {variants.map((variant) => (
+              <PanelItem
+                key={variant.id}
+                title={variant.title}
+                sub={<span className={styles.whole}>{variant.sub}</span>}
+                end={shown(status?.groups[variant.key])}
+              />
+            ))}
+            <PanelItem title="Od toga čeka odobrenje" end={shown(status?.groups.pending)} />
+            <PanelItem title="Ukupno" end={shown(status?.waiting)} />
+            <PanelItem title="Poslano" end={shown(status?.sent)} />
+          </PanelGroup>
+          <PanelGroup title="Pogledaj email">
+            {variants.map((variant) => (
+              <PanelItem
+                key={variant.id}
+                icon={phEye}
+                title={variant.title}
+                href={`${adminMailPath}?primjer=opening-${variant.id}`}
+              />
+            ))}
+          </PanelGroup>
+        </div>
+        <div>
+          <section className={panel.card}>
+            <h2 className={panel.cardTitle}>Slanje</h2>
+            {!status ? (
+              <p className={panel.error} role="alert">
+                Brojevi trenutno nisu dostupni. Osvježi stranicu ili pokušaj za nekoliko minuta.
+              </p>
+            ) : status.closed ? (
+              <p className={panel.error} role="alert">
+                {closedText}
+              </p>
+            ) : (
+              <p className={styles.words}>Aplikacija je otvorena.</p>
+            )}
+            {!confirming ? (
+              <div className={styles.actions}>
+                <button
+                  ref={startButton}
+                  className={panel.main}
+                  type="button"
+                  disabled={busy || status?.closed !== false || !status.waiting}
+                  aria-busy={busy}
+                  onClick={() => {
+                    setSending(null);
+                    setError("");
+                    setConfirming(true);
+                  }}
+                >
+                  {busy ? "Šaljemo…" : "Pošalji email o otvaranju"}
+                </button>
+              </div>
+            ) : (
               <>
-                {" "}
-                {t("Nije poslano: {count}. Pokušaj ponovo za nekoliko minuta.", {
-                  count: sending.failed.length,
-                })}
+                <p className={styles.words} role="alert">
+                  Email će dobiti {counted(waiting, ["osoba", "osobe", "osoba"])}. Poslan email se
+                  ne može povući. Svaka osoba ga dobija jednom.
+                </p>
+                <div className={styles.actions}>
+                  <button
+                    ref={confirmButton}
+                    className={panel.main}
+                    type="button"
+                    onClick={() => void send()}
+                  >
+                    Pošalji na {counted(waiting, ["adresu", "adrese", "adresa"])}
+                  </button>
+                  <button
+                    className={panel.quiet}
+                    type="button"
+                    onClick={() => setConfirming(false)}
+                  >
+                    Odustani
+                  </button>
+                </div>
               </>
             )}
-          </p>
-        )}
-        {sending && sending.failed.length > 0 && (
-          <ul className={styles.problems}>
-            {sending.failed.map((person) => (
-              <li key={person.email}>
-                <span dir="auto">{person.name}</span> · <span dir="ltr">{person.email}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-        {sending && sending.sentTo.length > 0 && (
-          <details>
-            <summary>{t("Kome je poslano")}</summary>
-            <ul className={styles.problems}>
-              {sending.sentTo.map((name, index) => (
-                // Two people may share a name; the order of sending tells them apart.
-                // biome-ignore lint/suspicious/noArrayIndexKey: the list only grows at its end.
-                <li key={`${index}:${name}`} dir="auto">
-                  {name}
-                </li>
-              ))}
-            </ul>
-          </details>
-        )}
-        {error && (
-          <p className={styles.bad} role="alert">
-            {t(error)}
-          </p>
-        )}
-        {!status && (
-          <p>
-            {t("Brojevi trenutno nisu dostupni. Osvježi stranicu ili pokušaj za nekoliko minuta.")}
-          </p>
-        )}
-      </section>
-    </main>
+            {sending && (
+              <p className={styles.words} role="status">
+                Poslano sada: {sending.delivered}.
+                {sending.failed.length > 0 &&
+                  ` Nije poslano: ${sending.failed.length}. Pokušaj ponovo za nekoliko minuta.`}
+              </p>
+            )}
+            {sending && sending.failed.length > 0 && (
+              <ul className={styles.people}>
+                {sending.failed.map((person) => (
+                  <li key={person.email}>
+                    <span dir="auto">{person.name}</span> · <span dir="ltr">{person.email}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {sending && sending.sentTo.length > 0 && (
+              <details className={styles.more}>
+                <summary>Kome je poslano</summary>
+                <ul className={styles.people}>
+                  {sending.sentTo.map((name, index) => (
+                    // Two people may share a name; the order of sending tells them apart.
+                    // biome-ignore lint/suspicious/noArrayIndexKey: the list only grows at its end.
+                    <li key={`${index}:${name}`} dir="auto">
+                      {name}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+            {error && (
+              <p className={panel.error} role="alert">
+                {error}
+              </p>
+            )}
+          </section>
+        </div>
+      </div>
+    </AdminScreen>
   );
 }

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { type AdminToolBack, businessesBack } from "../../lib/admin-navigation";
+import { mapBack } from "../../lib/admin-navigation";
 import { AdminRequestError } from "../../lib/admin-responses";
 import { type ImportStorage, importActor } from "../../lib/business-import";
 import {
@@ -19,10 +19,9 @@ import {
   runLocationBatch,
 } from "../../lib/business-location-batch";
 import { accountDate } from "../../lib/display-date";
-import { useT } from "../i18n/LocaleProvider";
-import { ScreenBar } from "../ui/Rows";
-import admin from "./admin-screens.module.css";
-import styles from "./business-import.module.css";
+import { PanelFigures, panel } from "../ui/Panel";
+import { AdminScreen } from "./AdminScreen";
+import styles from "./content-admin.module.css";
 import { FilePicker } from "./FilePicker";
 
 function errorText(error: unknown): string {
@@ -43,13 +42,10 @@ function errorText(error: unknown): string {
 export function BusinessLocationBatch({
   expectedAccountId,
   apiFactory = locationBatchClient,
-  back = businessesBack,
   storage: suppliedStorage,
   lock = browserLocationBatchLock,
 }: {
   expectedAccountId: string;
-  /** Djelatnosti, under which the tool stands. */
-  back?: AdminToolBack;
   apiFactory?: (actor: string, signal: AbortSignal) => LocationBatchApi;
   storage?: ImportStorage;
   lock?: typeof browserLocationBatchLock;
@@ -61,7 +57,6 @@ export function BusinessLocationBatch({
     [denied, setDenied] = useState(false),
     [error, setError] = useState(""),
     [fileName, setFileName] = useState("");
-  const t = useT();
   const controller = useRef<AbortController | null>(null),
     generation = useRef(0),
     running = useRef(false),
@@ -223,108 +218,113 @@ export function BusinessLocationBatch({
     }
   }
   return (
-    <main id="glavni-sadrzaj" className={admin.wide}>
-      <ScreenBar title="Lokacije djelatnosti" backHref={back.href} backLabel={t(back.label)} />
-      <div className={`${styles.layout} ${admin.flush}`}>
-        <section className={styles.panel}>
-          <label className={styles.label} htmlFor="location-batch-file">
-            Pregledane lokacije
-          </label>
-          <FilePicker
-            inputRef={input}
-            id="location-batch-file"
-            accept="application/json,.json"
-            disabled={busy || denied}
-            fileName={fileName}
-            onChange={(event) => void select(event.target.files?.[0])}
-          />
-          <p className={styles.hint}>
-            Tačke zgrada prema adresama. Prije postavljanja provjeri svaku lokaciju.
+    <AdminScreen
+      title="Lokacije iz datoteke"
+      back={mapBack}
+      lead="Tačke zgrada prema adresama. Prije postavljanja provjeri svaku lokaciju."
+    >
+      <section className={panel.card}>
+        <label className={panel.cardTitle} htmlFor="location-batch-file">
+          Pregledane lokacije
+        </label>
+        <FilePicker
+          inputRef={input}
+          id="location-batch-file"
+          accept="application/json,.json"
+          disabled={busy || denied}
+          fileName={fileName}
+          onChange={(event) => void select(event.target.files?.[0])}
+        />
+        {error && (
+          <p role="alert" className={panel.error}>
+            {error}
+            {denied && <Link href="/prijava?nastavi=%2Fadministracija%2Flokacije">Na prijavu</Link>}
           </p>
-          {error && (
-            <p role="alert" className={styles.error}>
-              {error}
-            </p>
-          )}
-          {denied && <Link href="/prijava?nastavi=%2Fadministracija%2Flokacije">Na prijavu</Link>}
-          {busy && <p role="status">Provjera lokacija…</p>}
-        </section>
-        {batch && preview && (
-          <section className={styles.panel}>
-            <div className={styles.summary}>
-              <div>
-                <strong>{batch.records.length}</strong>
-                <span>Pregledane adrese</span>
-              </div>
-              <div>
-                <strong>{completed}</strong>
-                <span>Postavljene lokacije</span>
-              </div>
-            </div>
-            <div className={styles.tableWrap}>
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">Djelatnost</th>
-                    <th scope="col">Adresa</th>
-                    <th scope="col">Tačka i izvor</th>
-                    <th scope="col">Stanje</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {batch.records.map((row) => (
-                    <tr key={row.id}>
-                      <th scope="row">{row.title}</th>
-                      <td>
-                        {row.addressLine}
-                        <br />
-                        {row.city}, {row.countryCode}
-                      </td>
-                      <td>
-                        {row.proposed.latitude}, {row.proposed.longitude}
-                        <br />
-                        OSM {row.provenance.osmType}:{row.provenance.osmId}
-                        <br />
-                        <span className={styles.hint}>
-                          {accountDate(row.provenance.checkedUtc)}
-                        </span>
-                      </td>
-                      <td>
-                        {journal?.done.some((r) => r.id === row.id)
-                          ? "Postavljeno"
-                          : journal?.pending?.id === row.id
-                            ? "Odgovor čeka provjeru"
-                            : "Spremno"}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <div className={styles.actions}>
+        )}
+        {busy && (
+          <p role="status" className={styles.hint}>
+            Provjera lokacija…
+          </p>
+        )}
+      </section>
+      {batch && preview && (
+        <>
+          <PanelFigures
+            label="Lokacije"
+            figures={[
+              { id: "all", label: "Pregledane adrese", value: batch.records.length },
+              { id: "done", label: "Postavljene lokacije", value: completed },
+            ]}
+          />
+          <div className={styles.actions}>
+            <button
+              type="button"
+              className={panel.main}
+              onClick={() => void apply()}
+              disabled={busy || denied || finished}
+            >
+              {finished
+                ? "Lokacije su postavljene"
+                : journal?.pending
+                  ? "Provjeri napredak i nastavi"
+                  : `Postavi ${batch.records.length} lokacija`}
+            </button>
+            {finished && (
               <button
                 type="button"
-                onClick={() => void apply()}
-                disabled={busy || denied || finished}
+                className={panel.quiet}
+                disabled={busy || denied}
+                onClick={() => void newBatch()}
               >
-                {finished
-                  ? "Lokacije su postavljene"
-                  : journal?.pending
-                    ? "Provjeri napredak i nastavi"
-                    : `Postavi ${batch.records.length} lokacija`}
+                Nova provjera
               </button>
-              {finished && (
-                <button type="button" disabled={busy || denied} onClick={() => void newBatch()}>
-                  Nova provjera
-                </button>
-              )}
-            </div>
-            <p className={styles.hint}>
-              Izvor potvrđuje adresu zgrade, ne poslovanje ili vlasništvo djelatnosti.
-            </p>
-          </section>
-        )}
-      </div>
-    </main>
+            )}
+          </div>
+          <div className={panel.scroll}>
+            <table className={panel.table}>
+              <thead>
+                <tr>
+                  <th scope="col">Djelatnost</th>
+                  <th scope="col" data-wide="">
+                    Tačka i izvor
+                  </th>
+                  <th scope="col">Stanje</th>
+                </tr>
+              </thead>
+              <tbody>
+                {batch.records.map((row) => (
+                  <tr key={row.id}>
+                    <td>
+                      <span className={panel.two}>
+                        <bdi>{row.title}</bdi>
+                        <bdi>
+                          {row.addressLine}, {row.city}, {row.countryCode}
+                        </bdi>
+                      </span>
+                    </td>
+                    <td data-wide="">
+                      {row.proposed.latitude}, {row.proposed.longitude}
+                      <br />
+                      OSM {row.provenance.osmType}:{row.provenance.osmId} ·{" "}
+                      {accountDate(row.provenance.checkedUtc)}
+                    </td>
+                    <td>
+                      {journal?.done.some((r) => r.id === row.id)
+                        ? "Postavljeno"
+                        : journal?.pending?.id === row.id
+                          ? "Odgovor čeka provjeru"
+                          : "Spremno"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className={panel.note}>
+            Izvor potvrđuje adresu zgrade, ne poslovanje ili vlasništvo djelatnosti.
+          </p>
+        </>
+      )}
+    </AdminScreen>
   );
 }

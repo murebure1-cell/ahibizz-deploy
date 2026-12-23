@@ -12,7 +12,7 @@ import {
   packageRank,
 } from "../../lib/packages";
 import { sponsoredPath } from "../../lib/sponsored";
-import type { Invoice } from "../../server/billing/invoices";
+import type { CreditPurchase, Invoice } from "../../server/billing/invoices";
 import type { MembershipState } from "../../server/billing/standing";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
@@ -20,12 +20,15 @@ import { ScreenBar } from "../ui/Rows";
 import { Sheet } from "../ui/Sheet";
 import { useToast } from "../ui/Toast";
 import styles from "./billing.module.css";
+import { MembershipPanel } from "./MembershipPanel";
 import { packageLimitTexts } from "./PaymentScreen";
+import wide from "./wide.module.css";
 
 /**
  * "Moja članarina" (boards WebMojPaket / MWebMojPaket): the package the account holds and how it
  * stands, a change of package from the next payment, the invoices, and cancelling. Everything
  * it changes goes through the server, which asks Dodo; the screen redraws from the answer.
+ * From 1000 px on the same state is drawn by MembershipPanel; the two sheets serve both.
  */
 export type MembershipApi = {
   change(next: PackageId): Promise<MembershipState>;
@@ -65,13 +68,20 @@ const cardName = (network: string) => network.slice(0, 1).toUpperCase() + networ
 export function MembershipScreen({
   accountId,
   initial,
+  part,
   invoices,
+  purchases,
   credits,
   api,
 }: {
   accountId: string;
   initial: MembershipState;
-  invoices: Invoice[];
+  /** The invoices alone, on a computer; the phone has them under the membership. */
+  part?: "invoices";
+  /** Null when they could not be read. */
+  invoices: Invoice[] | null;
+  /** The packs of credits paid for, for the computer's "Zadnje uplate". */
+  purchases: CreditPurchase[] | null;
   /** The balance of Ahi credits; absent while credits are not offered. */
   credits?: number;
   api?: MembershipApi;
@@ -90,6 +100,9 @@ export function MembershipScreen({
   const freeYear = state.standing === "free" && state.freeUntil !== null;
   const lapsed = state.standing === "lapsed";
   const generic = t("Trenutno ne možemo završiti ovu radnju. Pokušaj ponovo.");
+  const paidCard = state.card
+    ? `${state.card.network ? cardName(state.card.network) : t("Kartica")} •••• ${state.card.last4}`
+    : null;
 
   const act = useCallback(
     async (where: "sheet" | "page", run: (api: MembershipApi) => Promise<MembershipState>) => {
@@ -113,6 +126,11 @@ export function MembershipScreen({
     setError(null);
     setSheet("change");
   };
+  const openCancel = () => {
+    setError(null);
+    setSheet("cancel");
+  };
+  const keepPackage = () => void act("page", (calls) => calls.cancelChange());
 
   let card: ReactNode;
   if (state.paymentProblem || lapsed)
@@ -170,11 +188,11 @@ export function MembershipScreen({
       ? limits
       : cancelled && state.paidThrough
         ? t("{limits} · važi do {date}", { limits, date: accountDate(state.paidThrough) })
-        : state.nextChargeAt && state.card
+        : state.nextChargeAt && paidCard
           ? t("{limits} · sljedeće plaćanje {date} · {card}", {
               limits,
               date: accountDate(state.nextChargeAt),
-              card: `${state.card.network ? cardName(state.card.network) : t("Kartica")} •••• ${state.card.last4}`,
+              card: paidCard,
             })
           : state.nextChargeAt
             ? t("{limits} · sljedeće plaćanje {date}", {
@@ -305,7 +323,7 @@ export function MembershipScreen({
               type="button"
               className={styles.inlineButton}
               disabled={busy}
-              onClick={() => void act("page", (calls) => calls.cancelChange())}
+              onClick={keepPackage}
             >
               {busy ? t("Sačekaj…") : t("Odustani")}
             </button>
@@ -317,7 +335,7 @@ export function MembershipScreen({
   );
 
   return (
-    <div className={`${styles.page} ${styles.membership}`}>
+    <div className={`${styles.page} ${styles.membership} ${wide.host}`}>
       <ScreenBar title={t("Moja članarina")} backHref="/nalog" backLabel={t("Moj profil")} />
       <div className={styles.withNav}>
         <nav className={`${styles.nav} ${styles.desktopOnly}`} aria-label={t("Moja članarina")}>
@@ -355,7 +373,7 @@ export function MembershipScreen({
               </Link>
             </div>
           )}
-          {invoices.length > 0 && (
+          {invoices && invoices.length > 0 && (
             <section className={styles.group} id="racuni">
               <h2 className={styles.groupTitle}>{t("Računi")}</h2>
               <ul className={styles.invoices} data-stagger="">
@@ -388,10 +406,7 @@ export function MembershipScreen({
                 type="button"
                 className={styles.inlineButton}
                 disabled={!state.canCancel}
-                onClick={() => {
-                  setError(null);
-                  setSheet("cancel");
-                }}
+                onClick={openCancel}
               >
                 {t("Otkaži članarinu")}
               </button>
@@ -406,6 +421,20 @@ export function MembershipScreen({
           </p>
         </div>
       </div>
+
+      <MembershipPanel
+        state={state}
+        part={part}
+        invoices={invoices}
+        purchases={purchases}
+        credits={credits}
+        card={paidCard}
+        busy={busy}
+        failed={error === "page"}
+        onChange={open}
+        onKeep={keepPackage}
+        onCancel={openCancel}
+      />
 
       <Sheet
         open={sheet === "change"}

@@ -1,6 +1,7 @@
 "use client";
 
 import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { plainDate } from "../../lib/admin-overview";
 import {
   type AdminRequest,
   AdminRequestError,
@@ -10,7 +11,6 @@ import {
   errorMessage,
   responseData,
 } from "../../lib/admin-responses";
-import { accountDate } from "../../lib/display-date";
 import {
   type AccountPackageSnapshot,
   type PackageId,
@@ -20,54 +20,30 @@ import {
   readAccountPackage,
 } from "../../lib/packages";
 import { Icon } from "../Icon";
-import shared from "./admin.module.css";
+import { panel } from "../ui/Panel";
 import styles from "./profile-verification.module.css";
 
 type Props = {
   actorId: string;
   id: string;
-  disabled?: boolean;
   onAccessDenied?: (failure: unknown) => void;
   request?: AdminRequest;
+  close: () => void;
 };
-
-/** The administrator's manual package choice for one account, until web billing sets it. */
-export function AccountPackage(props: Props) {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <button
-        className={shared.secondary}
-        type="button"
-        aria-haspopup="dialog"
-        disabled={props.disabled}
-        onClick={() => setOpen(true)}
-      >
-        Članarina
-      </button>
-      {open && (
-        <PackageDialog
-          key={`${props.actorId}/${props.id}`}
-          {...props}
-          close={() => setOpen(false)}
-        />
-      )}
-    </>
-  );
-}
 
 function limitLabel(id: PackageId) {
   const limit = packageBusinessLimit(id);
   return limit === 1 ? "1 djelatnost" : `do ${limit} djelatnosti`;
 }
 
-function PackageDialog({
+/** The administrator's own choice of a membership for one account; it charges nothing. */
+export function PackageDialog({
   actorId,
   id,
   onAccessDenied,
   request = browserAdminRequest,
   close,
-}: Props & { close: () => void }) {
+}: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useId();
   const api = useMemo(() => adminActorRequest(actorId, request), [actorId, request]);
@@ -204,12 +180,12 @@ function PackageDialog({
         </button>
       </header>
       {error && (
-        <p className={shared.error} role="alert">
+        <p className={panel.error} role="alert">
           {error}
         </p>
       )}
       {notice && (
-        <p className={shared.notice} role="status">
+        <p className={panel.done} role="status">
           {notice}
         </p>
       )}
@@ -217,7 +193,7 @@ function PackageDialog({
         (loading || saving ? (
           <p role="status">Provjera stanja…</p>
         ) : (
-          <button className={shared.secondary} type="button" onClick={() => void load()}>
+          <button className={panel.quiet} type="button" onClick={() => void load()}>
             Provjeri stanje
           </button>
         ))}
@@ -237,8 +213,7 @@ function PackageDialog({
               <summary>Posljednja izmjena</summary>
               <p>
                 {packageName(snapshot.lastDecision.previousPackage)} →{" "}
-                {packageName(snapshot.lastDecision.package)} ·{" "}
-                {accountDate(snapshot.lastDecision.at)}
+                {packageName(snapshot.lastDecision.package)} · {plainDate(snapshot.lastDecision.at)}
               </p>
               {snapshot.lastDecision.actorName && <p>{snapshot.lastDecision.actorName}</p>}
               <p>{snapshot.lastDecision.reason}</p>
@@ -262,9 +237,14 @@ function PackageDialog({
                 </label>
               ))}
             </fieldset>
-            <label className={styles.note}>
-              Razlog izmjene (privatno)
+            <p className={panel.lead}>
+              Ova promjena ništa ne naplaćuje. Ako nalog plaća članarinu, veća dodijeljena ovdje
+              ostaje, a niža se vraća na plaćenu.
+            </p>
+            <label className={panel.field}>
+              <span>Razlog izmjene (privatno)</span>
               <textarea
+                className={panel.input}
                 value={reason}
                 maxLength={500}
                 rows={3}
@@ -275,7 +255,7 @@ function PackageDialog({
             </label>
             <button
               type="submit"
-              className={shared.primary}
+              className={panel.main}
               disabled={saving || !choice || choice === snapshot.package || !reason.trim()}
             >
               {saving ? "Čuvam…" : "Promijeni članarinu"}

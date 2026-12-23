@@ -26,12 +26,13 @@ import {
   translatedLocales,
 } from "../lib/landing-editor";
 import { featuresPhone, landingFeatureGroups, landingSteps, landingWhy } from "../lib/landing-tour";
+import { contentTextOverrides } from "./content-texts";
 import { getLocale } from "./i18n";
 import { readDraftLanding, readPublishedLanding } from "./landing-editor-store";
 
 /** What a text is, by the name its data gives it, so alike texts can be told apart. */
 const kinds: Record<string, string> = {
-  eyebrow: "Natpis iznad naslova",
+  eyebrow: "Red iznad naslova",
   title: "Naslov",
   metaTitle: "Naslov u pretraživaču i kartici preglednika",
   lead: "Uvod",
@@ -121,10 +122,14 @@ export const getLandingImage = cache(async () => {
     Object.hasOwn(chosen, src) ? landingImageUrl(chosen[src] as string) : src;
 });
 
-/** What this request's visitor reads in place of the built landing texts. */
-export const landingTextOverrides = cache(async () =>
-  landingOverrides(await landingDoc(), await getLocale()),
-);
+/** What this request's visitor reads in place of the built texts: the landing editor's words win. */
+export const landingTextOverrides = cache(async () => {
+  const locale = await getLocale();
+  return {
+    ...(await contentTextOverrides(locale)),
+    ...landingOverrides(await landingDoc(), locale),
+  };
+});
 
 /** The landing page's translator: the built texts, with the owner's changes over them. */
 export const getLandingTranslator = cache(

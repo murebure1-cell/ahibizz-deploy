@@ -7,9 +7,10 @@ export type DirectoryReply = {
   items?: DirectoryBusiness[];
   categories?: { id: string; name: string; parentId: string | null }[];
   hasMore?: boolean;
-  /** The administration's list only: who owns each business, and how many each state holds. */
+  /** The administration's list only: who owns each business. */
   owners?: Record<string, { name: string; email: string }>;
-  counts?: Record<string, number>;
+  /** The member's own list only, read by readOwnBusinesses (own-businesses.ts). */
+  summary?: unknown;
 };
 /**
  * Whether the third warning suspended this business (migration 0071). Only the owner's and the
@@ -19,34 +20,6 @@ export function businessSuspended(business: Pick<DirectoryBusiness, "suspended">
   return (business as { suspended?: unknown }).suspended === true;
 }
 export type DirectoryRequest = (path: string, options?: RequestInit) => Promise<DirectoryReply>;
-
-/** A link from Odluke can name a business beyond the current page of the review queue. */
-export async function readDirectoryPage(
-  request: DirectoryRequest,
-  selection: string,
-  signal: AbortSignal,
-  focusBusinessId: string | null,
-): Promise<DirectoryReply> {
-  const list = await request(selection, { signal });
-  if (!focusBusinessId || !list.items || list.items.some((item) => item.id === focusBusinessId))
-    return list;
-  // A business removed since the link was made must not take the whole queue away with it.
-  let business: DirectoryBusiness | undefined;
-  try {
-    ({ business } = await request(`mine/${encodeURIComponent(focusBusinessId)}`, { signal }));
-  } catch (error) {
-    // An ended sign-in or a hung request is still an error of the whole read.
-    if (signal.aborted || directoryAccessDenied(error)) throw error;
-    return list;
-  }
-  if (business?.id !== focusBusinessId) return list;
-  if (
-    business.status === "pending" ||
-    (business.status === "published" && (business.editorialRevision || business.pendingMedia))
-  )
-    return { ...list, items: [business, ...list.items] };
-  return list;
-}
 
 function validDirectoryPath(path: string): boolean {
   if (path.length > 8192 || /[#\\\s]/.test(path)) return false;
@@ -85,17 +58,9 @@ function validDirectoryPath(path: string): boolean {
         )
           return false;
         break;
-      case "map":
-        if (route !== "admin" || value !== "missing") return false;
-        if (params.has("status") && params.get("status") !== "published") return false;
-        break;
       case "id":
         if (route !== "admin" || !/^[0-9a-f-]{36}$/i.test(value)) return false;
-        if (params.has("status") || params.has("map") || params.has("changes")) return false;
-        break;
-      case "changes":
-        if (route !== "admin" || value !== "1" || params.has("status") || params.has("map"))
-          return false;
+        if (params.has("status")) return false;
         break;
       default:
         return false;

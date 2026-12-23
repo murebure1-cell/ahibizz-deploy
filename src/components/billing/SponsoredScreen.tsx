@@ -20,6 +20,7 @@ import {
   widerReaches,
 } from "../../lib/sponsored";
 import type { SponsoredState } from "../../server/promotions/sponsored";
+import { useWide } from "../account/use-wide";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import { RowGroup, rowStyles, ScreenBar } from "../ui/Rows";
@@ -63,6 +64,7 @@ export function SponsoredScreen({
   back: { href: string; label: string };
 }) {
   const { t, locale } = useI18n();
+  const wide = useWide();
   const router = useRouter();
   const [chosen, setChosen] = useState<SponsoredKind | null>(null);
   const [days, setDays] = useState<SponsoredDays>(7);
@@ -359,7 +361,12 @@ export function SponsoredScreen({
 
   return (
     <div className={rowStyles.screen} data-design="sponsored">
-      <ScreenBar title={t("Sponzorisano")} backHref={back.href} backLabel={back.label} />
+      {/* Beside the side menu the page is called as its item there. */}
+      <ScreenBar
+        title={wide ? t("Istakni se") : t("Sponzorisano")}
+        backHref={back.href}
+        backLabel={back.label}
+      />
       {business && (
         <div className={`${rowStyles.card} ${pay.business}`}>
           <div className={rowStyles.row}>

@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { adminSectionPath } from "../../lib/admin-navigation";
+import { businessLocationBatchPath } from "../../lib/admin-navigation";
 import {
   AdminRequestError,
   adminActorRequest,
@@ -9,7 +10,6 @@ import {
   responseData,
 } from "../../lib/admin-responses";
 import { googlePlaceApi } from "../../lib/google-places";
-import { msg } from "../../lib/i18n/translate";
 import {
   lookUpMapPoints,
   type MapPointBusiness,
@@ -19,40 +19,41 @@ import {
 } from "../../lib/map-points";
 import { type GooglePlaceApi, readGeocoderResults } from "../../lib/place-search";
 import { useI18n } from "../i18n/LocaleProvider";
-import { Row, RowGroup, RowPill, rowStyles, ScreenBar } from "../ui/Rows";
-import styles from "./map-points.module.css";
+import { PanelItem, PanelList, PanelSection, panel } from "../ui/Panel";
+import { AdminScreen } from "./AdminScreen";
+import styles from "./content-admin.module.css";
 
 const api = "/api/admin/map-points";
 /** As many as one write accepts (server/directory/validation.ts, mapPointItems). */
 const writeSize = 50;
 
 const reasonText: Record<MapPointReason, string> = {
-  "no-number": msg("U adresi nema kućnog broja"),
-  "no-street": msg("U adresi nema ulice"),
-  "no-city": msg("Djelatnost nema upisan grad"),
-  "not-found": msg("Adresa nije pronađena"),
-  "street-only": msg("Pronađena je samo ulica, bez kućnog broja"),
-  "city-only": msg("Pronađeno je samo mjesto, ne adresa"),
-  imprecise: msg("Adresa je pronađena samo približno"),
-  partial: msg("Adresa se samo djelimično podudara"),
-  "city-mismatch": msg("Grad se ne podudara"),
-  "country-mismatch": msg("Država se ne podudara"),
-  unavailable: msg("Pretraga adresa nije odgovorila"),
+  "no-number": "U adresi nema kućnog broja",
+  "no-street": "U adresi nema ulice",
+  "no-city": "Djelatnost nema upisan grad",
+  "not-found": "Adresa nije pronađena",
+  "street-only": "Pronađena je samo ulica, bez kućnog broja",
+  "city-only": "Pronađeno je samo mjesto, ne adresa",
+  imprecise: "Adresa je pronađena samo približno",
+  partial: "Adresa se samo djelimično podudara",
+  "city-mismatch": "Grad se ne podudara",
+  "country-mismatch": "Država se ne podudara",
+  unavailable: "Pretraga adresa nije odgovorila",
 };
 const skipText: Record<string, string> = {
-  HAS_POINT: msg("Već ima tačku"),
-  VERSION_CONFLICT: msg("Djelatnost je u međuvremenu izmijenjena"),
-  NOT_PUBLISHED: msg("Više nije objavljena"),
-  NO_ADDRESS: msg("Više nema adresu"),
-  REVIEW_REQUIRED: msg("Izmjene vlasnika čekaju pregled"),
-  NOT_FOUND: msg("Djelatnost više ne postoji"),
+  HAS_POINT: "Već ima tačku",
+  VERSION_CONFLICT: "Djelatnost je u međuvremenu izmijenjena",
+  NOT_PUBLISHED: "Više nije objavljena",
+  NO_ADDRESS: "Više nema adresu",
+  REVIEW_REQUIRED: "Izmjene vlasnika čekaju pregled",
+  NOT_FOUND: "Djelatnost više ne postoji",
 };
 
 function failure(error: unknown): string {
   const status = error instanceof AdminRequestError ? error.status : 0;
-  if (status === 401) return msg("Prijava više nije dostupna. Prijavi se ponovo.");
-  if (status === 403) return msg("Nemaš pristup ovoj radnji.");
-  return msg("Radnja nije uspjela. Ništa nije potvrđeno; provjeri i pokušaj ponovo.");
+  if (status === 401) return "Prijava više nije dostupna. Prijavi se ponovo.";
+  if (status === 403) return "Nemaš pristup ovoj radnji.";
+  return "Radnja nije uspjela. Ništa nije potvrđeno; provjeri i pokušaj ponovo.";
 }
 
 function readBusinesses(data: Record<string, unknown>): MapPointBusiness[] {
@@ -100,8 +101,7 @@ function stated(business: MapPointBusiness): string {
  * businesses that state an address and have no point on the map are looked up one after another
  * in the app's own address search. Those whose address is exact (lib/map-points.ts) are offered
  * with a tick each; one press, confirmed on the page, sets their points. The rest is listed
- * with the reason and gets nothing. The screen is not drawn on the canvas yet; it is built from
- * the list screens' own rows.
+ * with the reason and gets nothing.
  *
  * `fixture` is for the local preview only: it shows a result without a server or a lookup.
  */
@@ -116,7 +116,7 @@ export function MapPoints({
     writes?: MapPointWrite[];
   };
 }) {
-  const { t, locale } = useI18n();
+  const { locale } = useI18n();
   const language = useRef(locale);
   const request = useRef(adminActorRequest(operatorId));
   const [round, setRound] = useState(0);
@@ -219,183 +219,185 @@ export function MapPoints({
     }
   }
 
-  const title = (business: MapPointBusiness) => <span dir="auto">{business.title}</span>;
   return (
-    <main id="glavni-sadrzaj" className={rowStyles.screen}>
-      <ScreenBar
-        title={t("Tačke na mapi")}
-        backHref={adminSectionPath("businesses")}
-        backLabel={t("Djelatnosti")}
-      />
-      <p className={rowStyles.lead}>
-        {t(
-          "Objavljene djelatnosti s adresom, a bez tačke na mapi. Tačku dobija samo ona čija je adresa tačna: ulica i kućni broj u navedenom gradu.",
-        )}
+    <AdminScreen
+      tools={
+        <Link href={businessLocationBatchPath} prefetch={false} className={panel.quiet}>
+          Lokacije iz datoteke
+        </Link>
+      }
+    >
+      <p className={panel.lead}>
+        Objavljene djelatnosti s adresom, a bez tačke na mapi. Tačku dobija samo ona čija je adresa
+        tačna: ulica i kućni broj u navedenom gradu.
       </p>
-
       {looking && (
-        <p className={styles.notice} role="status">
+        <p className={panel.note} role="status">
           {businesses === null
-            ? t("Učitavamo djelatnosti…")
-            : t("Tražimo adrese: {done} od {total}…", { done: checked, total: list.length })}
+            ? "Učitavamo djelatnosti…"
+            : `Tražimo adrese: ${checked} od ${list.length}…`}
         </p>
       )}
       {error && (
-        <p className={styles.notice} data-bad="" role="alert">
-          {t(error)}
-        </p>
-      )}
-      {more && (
-        <p className={styles.notice} data-warn="" role="status">
-          {t("Prikazano je prvih 200. Ostale se vide nakon nove provjere.")}
+        <p className={panel.error} role="alert">
+          {error}
         </p>
       )}
       {!looking && businesses !== null && list.length === 0 && (
-        <p className={styles.notice} role="status">
-          {t("Nema objavljenih djelatnosti s adresom, a bez tačke na mapi.")}
-        </p>
+        <PanelList>
+          <p className={panel.empty}>
+            Nema objavljenih djelatnosti s adresom, a bez tačke na mapi.
+          </p>
+        </PanelList>
       )}
 
       {writes ? (
-        <RowGroup title={t("Rezultat")}>
-          {writes.map((line) => {
-            const business = list.find((item) => item.id === line.businessId);
-            return (
-              <Row
-                key={line.businessId}
-                icon="pin"
-                title={business ? title(business) : line.businessId}
-                sub={
-                  line.result === "set"
-                    ? business && <span dir="auto">{stated(business)}</span>
-                    : t(skipText[line.reason] ?? msg("Nije upisano"))
-                }
-                end={
-                  <RowPill kind={line.result === "set" ? "ok" : "wait"}>
-                    {line.result === "set" ? t("Postavljeno") : t("Preskočeno")}
-                  </RowPill>
-                }
-              />
-            );
-          })}
-        </RowGroup>
+        <PanelSection title="Rezultat" count={writes.length}>
+          <PanelList>
+            {writes.map((line) => {
+              const business = list.find((item) => item.id === line.businessId);
+              const set = line.result === "set";
+              return (
+                <PanelItem
+                  key={line.businessId}
+                  title={<bdi>{business?.title ?? line.businessId}</bdi>}
+                  sub={
+                    <span className={panel.wrap}>
+                      {set
+                        ? business && <bdi>{stated(business)}</bdi>
+                        : (skipText[line.reason] ?? "Nije upisano")}
+                    </span>
+                  }
+                  end={
+                    <span className={panel.tone} data-tone={set ? "accent" : "warn"}>
+                      {set ? "Postavljeno" : "Preskočeno"}
+                    </span>
+                  }
+                />
+              );
+            })}
+          </PanelList>
+        </PanelSection>
       ) : (
         exact.length > 0 && (
-          <RowGroup
-            title={t("Tačna adresa — bit će postavljeno ({count})", { count: chosen.length })}
-          >
-            {exact.map(({ business, verdict }) => (
-              <Row
-                key={business.id}
-                title={title(business)}
-                sub={
-                  <>
-                    <span dir="auto">{stated(business)}</span>
-                    <br />
-                    {t("Pronađeno:")} <span dir="auto">{verdict.found}</span>
-                    {" · "}
-                    {verdict.precision === "rooftop" ? t("do kuće") : t("procijenjeno duž ulice")}
-                    {" · "}
-                    <a
-                      className={styles.link}
-                      href={`https://www.google.com/maps?q=${verdict.point.latitude},${verdict.point.longitude}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {t("Pogledaj na mapi")}
-                    </a>
-                  </>
-                }
-                end={
-                  <input
-                    className={styles.check}
-                    type="checkbox"
-                    aria-label={t("Postavi tačku: {title}", { title: business.title })}
-                    checked={!left.includes(business.id)}
-                    disabled={busy || looking || Boolean(fixture)}
-                    onChange={(event) =>
-                      setLeft((current) =>
-                        event.target.checked
-                          ? current.filter((id) => id !== business.id)
-                          : [...current, business.id],
-                      )
-                    }
-                  />
-                }
-              />
-            ))}
-          </RowGroup>
+          <PanelSection title="Tačna adresa" count={exact.length}>
+            <PanelList>
+              {exact.map(({ business, verdict }) => (
+                <PanelItem
+                  key={business.id}
+                  title={<bdi>{business.title}</bdi>}
+                  sub={
+                    <span className={panel.wrap}>
+                      <bdi>{stated(business)}</bdi>
+                      <br />
+                      Pronađeno: <bdi>{verdict.found}</bdi> ·{" "}
+                      {verdict.precision === "rooftop" ? "do kuće" : "procijenjeno duž ulice"} ·{" "}
+                      <a
+                        className={panel.inline}
+                        href={`https://www.google.com/maps?q=${verdict.point.latitude},${verdict.point.longitude}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Pogledaj na mapi
+                      </a>
+                    </span>
+                  }
+                  end={
+                    <span className={styles.check}>
+                      <input
+                        type="checkbox"
+                        aria-label={`Postavi tačku: ${business.title}`}
+                        checked={!left.includes(business.id)}
+                        disabled={busy || looking || Boolean(fixture)}
+                        onChange={(event) =>
+                          setLeft((current) =>
+                            event.target.checked
+                              ? current.filter((id) => id !== business.id)
+                              : [...current, business.id],
+                          )
+                        }
+                      />
+                    </span>
+                  }
+                />
+              ))}
+            </PanelList>
+          </PanelSection>
         )
       )}
 
-      {!writes && inexact.length > 0 && (
-        <RowGroup title={t("Nije tačno — ne postavlja se ({count})", { count: inexact.length })}>
-          {inexact.map(({ business, verdict }) => (
-            <Row
-              key={business.id}
-              title={title(business)}
-              sub={
-                <>
-                  <span dir="auto">{stated(business)}</span>
-                  <br />
-                  <span className={styles.reason}>{t(reasonText[verdict.reason])}</span>
-                  {verdict.found && (
-                    <>
-                      {" · "}
-                      {t("Pronađeno:")} <span dir="auto">{verdict.found}</span>
-                    </>
-                  )}
-                </>
-              }
-            />
-          ))}
-        </RowGroup>
-      )}
-
       {!writes && !looking && exact.length > 0 && (
-        <section className={styles.panel} aria-label={t("Postavljanje tačaka")}>
-          <label className={styles.tick}>
+        <section className={panel.card} aria-label="Postavljanje tačaka">
+          <label className={styles.check}>
             <input
               type="checkbox"
               checked={agreed}
               disabled={busy || chosen.length === 0 || Boolean(fixture)}
               onChange={(event) => setAgreed(event.target.checked)}
             />
-            <span>
-              {t(
-                "Potvrđujem: označenim djelatnostima postavlja se tačka na mapi s pronađene adrese. Vlasnik je kasnije može pomjeriti.",
-              )}
-            </span>
+            Potvrđujem: označenim djelatnostima postavlja se tačka na mapi s pronađene adrese.
+            Vlasnik je kasnije može pomjeriti.
           </label>
           <div className={styles.actions}>
             <button
-              className="button button-primary"
+              className={panel.main}
               type="button"
               disabled={busy || !agreed || chosen.length === 0}
               aria-busy={busy}
               onClick={() => void write()}
             >
-              {busy
-                ? t("Postavljamo tačke…")
-                : t("Postavi tačke ({count})", { count: chosen.length })}
+              {busy ? "Postavljamo tačke…" : `Postavi tačke (${chosen.length})`}
             </button>
           </div>
-          <p>{t("Ne šalje se nijedan email i ne dodjeljuje nijedna oznaka.")}</p>
+          <p className={styles.hint}>Ne šalje se nijedan email i ne dodjeljuje nijedna oznaka.</p>
         </section>
       )}
 
+      {!writes && inexact.length > 0 && (
+        <PanelSection title="Adresa nije tačna" count={inexact.length}>
+          <PanelList>
+            {inexact.map(({ business, verdict }) => (
+              <PanelItem
+                key={business.id}
+                title={<bdi>{business.title}</bdi>}
+                sub={
+                  <span className={panel.wrap}>
+                    <bdi>{stated(business)}</bdi>
+                    {verdict.found && (
+                      <>
+                        <br />
+                        Pronađeno: <bdi>{verdict.found}</bdi>
+                      </>
+                    )}
+                    <br />
+                    <span className={panel.tone} data-tone="warn">
+                      {reasonText[verdict.reason]}
+                    </span>
+                  </span>
+                }
+              />
+            ))}
+          </PanelList>
+        </PanelSection>
+      )}
+      {more && (
+        <p className={panel.note} role="status">
+          Prikazano je prvih 200. Ostale se vide nakon nove provjere.
+        </p>
+      )}
+
       {!looking && !fixture && (writes || error || inexact.length > 0) && (
-        <div className={styles.again}>
+        <div className={styles.actions}>
           <button
-            className="button"
+            className={panel.quiet}
             type="button"
             disabled={busy}
             onClick={() => setRound((current) => current + 1)}
           >
-            {t("Provjeri ponovo")}
+            Provjeri ponovo
           </button>
         </div>
       )}
-    </main>
+    </AdminScreen>
   );
 }

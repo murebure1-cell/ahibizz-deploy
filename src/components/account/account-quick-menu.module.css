@@ -163,3 +163,47 @@
   margin: 0;
   font-size: 14px;
 }
+/* What a member's web bar leaves to this menu (globals.css, from 1000px). */
+.wide {
+  display: none;
+}
+@media (min-width: 1000px) {
+  .narrow {
+    display: none;
+  }
+  .wide {
+    display: block;
+  }
+  /* "Prebaci nalog" is a button among links and looks like them. */
+  button.row {
+    width: 100%;
+    border: 0;
+    background: none;
+    text-align: start;
+  }
+  button.row:hover {
+    background: var(--ui-surface-hover);
+  }
+  button.row > svg:last-child {
+    justify-self: end;
+    width: 14px;
+    height: 14px;
+    color: var(--ui-text-secondary);
+  }
+  .tile:has(.wide) {
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+  }
+  .tile .wide {
+    color: var(--ui-muted);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .wide.look {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: var(--ui-text-secondary);
+    font-size: 13px;
+    font-weight: 700;
+  }
+}

@@ -1,0 +1,121 @@
+/*
+ * "Moje djelatnosti" on a computer (drawing of 2026-12-23). Below 1000 px none of it is drawn and
+ * the list stays as on the phone (business-hub.module.css); from there on it is the other way round.
+ */
+.head,
+.wide {
+  display: none;
+}
+/* No box of its own: the phone's list keeps its place in the screen's column. */
+.phone {
+  display: contents;
+}
+@media (min-width: 1000px) {
+  /* Doubled: the older sheets set these boxes too, and the order of the sheets is not fixed. */
+  .narrow.narrow,
+  .phone {
+    display: none;
+  }
+  .head {
+    display: block;
+    margin-bottom: 22px;
+  }
+  .wide {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+  /* "?novo=1" keeps the form in a narrow column (account.module.css); the list takes the page. */
+  :global(#account-panel[data-new]):has(.wide) {
+    max-width: none;
+  }
+}
+
+.table thead th:nth-child(1) {
+  width: 38%;
+}
+.table thead th:nth-child(2) {
+  width: 24%;
+}
+.table thead th:nth-child(3) {
+  width: 20%;
+}
+.table thead th:nth-child(4) {
+  width: 18%;
+}
+.gaps {
+  display: block;
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+/* Drawn 40 px high; the finger and the mouse still get 44. */
+.acts button {
+  position: relative;
+}
+.acts button::after {
+  position: absolute;
+  inset: -2px 0;
+  content: "";
+}
+.acts button:not(.dots) {
+  padding-inline: 16px;
+}
+.dots.dots {
+  height: 40px;
+}
+
+/* What waits for the owner stands under its business, without a line between them. */
+.table tr[data-more] > * {
+  border-bottom: 0;
+}
+.table .more > td {
+  padding: 0 18px 14px;
+}
+.more > td > div {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.more > td > div > p {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.more > td > div > p > span {
+  white-space: pre-wrap;
+}
+
+.groups {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 24px;
+}
+.groups > :first-child {
+  flex: 1 1 400px;
+}
+.groups > :last-child {
+  flex: 1 1 330px;
+}
+.first {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 15px;
+  line-height: 21px;
+}
+.retry {
+  align-self: flex-start;
+}
+
+/* Behind "…": the same grouped lists, on the sheet's own ground. */
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.menu > div,
+.menu > section > div {
+  background: var(--ui-surface-soft);
+}

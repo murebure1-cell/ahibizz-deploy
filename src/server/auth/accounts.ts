@@ -3,12 +3,8 @@ import type { Pool, PoolClient } from "pg";
 import type { StatisticsPeriod } from "../../lib/admin-overview";
 import { authReturnLinks } from "../../lib/auth-return";
 import { readOwnerOverview } from "../account-overview";
-import { readAdminAlertItems } from "../admin-alerts";
-import { readAdminDecisionRows } from "../admin-decisions";
-import { readAdminMembershipRows } from "../admin-memberships";
-import { readAdminOverviewFacts } from "../admin-overview";
 import { readAdminStatisticsRows } from "../admin-statistics";
-import { readAdminTodayQueues } from "../admin-today";
+import { readAdminNow } from "../admin-today";
 import { readBusinessToday } from "../business-today";
 import { deviceLabel, queueNotice } from "../notice-mail";
 import { recordFirstAccess } from "../preregistration/access";
@@ -37,6 +33,8 @@ export type AccountNavigationProfile = {
   founder: boolean;
   /** The administration marked the account "Inspektor": the menus show its tasks. */
   inspector: boolean;
+  /** The version of the person's own picture, or null while there is none. */
+  photoVersion: number | null;
 };
 /**
  * "Članovi": one list of every account. `all`, `unverified` (no confirmed address, whatever the
@@ -314,7 +312,7 @@ export function createAccountService({ auth, pool }: { auth: AuthService; pool: 
     });
   }
   /**
-   * The web administration's reads. Each one is owner-only, like adminToday; a plain download
+   * The web administration's reads (src/server/admin/http.ts). Each one is owner-only; a download
    * link may come without the expected account header, the session still has to be the owner.
    */
   async function adminRead<T>(
@@ -345,16 +343,25 @@ export function createAccountService({ auth, pool }: { auth: AuthService; pool: 
             account_kind: AccountNavigationProfile["kind"];
             founder: boolean;
             inspector: boolean;
+            photoVersion: number | null;
           }
         >(
-          `SELECT ${profileColumns}, u.account_kind, u.founder, EXISTS (SELECT 1 FROM inspector WHERE user_id = u.id) AS inspector FROM ${profileJoin} WHERE u.id=$1`,
+          `SELECT ${profileColumns}, u.account_kind, u.founder, EXISTS (SELECT 1 FROM inspector WHERE user_id = u.id) AS inspector,
+                  (SELECT version FROM personal_profile_image WHERE user_id = u.id AND kind = 'photo') AS "photoVersion"
+             FROM ${profileJoin} WHERE u.id=$1`,
           [user.id],
         );
         const row = rows[0];
         if (!row || (row.account_kind !== "personal" && row.account_kind !== "administration"))
           fail(503, "ACCOUNT_UNAVAILABLE");
-        const { account_kind: kind, founder, inspector, ...profile } = row;
-        return { profile, kind, founder, inspector: inspector === true };
+        const { account_kind: kind, founder, inspector, photoVersion, ...profile } = row;
+        return {
+          profile,
+          kind,
+          founder,
+          inspector: inspector === true,
+          photoVersion: photoVersion ?? null,
+        };
       });
     },
     async changePassword(headers: Headers, input: unknown): Promise<void> {
@@ -414,7 +421,7 @@ export function createAccountService({ auth, pool }: { auth: AuthService; pool: 
         });
       });
     },
-    async overview(headers: Headers) {
+    async overview(headers: Headers, home = false) {
       const current = await session(headers);
       return accountTransaction(pool, async (client) => {
         const actor = await authority(client, current, false, "read");
@@ -428,7 +435,7 @@ export function createAccountService({ auth, pool }: { auth: AuthService; pool: 
         } catch {
           await client.query("ROLLBACK TO SAVEPOINT first_access");
         }
-        return readOwnerOverview(client, actor.id);
+        return readOwnerOverview(client, actor.id, home);
       });
     },
     async businessToday(headers: Headers, selected: string | null) {
@@ -470,40 +477,41 @@ export function createAccountService({ auth, pool }: { auth: AuthService; pool: 
         return profile(client, user.id);
       });
     },
-    async adminToday(headers: Headers) {
+    adminRead,
+    /** One change of the administration's, in a transaction that holds the administrator's row. */
+    async adminWrite<T>(
+      headers: Headers,
+      body: (client: PoolClient, actor: CurrentAuthUser) => Promise<T>,
+    ): Promise<T> {
       const current = await session(headers);
       if (!current.expectedAccountId) fail(401, "ACCOUNT_IDENTITY_CHANGED");
-      return accountTransaction(pool, async (client) => {
-        await authority(client, current, true, "read");
-        return readAdminTodayQueues(client);
-      });
+      return accountTransaction(pool, async (client) =>
+        body(client, await authority(client, current, true)),
+      );
     },
-    adminOverview(headers: Headers) {
-      return adminRead(headers, readAdminOverviewFacts);
-    },
-    adminDecisions(headers: Headers) {
-      return adminRead(headers, readAdminDecisionRows);
-    },
-    adminMemberships(headers: Headers, download = false) {
-      return adminRead(headers, readAdminMembershipRows, !download);
+    adminToday(headers: Headers) {
+      return adminRead(headers, readAdminNow);
     },
     adminStatistics(headers: Headers, days: StatisticsPeriod, download = false) {
       return adminRead(headers, (client) => readAdminStatisticsRows(client, days), !download);
     },
-    adminAlerts(headers: Headers) {
-      return adminRead(headers, readAdminAlertItems);
-    },
-    /** Owner-only check before a prepared message: the business must be published and kept. */
-    adminMessageTarget(headers: Headers, businessId: string) {
+    /** Owner-only check before a message: a published business, or a member with an account. */
+    adminMessageTarget(
+      headers: Headers,
+      { kind, targetId }: { kind: "business" | "person"; targetId: string },
+    ): Promise<void> {
       return adminRead(headers, async (client) => {
-        const row = (
-          await client.query<{ owner_name: string }>(
-            "SELECT u.name AS owner_name FROM directory_business b JOIN auth_user u ON u.id=b.owner_user_id WHERE b.id=$1 AND b.status='published' AND b.deleted_at IS NULL AND u.erased_at IS NULL",
-            [businessId],
-          )
-        ).rows[0];
-        if (!row) fail(409, "BUSINESS_NOT_PUBLISHED");
-        return { ownerName: row.owner_name };
+        const { rowCount } = await client.query(
+          kind === "business"
+            ? "SELECT 1 FROM directory_business b JOIN auth_user u ON u.id=b.owner_user_id WHERE b.id=$1 AND b.status='published' AND b.deleted_at IS NULL AND u.erased_at IS NULL"
+            : "SELECT 1 FROM auth_user WHERE id=$1 AND erased_at IS NULL",
+          [targetId],
+        );
+        if (!rowCount)
+          fail(
+            kind === "business" ? 409 : 404,
+            kind === "business" ? "BUSINESS_NOT_PUBLISHED" : "PERSON_NOT_FOUND",
+          );
       });
     },
     async listPending(headers: Headers) {

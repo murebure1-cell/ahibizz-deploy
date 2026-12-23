@@ -33,12 +33,6 @@
   background: var(--ui-surface);
   box-shadow: var(--ui-list-lift);
 }
-/* The business "Otvori" in Odluke led to. */
-.hub[data-focused] .top {
-  box-shadow:
-    0 0 0 2px var(--ui-accent),
-    var(--ui-list-lift);
-}
 .logo {
   display: grid;
   overflow: hidden;
@@ -251,13 +245,14 @@
   }
 }
 
-/* On a phone the list is a screen of its own: the bar with the way back, the large title and "+";
-   "Dodaj djelatnost" is the wide button under the list, with its line under it. */
+/* Without the side menu (under 1000 px) the list is a screen of its own: the bar with the way
+   back, the large title and "+"; "Dodaj djelatnost" is the wide button under the list, with its
+   line under it. */
 .phoneBar,
 .hint {
   display: none;
 }
-@media (max-width: 700px) {
+@media (max-width: 999px) {
   .screen {
     display: flex;
     flex-direction: column;

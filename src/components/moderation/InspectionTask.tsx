@@ -12,8 +12,8 @@ import {
   moderationRules,
   type InspectionTask as Task,
 } from "../../lib/moderation";
-import investor from "../admin/investor-applications.module.css";
 import { useI18n } from "../i18n/LocaleProvider";
+import { panel } from "../ui/Panel";
 import { rowStyles, ScreenBar } from "../ui/Rows";
 import { moderationErrorText } from "./errors";
 import styles from "./moderation.module.css";
@@ -140,7 +140,7 @@ export function InspectionTask({
         <p>{t("Ne najavljuj posjetu.")}</p>
       </section>
       {sent && (
-        <p className={investor.notice} role="status">
+        <p className={panel.done} role="status">
           {t("Nalaz je poslan administraciji.")}
         </p>
       )}

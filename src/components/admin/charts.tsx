@@ -1,13 +1,11 @@
-"use client";
-
 import type { ReactNode } from "react";
 import { groupDigits, share, trailingAverage } from "../../lib/admin-overview";
-import { order } from "./admin-motion";
-import styles from "./admin-web.module.css";
+import { panel } from "../ui/Panel";
+import styles from "./charts.module.css";
 
 /**
  * The administration's charts, drawn by hand in SVG and HTML: no chart library. Each one gives
- * its numbers in words to a screen reader, and draws in once with motion (none when reduced).
+ * its numbers in words to a screen reader; a bar and an hour name theirs under the pointer too.
  */
 
 function dayLabel(day: string) {
@@ -19,37 +17,36 @@ function dayLabel(day: string) {
 export function DailyChart({ rows }: { rows: { day: string; count: number }[] }) {
   const values = rows.map((row) => row.count);
   const average = trailingAverage(values);
-  const top = Math.max(1, ...values, ...average);
-  const width = rows.length;
+  const most = Math.max(0, ...values);
+  const top = Math.max(1, most);
   const line = average
     .map((value, index) => `${index === 0 ? "M" : "L"}${index + 0.5},${100 - (value / top) * 92}`)
     .join(" ");
   const ticks = rows.length > 1 ? [0, Math.floor((rows.length - 1) / 2), rows.length - 1] : [0];
   const total = values.reduce((sum, value) => sum + value, 0);
   return (
-    <figure className={styles.chart}>
+    <figure className={`${styles.chart} ${styles.steps}`}>
       <svg
         className={styles.daily}
-        viewBox={`0 0 ${width} 100`}
+        viewBox={`0 0 ${rows.length} 100`}
         preserveAspectRatio="none"
         role="img"
-        aria-label={`Registracije po danu: ukupno ${groupDigits(total)}, najviše ${groupDigits(Math.max(0, ...values))} u jednom danu.`}
+        aria-label={`Registracije po danu: ukupno ${groupDigits(total)}, najviše ${groupDigits(most)} u jednom danu.`}
       >
         {rows.map((row, index) => (
-          <rect
-            key={row.day}
-            data-admin-anim="bar"
-            style={order(index)}
-            x={index + 0.15}
-            width={0.7}
-            y={100 - (row.count / top) * 92}
-            height={(row.count / top) * 92}
-            className={styles.dailyBar}
-          />
+          <g key={row.day}>
+            <title>{`${dayLabel(row.day)} ${groupDigits(row.count)}`}</title>
+            <rect x={index} width={1} height={100} className={styles.dailyDay} />
+            <rect
+              x={index + 0.15}
+              width={0.7}
+              y={100 - (row.count / top) * 92}
+              height={(row.count / top) * 92}
+              className={styles.dailyBar}
+            />
+          </g>
         ))}
-        <g data-admin-anim="draw">
-          <path d={line} className={styles.dailyLine} vectorEffect="non-scaling-stroke" />
-        </g>
+        <path d={line} className={styles.dailyLine} vectorEffect="non-scaling-stroke" />
       </svg>
       <div className={styles.axis} aria-hidden="true">
         {ticks.map((index) => (
@@ -59,8 +56,9 @@ export function DailyChart({ rows }: { rows: { day: string; count: number }[] })
       <figcaption className={styles.legend}>
         <span data-mark="bar">dnevno</span>
         <span data-mark="line">prosjek 7 dana</span>
+        <span>najviše {groupDigits(most)} u jednom danu</span>
       </figcaption>
-      <table className={styles.srOnly}>
+      <table className={panel.srOnly}>
         <caption>Registracije po danu</caption>
         <tbody>
           {rows.map((row) => (
@@ -86,9 +84,9 @@ export function BarList({
   numbered?: boolean;
 }) {
   const top = Math.max(1, ...rows.map((row) => row.value));
-  if (!rows.length) return <p className={styles.empty}>{empty}</p>;
+  if (!rows.length) return <p className={panel.lead}>{empty}</p>;
   return (
-    <ol className={styles.bars} data-numbered={numbered || undefined}>
+    <ol className={`${styles.bars} ${styles.steps}`} data-numbered={numbered || undefined}>
       {rows.map((row, index) => (
         <li key={row.key}>
           {numbered && <span className={styles.place}>{index + 1}</span>}
@@ -97,10 +95,7 @@ export function BarList({
             {row.sub && <small>{row.sub}</small>}
           </span>
           <span className={styles.barTrack} aria-hidden="true">
-            <span
-              data-admin-anim="bar-x"
-              style={{ ...order(index), width: `${Math.max(2, (row.value / top) * 100)}%` }}
-            />
+            <span style={{ width: `${(row.value / top) * 100}%` }} />
           </span>
           <b className={styles.barValue}>{groupDigits(row.value)}</b>
           {row.note !== undefined && <span className={styles.barNote}>{row.note}</span>}
@@ -110,7 +105,7 @@ export function BarList({
   );
 }
 
-/** A ring of parts; the legend beside it carries every number. */
+/** A ring of up to three parts, the lowest first; the legend beside it carries every number. */
 export function Donut({
   parts,
   label,
@@ -121,9 +116,9 @@ export function Donut({
   const total = parts.reduce((sum, part) => sum + part.value, 0);
   let offset = 0;
   return (
-    <div className={styles.donutWrap}>
-      <svg viewBox="0 0 42 42" className={styles.donut} role="img" aria-label={label}>
-        <circle cx="21" cy="21" r="15.915" className={styles.donutTrack} />
+    <div className={`${styles.ringWrap} ${styles.steps}`}>
+      <svg viewBox="0 0 42 42" className={styles.ring} role="img" aria-label={label}>
+        <circle cx="21" cy="21" r="15.915" />
         {total > 0 &&
           parts.map((part, index) => {
             const length = (part.value / total) * 100;
@@ -134,9 +129,6 @@ export function Donut({
                 cy="21"
                 r="15.915"
                 data-part={index}
-                data-admin-anim="seg"
-                style={order(index)}
-                className={styles.donutPart}
                 strokeDasharray={`${length} ${100 - length}`}
                 strokeDashoffset={25 - offset}
               />
@@ -144,11 +136,11 @@ export function Donut({
             offset += length;
             return segment;
           })}
-        <text x="21" y="23.5" className={styles.donutTotal}>
+        <text x="21" y="23.5" className={styles.ringTotal}>
           {groupDigits(total)}
         </text>
       </svg>
-      <ul className={styles.donutLegend}>
+      <ul className={styles.ringLegend}>
         {parts.map((part, index) => (
           <li key={part.key} data-part={index}>
             <span>{part.label}</span>
@@ -171,21 +163,14 @@ export function HourHeatmap({
   cells: { weekday: number; hour: number; views: number }[];
 }) {
   const lookup = new Map(cells.map((cell) => [`${cell.weekday}:${cell.hour}`, cell.views]));
-  const top = Math.max(0, ...cells.map((cell) => cell.views));
   const peak = cells.reduce<(typeof cells)[number] | null>(
     (best, cell) => (!best || cell.views > best.views ? cell : best),
     null,
   );
-  const summary = peak
-    ? `Najviše pregleda: ${weekdayLong[peak.weekday - 1]} ${peak.hour}–${peak.hour + 1} h, ${groupDigits(peak.views)}.`
-    : "Nema pregleda po satima u ovom periodu.";
+  if (!peak) return <p className={panel.lead}>Nema pregleda po satima u ovom periodu.</p>;
+  const summary = `Najviše pregleda: ${weekdayLong[peak.weekday - 1]} od ${peak.hour} do ${peak.hour + 1} h, ${groupDigits(peak.views)}.`;
   return (
-    <figure className={styles.chart}>
-      <figcaption className={styles.peak}>
-        {peak
-          ? `vrh: ${weekdayLong[peak.weekday - 1]} ${peak.hour}–${peak.hour + 1} h`
-          : "bez podataka"}
-      </figcaption>
+    <figure className={`${styles.chart} ${styles.steps}`}>
       <div className={styles.heat} role="img" aria-label={summary}>
         {weekdayNames.map((name, row) => (
           <div key={name} className={styles.heatRow} aria-hidden="true">
@@ -196,11 +181,8 @@ export function HourHeatmap({
                 <i
                   // biome-ignore lint/suspicious/noArrayIndexKey: hours are fixed positions.
                   key={hour}
-                  data-admin-anim={views ? "pop" : undefined}
-                  style={{
-                    ...order(hour),
-                    opacity: views && top ? 0.18 + (views / top) * 0.82 : undefined,
-                  }}
+                  title={`${weekdayLong[row]} ${hour}–${hour + 1} h: ${groupDigits(views)}`}
+                  style={views ? { opacity: 0.25 + (views / peak.views) * 0.75 } : undefined}
                   data-empty={!views || undefined}
                 />
               );
@@ -211,11 +193,12 @@ export function HourHeatmap({
           <span />
           {[0, 6, 12, 18].map((hour) => (
             <span key={hour} style={{ gridColumn: `${hour + 2} / span 6` }}>
-              {hour}
+              {hour} h
             </span>
           ))}
         </div>
       </div>
+      <figcaption className={styles.legend}>{summary}</figcaption>
     </figure>
   );
 }

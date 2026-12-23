@@ -4,12 +4,6 @@ import type { Messages } from "./types";
 // Facebook, Instagram, AhiBizz, Startup and Business are names and stay as they are.
 export const marketing: Messages = {
   Marketing: ["Marketing", "Marketing", "التسويق", "Pazarlama"],
-  "Objave za mreže": [
-    "Social posts",
-    "Social-Media-Beiträge",
-    "منشورات الشبكات",
-    "Sosyal medya gönderileri",
-  ],
   "Objava je odobrena. Administracija je objavljuje uskoro.": [
     "The post is approved. The administration will publish it soon.",
     "Der Beitrag ist freigegeben. Die Administration veröffentlicht ihn bald.",
@@ -68,44 +62,6 @@ export const marketing: Messages = {
     "İşletmenin henüz fotoğrafı yok.",
   ],
   "Pogledaj objavu": ["View the post", "Beitrag ansehen", "عرض المنشور", "Gönderiyi gör"],
-  "Označeno kao objavljeno. Vlasnik to vidi u Marketingu.": [
-    "Marked as published. The owner sees it in Marketing.",
-    "Als veröffentlicht markiert. Der Inhaber sieht es unter Marketing.",
-    "تم التعليم كمنشور. يراه المالك في التسويق.",
-    "Yayınlandı olarak işaretlendi. Sahibi bunu Pazarlama'da görür.",
-  ],
-  "Link mora počinjati s https://.": [
-    "The link must start with https://.",
-    "Der Link muss mit https:// beginnen.",
-    "يجب أن يبدأ الرابط بـ https://.",
-    "Bağlantı https:// ile başlamalı.",
-  ],
-  "Objave koje su vlasnici odobrili. Kopiraj tekst, preuzmi sliku, objavi na AhiBizz Facebooku i Instagramu, pa označi kao objavljeno. Čeka vlasnike: {count}.":
-    [
-      "Posts the owners approved. Copy the text, download the picture, publish on AhiBizz's Facebook and Instagram, then mark as published. Waiting for owners: {count}.",
-      "Von den Inhabern freigegebene Beiträge. Text kopieren, Bild herunterladen, auf Facebook und Instagram von AhiBizz veröffentlichen, dann als veröffentlicht markieren. Warten auf Inhaber: {count}.",
-      "منشورات وافق عليها المالكون. انسخ النص ونزّل الصورة وانشر على Facebook وInstagram الخاصين بـ AhiBizz، ثم علّمها كمنشورة. بانتظار المالكين: {count}.",
-      "Sahiplerin onayladığı gönderiler. Metni kopyala, resmi indir, AhiBizz Facebook ve Instagram'da yayınla, sonra yayınlandı olarak işaretle. Sahipleri bekleyen: {count}.",
-    ],
-  "Nijedna objava ne čeka objavljivanje.": [
-    "No post is waiting to be published.",
-    "Kein Beitrag wartet auf Veröffentlichung.",
-    "لا يوجد منشور بانتظار النشر.",
-    "Yayınlanmayı bekleyen gönderi yok.",
-  ],
-  "Preuzmi sliku": ["Download the picture", "Bild herunterladen", "تنزيل الصورة", "Resmi indir"],
-  "Link objave (nije obavezan)": [
-    "Link to the post (optional)",
-    "Link zum Beitrag (optional)",
-    "رابط المنشور (اختياري)",
-    "Gönderi bağlantısı (isteğe bağlı)",
-  ],
-  "Označi kao objavljeno": [
-    "Mark as published",
-    "Als veröffentlicht markieren",
-    "التعليم كمنشور",
-    "Yayınlandı olarak işaretle",
-  ],
   "Kopiraj tekst": ["Copy the text", "Text kopieren", "نسخ النص", "Metni kopyala"],
   "Označi tekst i kopiraj ga": [
     "Select the text and copy it",

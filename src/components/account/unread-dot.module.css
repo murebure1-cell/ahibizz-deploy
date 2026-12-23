@@ -16,6 +16,16 @@
   top: 8px;
   inset-inline-end: 8px;
 }
+/* On the phone dock: on the edge of the person's own picture (30 px), red and cut out of the bar. */
+.dot[data-placement="dock"] {
+  position: absolute;
+  top: 21.5px;
+  inset-inline-start: 23.5px;
+  width: 7px;
+  height: 7px;
+  background: var(--ui-dock-mark);
+  box-shadow: 0 0 0 2px var(--dock-ground);
+}
 .srOnly {
   position: absolute;
   width: 1px;

@@ -13,11 +13,12 @@ export type Resource<T> = {
 /**
  * One owner-only read of the administration. A failed or malformed answer is an error on the
  * screen, never a zero: the reader throws, and the last good data is kept only until a reload.
+ * `field` names the part of the answer that is read; null reads the whole answer.
  */
 export function useAdminResource<T>(
   accountId: string,
   path: string | null,
-  field: string,
+  field: string | null,
   read: (value: unknown) => T,
 ): Resource<T> {
   const [data, setData] = useState<T | null>(null);
@@ -38,7 +39,7 @@ export function useAdminResource<T>(
       .then((body) => {
         if (controller.signal.aborted) return;
         try {
-          setData(reader.current(body[field]));
+          setData(reader.current(field === null ? body : body[field]));
         } catch {
           setData(null);
           setError("Podaci nisu učitani. Pokušaj ponovo.");

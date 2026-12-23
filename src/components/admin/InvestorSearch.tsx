@@ -1,17 +1,16 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { localDate } from "../../lib/display-date";
+import { plainDate } from "../../lib/admin-overview";
 import {
   type InvestorStatus,
   investorDetailPath,
   investorLimits,
   investorStatusLabel,
-  investorStatusPill,
 } from "../../lib/investment";
-import { useI18n } from "../i18n/LocaleProvider";
-import { Row, RowGroup, RowPill } from "../ui/Rows";
-import styles from "./investor-applications.module.css";
+import { phMagnifyingGlass } from "../ph-icons";
+import { PanelGroup, PanelItem, Ph, panel } from "../ui/Panel";
+import styles from "./content-admin.module.css";
 
 /** What a search answers: the applications from one address, or why there is no answer. */
 export type InvestorSearchState = {
@@ -36,30 +35,30 @@ export function InvestorSearch({
   find: InvestorSearchAction;
   operatorId: string;
 }) {
-  const { t, locale } = useI18n();
   const [email, setEmail] = useState("");
   const [state, action, pending] = useActionState(find, { results: null, error: "" });
   const problem =
     state.error === "invalid"
-      ? t("Upiši cijelu email adresu iz prijave.")
+      ? "Upiši cijelu email adresu iz prijave."
       : state.error === "unavailable"
-        ? t("Pretraga trenutno nije dostupna. Osvježi stranicu ili pokušaj za nekoliko minuta.")
+        ? "Pretraga trenutno nije dostupna. Osvježi stranicu ili pokušaj za nekoliko minuta."
         : "";
   return (
     <>
-      <form action={action} className={styles.search}>
+      <form action={action} className={styles.actions}>
         <input type="hidden" name="operator" value={operatorId} />
-        <label htmlFor="investor-search">{t("Nađi prijavu po emailu")}</label>
-        <div>
+        <label className={panel.search}>
+          <Ph icon={phMagnifyingGlass} size={20} />
+          <span className={panel.srOnly}>Nađi prijavu po emailu</span>
           <input
-            id="investor-search"
             name="email"
             type="email"
+            placeholder="Email adresa iz prijave"
             inputMode="email"
             autoComplete="off"
             autoCapitalize="none"
+            enterKeyHint="search"
             spellCheck={false}
-            dir="ltr"
             required
             maxLength={investorLimits.email}
             value={email}
@@ -67,44 +66,34 @@ export function InvestorSearch({
             aria-describedby={problem ? "investor-search-greska" : undefined}
             onChange={(event) => setEmail(event.target.value)}
           />
-          <button
-            className="button button-primary"
-            type="submit"
-            disabled={pending}
-            aria-busy={pending}
-          >
-            {t("Traži")}
-          </button>
-        </div>
-        {problem && (
-          <p className={styles.searchProblem} id="investor-search-greska" role="alert">
-            {problem}
-          </p>
-        )}
+        </label>
+        <button className={panel.quiet} type="submit" disabled={pending} aria-busy={pending}>
+          Traži
+        </button>
       </form>
-      {state.results &&
-        (state.results.length ? (
-          <RowGroup title={t("Prijave s ove adrese")}>
-            {state.results.map((item) => (
-              <Row
-                key={item.id}
-                icon="user"
-                title={<span dir="auto">{item.name}</span>}
-                sub={localDate(item.createdAt, locale)}
-                value={
-                  <RowPill kind={investorStatusPill[item.status]}>
-                    {t(investorStatusLabel(item.status))}
-                  </RowPill>
-                }
-                href={investorDetailPath(item.id)}
-              />
-            ))}
-          </RowGroup>
-        ) : (
-          <p className={styles.empty} role="status">
-            {t("Nema prijave s tom email adresom.")}
-          </p>
-        ))}
+      {problem && (
+        <p className={panel.error} id="investor-search-greska" role="alert">
+          {problem}
+        </p>
+      )}
+      {state.results && (
+        <PanelGroup title="Prijave s ove adrese">
+          {state.results.map((item) => (
+            <PanelItem
+              key={item.id}
+              title={<bdi>{item.name}</bdi>}
+              sub={plainDate(item.createdAt)}
+              end={investorStatusLabel(item.status)}
+              href={investorDetailPath(item.id)}
+            />
+          ))}
+          {state.results.length === 0 && (
+            <p className={panel.empty} role="status">
+              Nema prijave s tom email adresom.
+            </p>
+          )}
+        </PanelGroup>
+      )}
     </>
   );
 }

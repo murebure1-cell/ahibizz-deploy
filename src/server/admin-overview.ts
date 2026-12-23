@@ -1,5 +1,5 @@
 import type { PoolClient } from "pg";
-import type { AdminOverview, PositiveItem, PromotionItem } from "../lib/admin-overview";
+import type { PositiveItem } from "../lib/admin-overview";
 
 type Query = Pick<PoolClient, "query">;
 
@@ -11,8 +11,6 @@ export const weekStart = `(date_trunc('week', ${localNow}) AT TIME ZONE 'Europe/
 
 /** Good news needs a real lead: a leader with a handful of views is never congratulated. */
 export const positiveFloor = { views: 20, bookings: 5, growthPrevious: 20, growthPercent: 25 };
-
-const iso = (value: Date | string) => new Date(value).toISOString();
 
 export async function readPositive(client: Query): Promise<PositiveItem[]> {
   const leaders = await client.query<{
@@ -128,87 +126,4 @@ export async function readPositive(client: Query): Promise<PositiveItem[]> {
       percent: Math.round(((row.value - previous) / previous) * 100),
     })),
   ];
-}
-
-/** Active sponsored placements that end within the given number of days. */
-export async function readEndingPromotions(
-  client: Query,
-  days: number,
-): Promise<(PromotionItem & { published: boolean })[]> {
-  const { rows } = await client.query<{
-    id: string;
-    businessId: string;
-    title: string;
-    ownerName: string;
-    kind: PromotionItem["kind"];
-    endsAt: Date;
-    published: boolean;
-  }>(
-    `SELECT p.id, b.id AS "businessId", b.title, u.name AS "ownerName", p.kind, p.ends_at AS "endsAt",
-            (b.status='published' AND b.deleted_at IS NULL) AS published
-     FROM promotion_order p
-     JOIN directory_business b ON b.id=p.business_id
-     JOIN auth_user u ON u.id=b.owner_user_id
-     WHERE p.status='active' AND p.ends_at > clock_timestamp()
-       AND p.ends_at <= clock_timestamp() + make_interval(days => $1)
-     ORDER BY p.ends_at, p.id LIMIT 200`,
-    [days],
-  );
-  return rows.map((row) => ({ ...row, endsAt: iso(row.endsAt) }));
-}
-
-export async function readAdminOverviewFacts(client: Query): Promise<AdminOverview> {
-  const { rows } = await client.query<{
-    accounts: number;
-    accounts_week: number;
-    businesses: number;
-    businesses_month: number;
-    views_today: number;
-    views_yesterday: number;
-    bookings_week: number;
-    bookings_requested: number;
-  }>(`
-    WITH week AS (SELECT ${weekStart} AS start, ${weekStart} + interval '7 days' AS finish,
-                         date_trunc('week', ${localNow})::date AS first_day)
-    SELECT
-      (SELECT count(*)::int FROM auth_user
-        WHERE account_kind='personal' AND approval='approved' AND "emailVerified" AND erased_at IS NULL) AS accounts,
-      (SELECT count(*)::int FROM auth_user, week
-        -- The same accounts as the total (active, address confirmed), so the week never exceeds it.
-        WHERE account_kind='personal' AND approval='approved' AND "emailVerified" AND erased_at IS NULL
-          AND "createdAt" >= week.start) AS accounts_week,
-      (SELECT count(*)::int FROM directory_business
-        WHERE status='published' AND deleted_at IS NULL) AS businesses,
-      (SELECT count(*)::int FROM directory_business
-        WHERE status='published' AND deleted_at IS NULL
-          AND published_at >= (date_trunc('month', ${localNow}) AT TIME ZONE 'Europe/Sarajevo')) AS businesses_month,
-      (SELECT COALESCE(sum(views),0)::int FROM business_view_day WHERE day=${localToday})
-        + (SELECT COALESCE(sum(views),0)::int FROM profile_view_day WHERE day=${localToday}) AS views_today,
-      (SELECT COALESCE(sum(views),0)::int FROM business_view_day WHERE day=${localToday} - 1)
-        + (SELECT COALESCE(sum(views),0)::int FROM profile_view_day WHERE day=${localToday} - 1) AS views_yesterday,
-      (SELECT count(*)::int FROM booking_entry, week WHERE kind<>'block'
-          AND status NOT IN ('cancelled','declined') AND starts_at >= week.start AND starts_at < week.finish)
-        + (SELECT count(*)::int FROM rental_booking, week WHERE kind='customer'
-          AND status NOT IN ('cancelled','declined') AND starts_at >= week.start AND starts_at < week.finish)
-        + (SELECT count(*)::int FROM stay_booking, week WHERE kind='customer'
-          AND status NOT IN ('cancelled','declined') AND check_in >= week.first_day AND check_in < week.first_day + 7)
-        AS bookings_week,
-      (SELECT count(*)::int FROM booking_entry, week WHERE kind<>'block'
-          AND status='requested' AND starts_at >= week.start AND starts_at < week.finish)
-        + (SELECT count(*)::int FROM rental_booking, week WHERE kind='customer'
-          AND status='requested' AND starts_at >= week.start AND starts_at < week.finish)
-        + (SELECT count(*)::int FROM stay_booking, week WHERE kind='customer'
-          AND status='requested' AND check_in >= week.first_day AND check_in < week.first_day + 7)
-        AS bookings_requested
-  `);
-  const row = rows[0];
-  if (!row) throw new Error("admin_overview_unavailable");
-  return {
-    accounts: { total: row.accounts, thisWeek: row.accounts_week },
-    businesses: { active: row.businesses, thisMonth: row.businesses_month },
-    views: { today: row.views_today, yesterday: row.views_yesterday },
-    bookings: { week: row.bookings_week, requested: row.bookings_requested },
-    positive: await readPositive(client),
-    promotions: (await readEndingPromotions(client, 30)).map(({ published: _, ...item }) => item),
-  };
 }

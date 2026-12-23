@@ -1,41 +1,54 @@
-import { adminSectionPath } from "../../lib/admin-navigation";
+import type { ReactNode } from "react";
 import {
   type HomeFeaturedAdmin,
   type HomeFeaturedCandidate,
+  type HomeFeaturedMove,
   type HomeFeaturedNotice,
   homeFeaturedLimit,
   homeFeaturedNotices,
   homeFeaturedPath,
   homeFeaturedQueryMax,
 } from "../../lib/home-featured";
-import { getTranslator } from "../../server/i18n";
-import { RowPill, rowStyles, ScreenBar } from "../ui/Rows";
-import table from "./admin-table.module.css";
-import banner from "./home-banner-admin.module.css";
-import styles from "./home-featured-admin.module.css";
+import { phArrowUp } from "../ph-icons";
+import { PanelItem, PanelList, PanelSection, Ph, panel } from "../ui/Panel";
+import { AdminScreen, AdminUnavailable } from "./AdminScreen";
+import styles from "./content-admin.module.css";
 
 type Action = (form: FormData) => Promise<void>;
 
-async function Notice({ notice }: { notice: HomeFeaturedNotice | null }) {
-  if (!notice) return null;
-  const t = await getTranslator();
-  const { text, bad } = homeFeaturedNotices[notice];
+const place = (item: { category: string | null; city: string | null }) =>
+  [item.category || "Bez kategorije", item.city].filter(Boolean).join(" · ");
+
+/** One press on a business; its form carries which one and who saw the page. */
+function Press({
+  action,
+  operatorId,
+  businessId,
+  direction,
+  children,
+}: {
+  action: Action;
+  operatorId: string;
+  businessId: string;
+  direction?: HomeFeaturedMove;
+  children: ReactNode;
+}) {
   return (
-    <p className={banner.notice} data-bad={bad ? "" : undefined} role={bad ? "alert" : "status"}>
-      {t(text)}
-    </p>
+    <form action={action}>
+      <input type="hidden" name="operator" value={operatorId} />
+      <input type="hidden" name="business" value={businessId} />
+      {direction && <input type="hidden" name="direction" value={direction} />}
+      {children}
+    </form>
   );
 }
 
-const place = (category: string | null, city: string | null) =>
-  [category, city].filter(Boolean).join(" · ");
-
 /**
- * "Istaknute na početnoj": the administration alone chooses up to three businesses for the
+ * "Istaknuto na početnoj": the administration alone chooses up to three businesses for the
  * home's featured block. No package or paid promotion puts one here, and being chosen grants
- * no mark and says nothing about verification. Built from the banner screen's own parts.
+ * no mark and says nothing about verification.
  */
-export async function HomeFeaturedAdminScreen({
+export function HomeFeaturedAdminScreen({
   data,
   query,
   found,
@@ -53,171 +66,163 @@ export async function HomeFeaturedAdminScreen({
   move: Action;
   remove: Action;
 }) {
-  const t = await getTranslator();
-  const full = (data?.featured.length ?? 0) >= homeFeaturedLimit;
+  if (!data) return <AdminUnavailable />;
+  const { operatorId, featured } = data;
+  const said = notice && homeFeaturedNotices[notice];
   return (
-    <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="home-featured-admin">
-      <ScreenBar
-        title={t("Istaknute na početnoj")}
-        backHref={adminSectionPath("businesses")}
-        backLabel={t("Djelatnosti")}
-      />
-      {!data ? (
-        <p className={banner.notice} data-bad="" role="alert">
-          {t(
-            "Administracija trenutno nije dostupna. Osvježi stranicu ili pokušaj za nekoliko minuta.",
-          )}
+    <AdminScreen design="home-featured-admin">
+      <p className={panel.lead}>
+        Istaknute djelatnosti bira samo administracija, najviše tri. Ne naplaćuje se, ne dolazi s
+        članarinom i nije oznaka provjere.
+      </p>
+      {said && (
+        <p className={said.bad ? panel.error : panel.done} role={said.bad ? "alert" : "status"}>
+          {said.text}
         </p>
-      ) : (
-        <>
-          <p className={rowStyles.lead}>
-            {t(
-              "Istaknute djelatnosti bira samo administracija, najviše tri. Ne naplaćuje se, ne dolazi s članarinom i nije oznaka provjere.",
-            )}
-          </p>
-          <Notice notice={notice} />
-          {/* As drawn on "Računar": the chosen businesses in one table, the order by arrows. */}
-          <ul className={`${table.box} ${table.inset}`} aria-label={t("Na početnoj")}>
-            <li className={`${table.tr} ${table.th}`} aria-hidden="true">
-              <span className={table.num}>#</span>
-              <span className={table.c}>{t("Djelatnost")}</span>
-              <span className={`${table.c} ${table.wide}`}>{t("Grad")}</span>
-              <span className={table.end} />
-            </li>
-            {data.featured.length === 0 && (
-              <li className={table.empty}>{t("Nijedna djelatnost nije istaknuta.")}</li>
-            )}
-            {data.featured.map((item, index) => (
-              <li key={item.businessId} className={table.tr}>
-                <span className={table.num}>{index + 1}</span>
-                <span className={table.c}>
-                  <b dir="auto">{item.title}</b>
-                  <small dir="auto">{item.category || t("Bez kategorije")}</small>
-                </span>
-                <span className={`${table.c} ${table.wide}`} dir="auto">
-                  {item.city}
-                </span>
-                <span className={`${styles.actions} ${table.end}`}>
-                  {!item.public && <RowPill kind="off">{t("Nije javna")}</RowPill>}
-                  <form action={move}>
-                    <input type="hidden" name="operator" value={data.operatorId} />
-                    <input type="hidden" name="business" value={item.businessId} />
-                    <input type="hidden" name="direction" value="up" />
-                    <button
-                      className={`button ${styles.small}`}
-                      type="submit"
-                      disabled={index === 0}
-                      aria-label={t("Pomjeri gore: {title}", { title: item.title })}
-                    >
-                      ↑
-                    </button>
-                  </form>
-                  <form action={move}>
-                    <input type="hidden" name="operator" value={data.operatorId} />
-                    <input type="hidden" name="business" value={item.businessId} />
-                    <input type="hidden" name="direction" value="down" />
-                    <button
-                      className={`button ${styles.small}`}
-                      type="submit"
-                      disabled={index === data.featured.length - 1}
-                      aria-label={t("Pomjeri dolje: {title}", { title: item.title })}
-                    >
-                      ↓
-                    </button>
-                  </form>
-                  <form action={remove}>
-                    <input type="hidden" name="operator" value={data.operatorId} />
-                    <input type="hidden" name="business" value={item.businessId} />
-                    <button
-                      className={`button ${styles.small} ${styles.danger}`}
-                      type="submit"
-                      aria-label={t("Ukloni s početne: {title}", { title: item.title })}
-                    >
-                      {t("Ukloni")}
-                    </button>
-                  </form>
-                </span>
-              </li>
-            ))}
-          </ul>
-
-          {full ? (
-            <p className={rowStyles.lead}>
-              {t("Na početnoj mogu stajati najviše tri djelatnosti.")}
-            </p>
+      )}
+      <div className={panel.halves}>
+        <div>
+          <PanelSection title="Na početnoj" count={featured.length}>
+            <PanelList>
+              {featured.map((item, index) => (
+                <PanelItem
+                  key={item.businessId}
+                  title={
+                    <>
+                      {index + 1}. <bdi>{item.title}</bdi>
+                    </>
+                  }
+                  sub={
+                    <>
+                      {!item.public && (
+                        <>
+                          <span className={panel.tone} data-tone="warn">
+                            Nije javna
+                          </span>
+                          {" · "}
+                        </>
+                      )}
+                      <bdi>{place(item)}</bdi>
+                    </>
+                  }
+                  end={
+                    <span className={panel.acts}>
+                      <Press
+                        action={move}
+                        operatorId={operatorId}
+                        businessId={item.businessId}
+                        direction="up"
+                      >
+                        <button
+                          type="submit"
+                          className={panel.round}
+                          disabled={index === 0}
+                          aria-label={`Pomjeri gore: ${item.title}`}
+                        >
+                          <Ph icon={phArrowUp} size={20} />
+                        </button>
+                      </Press>
+                      <Press
+                        action={move}
+                        operatorId={operatorId}
+                        businessId={item.businessId}
+                        direction="down"
+                      >
+                        <button
+                          type="submit"
+                          className={panel.round}
+                          disabled={index === featured.length - 1}
+                          aria-label={`Pomjeri dolje: ${item.title}`}
+                        >
+                          <Ph icon={phArrowUp} size={20} className={panel.down} />
+                        </button>
+                      </Press>
+                      <Press action={remove} operatorId={operatorId} businessId={item.businessId}>
+                        <button
+                          type="submit"
+                          className={panel.danger}
+                          aria-label={`Ukloni s početne: ${item.title}`}
+                        >
+                          Ukloni
+                        </button>
+                      </Press>
+                    </span>
+                  }
+                />
+              ))}
+              {featured.length === 0 && (
+                <p className={panel.empty}>Nijedna djelatnost nije istaknuta.</p>
+              )}
+            </PanelList>
+          </PanelSection>
+        </div>
+        <div>
+          {featured.length >= homeFeaturedLimit ? (
+            <p className={panel.note}>Na početnoj mogu stajati najviše tri djelatnosti.</p>
           ) : (
             <>
-              <form action={homeFeaturedPath} method="get" className={table.searchRow}>
-                <input
-                  id="featured-search"
-                  name="trazi"
-                  type="search"
-                  dir="auto"
-                  minLength={2}
-                  maxLength={homeFeaturedQueryMax}
-                  defaultValue={query}
-                  placeholder={t("Traži djelatnost po nazivu…")}
-                  aria-label={t("Pronađi objavljenu djelatnost")}
-                />
-                <button className="button" type="submit">
-                  {t("Traži")}
-                </button>
-              </form>
+              <section className={panel.card} aria-label="Dodaj djelatnost">
+                <h2 className={panel.cardTitle}>Dodaj djelatnost</h2>
+                <form action={homeFeaturedPath} method="get" className={styles.actions}>
+                  <label className={panel.field}>
+                    <span>Naziv objavljene djelatnosti</span>
+                    <input
+                      className={panel.input}
+                      name="trazi"
+                      type="search"
+                      dir="auto"
+                      required
+                      minLength={2}
+                      maxLength={homeFeaturedQueryMax}
+                      defaultValue={query}
+                    />
+                  </label>
+                  <button type="submit" className={panel.quiet}>
+                    Traži
+                  </button>
+                </form>
+                <form action={add} className={styles.actions}>
+                  <input type="hidden" name="operator" value={operatorId} />
+                  <label className={panel.field}>
+                    <span>Ili link njenog profila</span>
+                    <input className={panel.input} name="business" dir="ltr" required />
+                  </label>
+                  <button type="submit" className={panel.quiet}>
+                    Dodaj
+                  </button>
+                </form>
+              </section>
               {found && (
-                <section className={banner.form} aria-label={t("Rezultati pretrage")}>
-                  {found.length ? (
-                    <ul className={styles.found}>
-                      {found.map((item) => (
-                        <li key={item.businessId}>
-                          <span className={styles.foundText}>
-                            <strong dir="auto">{item.title}</strong>
-                            <span dir="auto">
-                              {place(item.category, item.city) || t("Bez kategorije")}
-                            </span>
-                          </span>
-                          <form action={add}>
-                            <input type="hidden" name="operator" value={data.operatorId} />
-                            <input type="hidden" name="business" value={item.businessId} />
+                <PanelSection title="Rezultati pretrage" count={found.length}>
+                  <PanelList>
+                    {found.map((item) => (
+                      <PanelItem
+                        key={item.businessId}
+                        title={<bdi>{item.title}</bdi>}
+                        sub={<bdi>{place(item)}</bdi>}
+                        end={
+                          <Press action={add} operatorId={operatorId} businessId={item.businessId}>
                             <button
-                              className={`button ${styles.small}`}
                               type="submit"
-                              aria-label={t("Dodaj: {title}", { title: item.title })}
+                              className={`${panel.main} ${panel.small}`}
+                              aria-label={`Dodaj: ${item.title}`}
                             >
-                              {t("Dodaj")}
+                              Dodaj
                             </button>
-                          </form>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className={styles.empty}>
-                      {t("Nema objavljenih djelatnosti za tu pretragu.")}
-                    </p>
-                  )}
-                </section>
+                          </Press>
+                        }
+                      />
+                    ))}
+                    {found.length === 0 && (
+                      <p className={panel.empty}>Nema objavljenih djelatnosti za tu pretragu.</p>
+                    )}
+                  </PanelList>
+                </PanelSection>
               )}
-              <form action={add} className={banner.form}>
-                <h2>{t("Dodaj djelatnost")}</h2>
-                <input type="hidden" name="operator" value={data.operatorId} />
-                <label htmlFor="featured-business">{t("Djelatnost")}</label>
-                <input
-                  id="featured-business"
-                  name="business"
-                  dir="ltr"
-                  required
-                  aria-describedby="featured-business-hint"
-                />
-                <small id="featured-business-hint">
-                  {t("Zalijepi link profila djelatnosti ili njen ID. Mora biti objavljena.")}
-                </small>
-                <button className="button button-primary" type="submit">
-                  {t("Dodaj")}
-                </button>
-              </form>
             </>
           )}
-        </>
-      )}
-    </main>
+        </div>
+      </div>
+    </AdminScreen>
   );
 }

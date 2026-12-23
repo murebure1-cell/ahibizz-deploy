@@ -1,9 +1,11 @@
 import { channel } from "node:diagnostics_channel";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { placeOf } from "../lib/system-watch";
+import { socialPostsOffered } from "../lib/social-posts";
+import { placeOf, type Watched } from "../lib/system-watch";
 import { accountTransaction, createAccountAccess } from "./auth/accounts";
 import { readAuthConfiguration } from "./auth/config";
 import { getAuthDatabasePool, getAuthService } from "./auth/service";
+import { billingConfiguration } from "./billing/config";
 import {
   failed,
   readFaults,
@@ -40,6 +42,14 @@ async function checkAddress(baseURL: string) {
   } else if (reachable) failed("address", fault);
 }
 
+/** Jobs the configuration keeps switched off: they never run, and their silence is no fault. */
+export function switchedOff(): Watched[] {
+  const off: Watched[] = socialPostsOffered ? [] : ["social-posts"];
+  if (!billingConfiguration())
+    off.push("billing-events", "billing-sweep", "billing-reminders", "sponsored-mail");
+  return off;
+}
+
 /** What "Stanje sistema" shows; the administration alone may read it. */
 export async function readSystemStatus(headers: Headers) {
   const auth = getAuthService(),
@@ -49,7 +59,7 @@ export async function readSystemStatus(headers: Headers) {
   const current = await access.session(headers);
   return accountTransaction(pool, async (client) => {
     await access.authority(client, current, true, "read");
-    return { ...watchedNow(), faults: await readFaults(client) };
+    return { ...watchedNow(), off: switchedOff(), faults: await readFaults(client) };
   });
 }
 export type SystemStatus = NonNullable<Awaited<ReturnType<typeof readSystemStatus>>>;

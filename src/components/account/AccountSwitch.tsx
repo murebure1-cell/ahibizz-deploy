@@ -1,15 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
+import { accountSectionPath } from "../../lib/account-return";
 import { clearBrowserMessagingRecovery } from "../../lib/messaging-recovery-storage";
-import { useAppAppearance } from "../appearance/AppAppearance";
+import { profileInitials } from "../../lib/people";
+import { useOptionalAppAppearance } from "../appearance/AppAppearance";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
-import { profileInitials } from "../people/PersonalProfileCard";
 import { Row } from "../ui/Rows";
 import { Sheet } from "../ui/Sheet";
 import styles from "./account-switch.module.css";
+import { useSignOut } from "./use-sign-out";
 
 type DeviceAccount = { id: string; name: string; role: "member" | "owner"; active: boolean };
 
@@ -36,24 +38,24 @@ function readAccounts(value: unknown): DeviceAccount[] | null {
  */
 export function AccountSwitch({
   currentId,
-  circleClassName,
   buttonClassName,
-  pillClassName,
+  signOut,
+  children,
 }: {
   currentId: string;
-  /** Open from a text pill "Moj profil" (the administration's top bar on a computer). */
-  pillClassName?: string;
-  /** Open from a plain labelled button, for example in the administration's sidebar. */
+  /** Open from a plain button instead of a menu row; `children` are what it shows. */
   buttonClassName?: string;
-  /** Open from a round icon button (the administration's header) instead of a menu row. */
-  circleClassName?: string;
+  /** The administration has no menu of its account: the sheet offers its settings and a way out. */
+  signOut?: boolean;
+  children?: ReactNode;
 }) {
   const { t } = useI18n();
-  const { resetAppearance } = useAppAppearance();
+  const appearance = useOptionalAppAppearance();
   const [open, setOpen] = useState(false);
   const [accounts, setAccounts] = useState<DeviceAccount[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const session = useSignOut(currentId);
   async function show() {
     setOpen(true);
     setError("");
@@ -84,7 +86,7 @@ export function AccountSwitch({
       if (!response.ok || result.ok !== true) throw new Error(String(result.code ?? "switch"));
       // Nothing of the account being left stays in this browser's memory.
       clearBrowserMessagingRecovery(currentId);
-      resetAppearance();
+      appearance?.resetAppearance();
       window.location.assign(result.next === "/administracija" ? "/administracija" : "/nalog");
     } catch {
       setError(t("Prebacivanje nije uspjelo. Prijavi se ponovo na taj nalog."));
@@ -94,24 +96,15 @@ export function AccountSwitch({
   }
   return (
     <>
-      {pillClassName ? (
-        <button type="button" className={pillClassName} onClick={() => void show()}>
-          {t("Moj profil")}
-        </button>
-      ) : buttonClassName ? (
+      {buttonClassName ? (
         <button type="button" className={buttonClassName} onClick={() => void show()}>
-          <Icon name="swap" />
-          {t("Prebaci nalog")}
-          <Icon name="arrow" />
-        </button>
-      ) : circleClassName ? (
-        <button
-          type="button"
-          className={circleClassName}
-          aria-label={t("Prebaci nalog")}
-          onClick={() => void show()}
-        >
-          <Icon name="swap" />
+          {children ?? (
+            <>
+              <Icon name="swap" />
+              {t("Prebaci nalog")}
+              <Icon name="arrow" />
+            </>
+          )}
         </button>
       ) : (
         <Row icon="swap" title={t("Prebaci nalog")} onClick={() => void show()} />
@@ -174,9 +167,28 @@ export function AccountSwitch({
               {t("Dodaj nalog")}
             </Link>
           )}
-          {error && (
+          {signOut && (
+            <Link
+              href={accountSectionPath("settings")}
+              className={styles.settings}
+              prefetch={false}
+            >
+              {t("Postavke")}
+            </Link>
+          )}
+          {signOut && (
+            <button
+              type="button"
+              className={styles.leave}
+              disabled={session.leaving || busy !== null}
+              onClick={() => void session.signOut()}
+            >
+              {t("Odjavi se")}
+            </button>
+          )}
+          {(error || session.failed) && (
             <p className={styles.error} role="alert">
-              {error}
+              {error || t("Odjava nije uspjela. Pokušaj ponovo.")}
             </p>
           )}
           <p className={styles.note}>

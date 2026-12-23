@@ -5,7 +5,7 @@ import { catalog } from "../src/lib/i18n/catalog";
 import { type OwnWarning, ownWarningsNewestFirst } from "../src/lib/moderation";
 import {
   appealSentMessage,
-  supportQueueHeading,
+  supportCaseTitle,
   supportScreenTitle,
   supportTarget,
 } from "../src/lib/support-requests";
@@ -79,9 +79,8 @@ test("an appeal has its own wording on the warning, in the form and in the admin
     for (const value of Object.values(entry)) assert.ok(value.trim(), text);
   }
   assert.equal(appealSentMessage, "Žalba je zaprimljena. Odgovor stiže na email.");
-  assert.equal(supportQueueHeading("warning"), "Žalba na opomenu");
-  assert.equal(supportQueueHeading("review"), "Recenzija");
-  assert.equal(supportQueueHeading("reel"), "Reel");
+  assert.equal(supportCaseTitle("warning", "Edin Begić"), "Žalba na opomenu");
+  assert.equal(supportCaseTitle("help", "Amra Hodžić"), "Amra Hodžić pita za pomoć");
 
   const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
   const owner = read("src/components/moderation/OwnerWarnings.tsx");
@@ -98,8 +97,10 @@ test("an appeal has its own wording on the warning, in the form and in the admin
   assert.match(form, /warning \? t\("Razlog žalbe"\)/);
   assert.match(form, /t\("Pošalji žalbu"\)/);
   assert.match(form, /warning \? t\(appealSentMessage\)/);
-  const queue = read("src/app/(public)/administracija/zahtjevi/page.tsx");
-  assert.match(queue, /supportQueueHeading\(item\.subject\)/);
+  assert.match(
+    read("src/components/admin/RequestCase.tsx"),
+    /supportCaseTitle\(item\.subject, item\.name\)/,
+  );
 });
 
 test("a suspended business says so once on the owner's card", () => {

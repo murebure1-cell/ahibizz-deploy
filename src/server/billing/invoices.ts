@@ -1,4 +1,5 @@
 import type { Pool } from "pg";
+import { type CreditPackId, creditPack } from "../../lib/credits";
 import {
   isPackageId,
   type PackageId,
@@ -27,9 +28,11 @@ export type Invoice = {
 // Earlier prices (2026-11-30 and 2026-12-09) by the euro cents charged, so a past invoice keeps
 // the price it was paid at after the catalogue changes (migrations 0091, 0100).
 const pastKmByCharge: Record<number, number> = { 1529: 29.9, 2551: 49.9, 4597: 89.9, 5108: 99.9 };
-function chargedKm(id: PackageId, eurMinor: number): number {
+const kmFromEur = (eurMinor: number) => Math.round(eurMinor * 1.95583) / 100;
+/** The price in KM a charge of so many euro cents stood for. */
+export function chargedKm(id: PackageId, eurMinor: number): number {
   if (eurMinor === packageMonthlyChargeEurCents(id)) return packageMonthlyPrice(id);
-  return pastKmByCharge[eurMinor] ?? Math.round(eurMinor * 1.95583) / 100;
+  return pastKmByCharge[eurMinor] ?? kmFromEur(eurMinor);
 }
 const uuidPattern = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 
@@ -63,6 +66,39 @@ export async function listInvoices(
         ]
       : [],
   );
+}
+
+/** A pack of Ahi credits the member paid for; only a membership has an invoice here. */
+export type CreditPurchase = { id: string; paidAt: string; credits: number; kmPrice: number };
+
+/** The newest packs of this mode that stay paid; one that was refunded is in the credits' history. */
+export async function listCreditPurchases(
+  pool: Pick<Pool, "query">,
+  userId: string,
+  config: Pick<BillingConfig, "mode">,
+): Promise<CreditPurchase[]> {
+  const result = await pool.query<{
+    id: string;
+    paid_at: Date;
+    pack: CreditPackId;
+    credits: number;
+    amount_minor: number;
+  }>(
+    `SELECT o.id, l.created_at AS paid_at, o.pack, o.credits, o.amount_minor
+       FROM credit_ledger l JOIN credit_order o ON o.id=l.order_id
+      WHERE l.user_id=$1 AND l.mode=$2 AND l.kind='purchase' AND o.status='paid'
+      ORDER BY l.id DESC LIMIT 5`,
+    [userId, config.mode],
+  );
+  return result.rows.map((row) => {
+    const pack = creditPack(row.pack);
+    return {
+      id: row.id,
+      paidAt: row.paid_at.toISOString(),
+      credits: row.credits,
+      kmPrice: row.amount_minor === pack.chargeEurCents ? pack.price : kmFromEur(row.amount_minor),
+    };
+  });
 }
 
 /** The PDF of one of the member's own payments; another member's is as absent as a missing one. */

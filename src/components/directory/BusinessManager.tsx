@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { readOverview } from "../../lib/account-overview";
 import { type BookingSettings, longestService } from "../../lib/booking";
 import {
@@ -29,11 +29,11 @@ import {
 } from "../../lib/business-ownership-client";
 import {
   businessSuspended,
+  type DirectoryReply,
   type DirectoryRequest,
   directoryAccessDenied,
   directoryActorRequest,
   directoryRequest,
-  readDirectoryPage,
 } from "../../lib/directory-client";
 import {
   createDirectoryCreation,
@@ -51,6 +51,7 @@ import {
 } from "../../lib/directory-mutation-recovery";
 import { msg } from "../../lib/i18n/translate";
 import { hasMenuCategory } from "../../lib/menu-categories";
+import { type OwnBusinesses, readOwnBusinesses } from "../../lib/own-businesses";
 import { businessLimitReached, membershipLapsedText, packageFullText } from "../../lib/packages";
 import { type PublicBusinessView, publicBusinessImages } from "../../lib/public-business";
 import { timeoutSignal } from "../../lib/timeout-signal";
@@ -64,6 +65,7 @@ import { LoadingSkeleton } from "../LoadingSkeleton";
 import { OwnerWarnings, useOwnWarnings } from "../moderation/OwnerWarnings";
 import { RentalFleet } from "../rentals/RentalFleet";
 import { StayUnits } from "../stays/StayUnits";
+import { PanelHead, panel } from "../ui/Panel";
 import { rowStyles, ScreenBar } from "../ui/Rows";
 import { BusinessChanges } from "./BusinessChanges";
 import { BusinessChecklist } from "./BusinessChecklist";
@@ -82,6 +84,8 @@ import { BusinessOwnershipManager } from "./BusinessOwnershipManager";
 import hub from "./business-hub.module.css";
 import { DirectoryResultCard } from "./DirectoryResultCard";
 import styles from "./directory.module.css";
+import { type BusinessScreen, MyBusinesses, type OwnPart } from "./MyBusinesses";
+import wide from "./my-businesses.module.css";
 import { PublishBar, PublishHead, PublishIntro, publishStyles } from "./PublishSteps";
 import { SisterLedSetting } from "./SisterLedSetting";
 
@@ -101,6 +105,10 @@ function ReturnedBusinessNote({ business }: { business?: DirectoryBusiness | nul
       <p>{note.reason}</p>
     </div>
   );
+}
+/** The list as the phone draws it; the member's own gives way to a table from 1000 px (MyBusinesses). */
+function PhoneList({ own, children }: { own: boolean; children: ReactNode }) {
+  return own ? <div className={wide.phone}>{children}</div> : children;
 }
 /** True when the account's package has no room left. A failed read leaves the answer to the server. */
 async function packageFull(accountId: string | undefined): Promise<boolean | "lapsed"> {
@@ -214,7 +222,6 @@ export function BusinessManager({
   active,
   isOwner,
   initialAll = false,
-  initialReview = false,
   startCreation = false,
   embedded = false,
   expectedAccountId,
@@ -225,14 +232,13 @@ export function BusinessManager({
   ownershipApi = businessOwnershipApi,
   adminVerification = false,
   mediaImageUrl = businessMediaUrl,
-  focusBusinessId = null,
   onlyBusinessId = null,
+  onLoaded,
   onCreationClosed,
 }: {
   active: boolean;
   isOwner: boolean;
   initialAll?: boolean;
-  initialReview?: boolean;
   startCreation?: boolean;
   embedded?: boolean;
   expectedAccountId?: string;
@@ -243,10 +249,10 @@ export function BusinessManager({
   ownershipApi?: BusinessOwnershipApi;
   adminVerification?: boolean;
   mediaImageUrl?: (id: string, asset: BusinessMediaAsset, area: "mine" | "public") => string | null;
-  /** A business to bring into view once the list holds it ("Otvori" in Odluke). */
-  focusBusinessId?: string | null;
   /** The administration's card of one business ("Djelatnosti"): only it, without the list's controls. */
   onlyBusinessId?: string | null;
+  /** What each read brought, after every decision too: the head above that card. A stable callback. */
+  onLoaded?: (list: DirectoryReply) => void;
   /** With startCreation: only the new business's form; called once it closes (saved or not). */
   onCreationClosed?: () => void;
 }) {
@@ -262,24 +268,16 @@ export function BusinessManager({
     ownerWarningsShown(item) &&
     ownWarnings.get(item.id)?.suspended === true;
   const [items, setItems] = useState<DirectoryBusiness[] | null>(null);
+  // The member's own screen, which a computer draws in its own way (MyBusinesses).
+  const own =
+    !isOwner && Boolean(expectedAccountId) && !embedded && !onlyBusinessId && !onCreationClosed;
+  const [ownList, setOwnList] = useState<{
+    active: DirectoryBusiness[];
+    summary: OwnBusinesses | null;
+  } | null>(null);
+  const [ownPart, setOwnPart] = useState<Exclude<OwnPart, "archived"> | null>(null);
   const [categories, setCategories] = useState<CategoryOption[]>([]);
   const [editing, setEditing] = useState<DirectoryBusiness | null | undefined>(undefined);
-  // The named business is brought into view once, when the list first holds it.
-  const focused = useRef<string | null>(null);
-  useEffect(() => {
-    if (!active || !focusBusinessId) {
-      focused.current = null;
-      return;
-    }
-    if (focused.current === focusBusinessId) return;
-    if (!items?.some((item) => item.id === focusBusinessId)) return;
-    const card = document.getElementById(`djelatnost-${focusBusinessId}`);
-    if (!card) return;
-    focused.current = focusBusinessId;
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    card.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
-    card.focus({ preventScroll: true });
-  }, [active, focusBusinessId, items]);
   const [detailsBusiness, setDetailsBusiness] = useState<DirectoryBusiness | null>(null);
   // Hours opened from the list go back to the list, not to the business's form.
   const detailsFromList = useRef(false);
@@ -308,12 +306,9 @@ export function BusinessManager({
   const [refresh, setRefresh] = useState(0);
   const [searchText, setSearchText] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
-  const [filter, setFilter] = useState<DirectoryListFilter>(
-    initialReview && isOwner ? "review" : "active",
-  );
+  const [filter, setFilter] = useState<DirectoryListFilter>("active");
   const reviewOnly = filter === "review";
   const archived = filter === "archived";
-  const missingMap = filter === "missingMap";
   const [all, setAll] = useState(initialAll && isOwner);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
@@ -436,6 +431,7 @@ export function BusinessManager({
       setSearchText("");
       setSearchQuery("");
       setItems(null);
+      setOwnList(null);
       setCategories([]);
       setHasMore(false);
       setEditing(undefined);
@@ -497,22 +493,13 @@ export function BusinessManager({
     ) {
       boundary.current = { expectedAccountId, directoryApi, bookingApi, mediaApi, isOwner };
       clearPrivate();
-      setFilter(initialReview && isOwner ? "review" : "active");
+      setFilter("active");
       setAll(initialAll && isOwner);
       setPage(1);
       setError("");
       setLoginRequired(false);
     }
-  }, [
-    expectedAccountId,
-    directoryApi,
-    bookingApi,
-    mediaApi,
-    isOwner,
-    initialAll,
-    initialReview,
-    clearPrivate,
-  ]);
+  }, [expectedAccountId, directoryApi, bookingApi, mediaApi, isOwner, initialAll, clearPrivate]);
   const editingId = editing?.id;
   const commandLocked = busy || pendingCreate !== null || pendingMutation !== null;
   const locked = commandLocked || returning !== null;
@@ -520,7 +507,6 @@ export function BusinessManager({
   const params = new URLSearchParams({ page: String(page) });
   if (onlyBusinessId && isOwner) params.set("id", onlyBusinessId);
   else if (archived) params.set("status", "archived");
-  if (!onlyBusinessId && missingMap && area === "admin") params.set("map", "missing");
   if (!onlyBusinessId && searchQuery) params.set("q", searchQuery);
   const selection = onlyBusinessId && isOwner ? `admin?${params}` : `${area}?${params}`;
   const canContinue = items !== null && loadedSelection.current === selection && hasMore;
@@ -588,11 +574,7 @@ export function BusinessManager({
     // Its own timeout leaves controller.signal unaborted, so the guards below report it.
     const timed = timeoutSignal(controller.signal, 20000);
     const signal = timed.signal;
-    const focus = area === "review" && focused.current !== focusBusinessId ? focusBusinessId : null;
-    Promise.all([
-      readDirectoryPage(request, selection, signal, focus),
-      request("categories", { signal }),
-    ])
+    Promise.all([request(selection, { signal }), request("categories", { signal })])
       .then(([list, taxonomy]) => {
         if (!current(access) || controller.signal.aborted || revision !== reads.current) return;
         if (
@@ -605,8 +587,15 @@ export function BusinessManager({
         setHasMore(list.hasMore);
         setCategories(taxonomy.categories);
         loadedSelection.current = selection;
+        onLoaded?.({ ...list, categories: taxonomy.categories });
+        if (own) {
+          const active = archived ? null : list.items;
+          setOwnList((before) => ({
+            active: active ?? before?.active ?? [],
+            summary: readOwnBusinesses(list.summary),
+          }));
+        }
         setLoginRequired(false);
-        if (missingMap && page > 1 && list.items.length === 0) setPage(page - 1);
       })
       .catch((error) => {
         if (!current(access)) return;
@@ -616,13 +605,7 @@ export function BusinessManager({
             setItems(null);
             loadedSelection.current = "";
           }
-          setReadError(
-            t(
-              focus && error instanceof RequestError && error.code === "BUSINESS_NOT_FOUND"
-                ? "Djelatnost nije dostupna."
-                : errorMessage(error),
-            ),
-          );
+          setReadError(t(errorMessage(error)));
         }
       })
       .finally(() => {
@@ -638,10 +621,6 @@ export function BusinessManager({
     active,
     refresh,
     selection,
-    area,
-    focusBusinessId,
-    missingMap,
-    page,
     bookingBusiness,
     mediaBusiness,
     detailsBusiness,
@@ -652,8 +631,32 @@ export function BusinessManager({
     current,
   ]);
 
+  /** One of a business's screens, from the table of a wide screen. */
+  function openScreen(screen: BusinessScreen, item: DirectoryBusiness) {
+    setError("");
+    setNotice("");
+    setBookingNote("");
+    if (screen === "edit") setEditing(item);
+    else if (screen === "photos") setMediaBusiness(item);
+    else if (screen === "bookings") setBookingBusiness(item);
+    else if (screen === "stays") setStayBusiness(item);
+    else if (screen === "cars") setRentalBusiness(item);
+    else {
+      detailsFromList.current = true;
+      setDetailsBusiness(item);
+    }
+  }
+  function showPart(part: OwnPart) {
+    if (part !== "archived") setOwnPart(part);
+    if ((part === "archived") === archived || locked) return;
+    setFilter(part === "archived" ? "archived" : "active");
+    setPage(1);
+  }
   function cacheBusiness(business: DirectoryBusiness) {
     reads.current++;
+    // The part the business now stands in is the one its owner comes back to.
+    if (business.status !== "archived")
+      setOwnPart(business.status === "published" ? "published" : "drafts");
     setPublishing((current) =>
       current?.business.id === business.id ? { ...current, business } : current,
     );
@@ -1425,6 +1428,27 @@ export function BusinessManager({
       </div>
     );
   }
+  const pagination = !loginRequired && !onlyBusinessId && (page > 1 || canContinue) && (
+    <div className={styles.pagination}>
+      <button
+        type="button"
+        className={styles.secondary}
+        disabled={page === 1 || locked || loading}
+        onClick={() => setPage(page - 1)}
+      >
+        {t("Prethodna")}
+      </button>
+      <span>{page}</span>
+      <button
+        type="button"
+        className={styles.secondary}
+        disabled={!canContinue || locked || loading}
+        onClick={() => setPage(page + 1)}
+      >
+        {t("Sljedeća")}
+      </button>
+    </div>
+  );
   return (
     <div className={`${styles.workspace} ${hub.screen}`} aria-busy={busy || loading}>
       {/* On a phone the list is a screen of its own, as drawn: the way back to the profile, the
@@ -1451,7 +1475,7 @@ export function BusinessManager({
         </div>
       )}
       <div
-        className={styles.header}
+        className={own ? `${styles.header} ${wide.narrow}` : styles.header}
         data-list={editing === undefined && items?.length ? "" : undefined}
       >
         {!embedded && (
@@ -1476,6 +1500,22 @@ export function BusinessManager({
           </p>
         )}
       </div>
+      {own && (
+        <div className={wide.head}>
+          <PanelHead title={t("Moje djelatnosti")}>
+            {editing === undefined && (
+              <button
+                type="button"
+                className={panel.main}
+                disabled={locked || loading || categories.length === 0}
+                onClick={openNew}
+              >
+                {t("Dodaj djelatnost")}
+              </button>
+            )}
+          </PanelHead>
+        </div>
+      )}
       {(error || readError) && (
         <p role="alert" className={styles.error}>
           {error || readError}
@@ -1532,6 +1572,33 @@ export function BusinessManager({
         </p>
       )}
       {bookingLoading && <p role="status">{t("Učitavam postavke termina…")}</p>}
+      {own && editing === undefined && expectedAccountId && (
+        <MyBusinesses
+          items={items}
+          own={ownList}
+          categories={categories}
+          warnings={ownWarnings}
+          accountId={expectedAccountId}
+          archived={archived}
+          chosen={ownPart}
+          disabled={locked || loading}
+          failed={Boolean(readError) && !loading}
+          onPart={showPart}
+          onRetry={() => {
+            setError("");
+            setReadError("");
+            setRefresh((value) => value + 1);
+          }}
+          onOpen={openScreen}
+          onMove={(item, action) => void move(item, action)}
+          onDeleted={(item) => {
+            setItems((current) => current?.filter((b) => b.id !== item.id) ?? null);
+            setRefresh((value) => value + 1);
+          }}
+        >
+          {pagination}
+        </MyBusinesses>
+      )}
       {editing !== undefined ? (
         <>
           <ReturnedBusinessNote business={editing} />
@@ -1660,7 +1727,7 @@ export function BusinessManager({
           />
         </>
       ) : onCreationClosed ? null : (
-        <>
+        <PhoneList own={own}>
           {returning && (
             <form
               className={styles.returnForm}
@@ -1786,21 +1853,6 @@ export function BusinessManager({
                     {t("Na pregledu")}
                   </label>
                 )}
-                {isOwner && embedded && (
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={missingMap}
-                      disabled={locked || loading}
-                      onChange={(event) => {
-                        setFilter(event.target.checked ? "missingMap" : "active");
-                        if (event.target.checked) setAll(true);
-                        setPage(1);
-                      }}
-                    />
-                    {t("Bez lokacije na mapi")}
-                  </label>
-                )}
                 <label>
                   <input
                     type="checkbox"
@@ -1857,13 +1909,11 @@ export function BusinessManager({
                   ? t("Nema rezultata za ovu pretragu.")
                   : reviewOnly
                     ? t("Nema djelatnosti na pregledu.")
-                    : missingMap
-                      ? t("Sve objavljene djelatnosti imaju lokaciju na mapi.")
-                      : archived
-                        ? t("Nema arhiviranih djelatnosti.")
-                        : t("Još nemaš djelatnost")}
+                    : archived
+                      ? t("Nema arhiviranih djelatnosti.")
+                      : t("Još nemaš djelatnost")}
               </h2>
-              {!searchQuery && !reviewOnly && !missingMap && (
+              {!searchQuery && !reviewOnly && (
                 <p>
                   {archived
                     ? t("Ovdje ćeš pronaći arhivirane profile.")
@@ -1871,7 +1921,7 @@ export function BusinessManager({
                 </p>
               )}
               {/* As drawn (board Nema djelatnosti): the way to the first one, inside the block. */}
-              {!searchQuery && !reviewOnly && !missingMap && !archived && (
+              {!searchQuery && !reviewOnly && !archived && (
                 <Link
                   className="button button-primary"
                   href="/nalog?odjeljak=djelatnosti&novo=1"
@@ -1896,9 +1946,6 @@ export function BusinessManager({
                   id={`djelatnost-${item.id}`}
                   className={hub.hub}
                   data-design="business-hub"
-                  data-focused={item.id === focusBusinessId || undefined}
-                  tabIndex={item.id === focusBusinessId ? -1 : undefined}
-                  aria-label={item.id === focusBusinessId ? item.title : undefined}
                 >
                   <div className={hub.top}>
                     <span className={hub.logo} aria-hidden="true">
@@ -2255,28 +2302,8 @@ export function BusinessManager({
               );
             })}
           </div>
-          {!loginRequired && !onlyBusinessId && (page > 1 || canContinue) && (
-            <div className={styles.pagination}>
-              <button
-                type="button"
-                className={styles.secondary}
-                disabled={page === 1 || locked || loading}
-                onClick={() => setPage(page - 1)}
-              >
-                {t("Prethodna")}
-              </button>
-              <span>{page}</span>
-              <button
-                type="button"
-                className={styles.secondary}
-                disabled={!canContinue || locked || loading}
-                onClick={() => setPage(page + 1)}
-              >
-                {t("Sljedeća")}
-              </button>
-            </div>
-          )}
-        </>
+          {pagination}
+        </PhoneList>
       )}
     </div>
   );

@@ -1,15 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { appMenuGroups } from "../../lib/app-menu";
 import { IS_PLAY_EDITION } from "../../lib/distribution";
 import { homePath } from "../../lib/front-page";
 import { localeNames } from "../../lib/i18n/locales";
-import { forgetRememberedArea } from "../../lib/location-area-storage";
-import { clearBrowserMessagingRecovery } from "../../lib/messaging-recovery-storage";
 import { AccountSwitch } from "../account/AccountSwitch";
-import { useAppAppearance } from "../appearance/AppAppearance";
+import { useSignOut } from "../account/use-sign-out";
 import { ThemeSwitch } from "../appearance/ThemeSwitch";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
@@ -33,35 +30,13 @@ export function AppMenu({
   supportAvailable: boolean;
 }) {
   const { t, locale } = useI18n();
-  const { resetAppearance } = useAppAppearance();
   const installed = useOptionalAppPwa()?.installed ?? true;
-  const [leaving, setLeaving] = useState(false);
-  const [error, setError] = useState("");
+  const { leaving, failed, signOut } = useSignOut(account?.id);
   const groups = appMenuGroups(account ? "administration" : "guest", {
     installed,
     playEdition: IS_PLAY_EDITION,
     supportAvailable,
   });
-  async function signOut() {
-    if (leaving || !account) return;
-    setLeaving(true);
-    setError("");
-    try {
-      const response = await fetch("/api/auth/sign-out", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: "{}",
-      });
-      if (!response.ok || (await response.json()).ok !== true) throw new Error("sign-out");
-      clearBrowserMessagingRecovery(account.id);
-      forgetRememberedArea();
-      resetAppearance();
-      window.location.assign("/prijava");
-    } catch {
-      setError(t("Odjava nije uspjela. Pokušaj ponovo."));
-      setLeaving(false);
-    }
-  }
   return (
     <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="app-menu-screen">
       <ScreenBar
@@ -119,7 +94,7 @@ export function AppMenu({
             <Icon name="logout" />
             {t("Odjava")}
           </button>
-          {error && <p role="alert">{error}</p>}
+          {failed && <p role="alert">{t("Odjava nije uspjela. Pokušaj ponovo.")}</p>}
         </div>
       )}
     </main>

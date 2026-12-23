@@ -14,7 +14,6 @@ export const webMenu: Messages = {
   // The administration account's places in the dock and menus (owner, 2026-12-03)
   Sadržaj: ["Content", "Inhalte", "المحتوى", "İçerik"],
   // The administration menu's tools item, named on the way back from the screens it opens.
-  Alati: ["Tools", "Werkzeuge", "الأدوات", "Araçlar"],
   // The navigation of 2026-12-15 (drawing "Meni prijedlog"): "Moj profil", the menu, the admin.
   "Moj AhiBizz": ["My AhiBizz", "Mein AhiBizz", "AhiBizz الخاص بي", "AhiBizz'im"],
   "Moji reels": ["My reels", "Meine Reels", "ريلز الخاصة بي", "Reels'lerim"],
@@ -36,11 +35,5 @@ export const webMenu: Messages = {
     "oder ein Konto erstellen",
     "أو أنشئ حسابًا",
     "ya da hesap oluştur",
-  ],
-  "Prijave i pravila": [
-    "Reports and rules",
-    "Meldungen und Regeln",
-    "البلاغات والقواعد",
-    "Bildirimler ve kurallar",
   ],
 };

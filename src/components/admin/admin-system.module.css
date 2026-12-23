@@ -1,0 +1,108 @@
+/* "Sistem" and "Stanje sistema": whether everything works, said first. */
+.now {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 20px;
+  border-radius: 20px;
+  background: var(--ui-surface);
+}
+.now h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--ui-text);
+  font-size: 18px;
+  line-height: 23px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.now h2::before {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ui-accent);
+  content: "";
+}
+.now h2[data-broken],
+.now li strong {
+  color: var(--ui-danger);
+}
+.now h2[data-broken]::before {
+  background: var(--ui-danger);
+}
+.now ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.now li {
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+.now li strong {
+  font-size: 15px;
+  line-height: 21px;
+  font-weight: 600;
+}
+.now li span {
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+}
+
+/* A reason is read whole; the rows of a list otherwise cut their lines short. */
+.whole {
+  display: block;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+/* The downloads stand on the sheet's own colour, one step lighter. */
+.sheet > * {
+  background: var(--ui-surface-soft);
+}
+
+/* The words and the buttons of a card. */
+.words {
+  margin: 0;
+  color: var(--ui-text-secondary);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.people {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  color: var(--ui-text);
+  font-size: 14px;
+  line-height: 20px;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+.more summary {
+  width: fit-content;
+  color: var(--ui-text);
+  font-size: 15px;
+  line-height: 44px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.more summary:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}

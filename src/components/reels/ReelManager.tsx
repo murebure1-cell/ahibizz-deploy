@@ -83,8 +83,6 @@ export function ReelManager({
   reels,
   businesses,
   businessId,
-  admin,
-  live = [],
   allowance = null,
 }: {
   /** Where the account stands with its package's reels; the founder and admin have no limit. */
@@ -93,9 +91,6 @@ export function ReelManager({
   reels: ManagedReel[];
   businesses: { id: string; title: string }[];
   businessId?: string;
-  admin: boolean;
-  /** Moderators only: Reels that are public right now and can be taken down one by one. */
-  live?: ManagedReel[];
 }) {
   const t = useT();
   const router = useRouter();
@@ -106,12 +101,8 @@ export function ReelManager({
   const [preparing, setPreparing] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [preview, setPreview] = useState("");
-  /** Acted on in the review queue: gone from "Čekaju pregled". */
+  /** Withdrawn here, until the refreshed list no longer has it. */
   const [removed, setRemoved] = useState<string[]>([]);
-  /** Approved here: shown under "Objavljeno sada" until the refreshed list has it. */
-  const [approved, setApproved] = useState<ManagedReel[]>([]);
-  /** Taken down from "Objavljeno sada". */
-  const [takenDown, setTakenDown] = useState<string[]>([]);
   async function request(path: string, body: Blob, type: string, method: "PUT" | "POST") {
     const response = await fetch(`/api/reels/${path}`, {
       method,
@@ -126,12 +117,8 @@ export function ReelManager({
     }
     return method === "POST" ? await response.json() : null;
   }
-  function command(
-    area: "mine" | "moderation",
-    id: string,
-    data: Record<string, string | number | boolean>,
-  ) {
-    return request(`${area}/${id}`, new Blob([JSON.stringify(data)]), "application/json", "POST");
+  function command(id: string, data: Record<string, string | number | boolean>) {
+    return request(`mine/${id}`, new Blob([JSON.stringify(data)]), "application/json", "POST");
   }
   function start() {
     if (active.current) return false;
@@ -198,7 +185,7 @@ export function ReelManager({
       if (upload.source.size > reelMaxBytes) throw new Error("REEL_PART_SIZE");
       attempt.current = upload;
       const sent = upload.source;
-      const first = await command("mine", upload.id, {
+      const first = await command(upload.id, {
         action: "create",
         businessId,
         title,
@@ -227,7 +214,7 @@ export function ReelManager({
           );
           setProgress(Math.round((through / sent.size) * 100));
         }
-        await command("mine", upload.id, { action: "submit" });
+        await command(upload.id, { action: "submit" });
       }
       form.reset();
       attempt.current = null;
@@ -240,34 +227,13 @@ export function ReelManager({
       end();
     }
   }
-  async function decide(
-    reel: ManagedReel,
-    action: "approve" | "reject" | "withdraw" | "remove",
-    reason?: string,
-  ) {
+  async function withdraw(reel: ManagedReel) {
     if (!start()) return;
     try {
-      const data: Record<string, string | number | boolean> =
-        action === "withdraw"
-          ? { action, expected: reel.status }
-          : action === "reject" || action === "remove"
-            ? { action, reason: reason?.trim() ?? "" }
-            : { action };
-      await command(admin ? "moderation" : "mine", reel.id, data);
-      if (action === "remove") setTakenDown((items) => [...items, reel.id]);
-      else setRemoved((items) => [...items, reel.id]);
-      if (action === "approve")
-        setApproved((items) => [...items, { ...reel, status: "published" }]);
+      await command(reel.id, { action: "withdraw", expected: reel.status });
+      setRemoved((items) => [...items, reel.id]);
       if (preview === reel.id) setPreview("");
-      setFeedback(
-        action === "approve"
-          ? t("Reel je objavljen.")
-          : action === "reject"
-            ? t("Reel je vraćen.")
-            : action === "remove"
-              ? t("Reel je uklonjen, a snimak i naslovnica obrisani.")
-              : t("Reel je povučen."),
-      );
+      setFeedback(t("Reel je povučen."));
       router.refresh();
     } catch (error) {
       setFeedback(t(describe(error instanceof Error ? error.message : "")));
@@ -280,13 +246,9 @@ export function ReelManager({
     ? businessId
     : businesses[0]?.id;
   const visible = reels.filter((reel) => !removed.includes(reel.id));
-  const published = [
-    ...live,
-    ...approved.filter((reel) => !live.some((item) => item.id === reel.id)),
-  ].filter((reel) => !takenDown.includes(reel.id));
   // The allowance card above already says the period is used up; no form that can only fail.
   const spent = reelAllowanceSpent(allowance);
-  if (!admin && !businesses.length && !reels.length)
+  if (!businesses.length && !reels.length)
     return (
       <NoBusiness
         title={t("Još nemaš djelatnost")}
@@ -296,9 +258,8 @@ export function ReelManager({
     );
   return (
     <>
-      {!admin && allowance && <AllowanceCard allowance={allowance} />}
-      {!admin &&
-        !spent &&
+      {allowance && <AllowanceCard allowance={allowance} />}
+      {!spent &&
         (businesses.length ? (
           <details className={styles.publishBox}>
             <summary className={styles.publishButton}>{t("Objavi reel")}</summary>
@@ -355,7 +316,7 @@ export function ReelManager({
             <Link href="/nalog?odjeljak=djelatnosti">{t("Moje djelatnosti")}</Link>
           </p>
         ))}
-      {!admin && allowance && <PackageReels current={allowance.package} />}
+      {allowance && <PackageReels current={allowance.package} />}
       {progress !== null && (
         <progress
           value={progress}
@@ -370,19 +331,11 @@ export function ReelManager({
           {feedback}
         </p>
       )}
-      <section
-        className={admin ? `${styles.manageList} ${styles.adminGrid}` : styles.manageList}
-        aria-label={admin ? t("Reelovi za pregled") : t("Moji reelovi")}
-      >
-        <h2>{admin ? t("Čekaju pregled") : t("Moje objave")}</h2>
-        {!visible.length && (
-          <p className={styles.empty}>
-            {admin ? t("Trenutno nema novih zahtjeva.") : t("Još nema reelova.")}
-          </p>
-        )}
+      <section className={styles.manageList} aria-label={t("Moji reelovi")}>
+        <h2>{t("Moje objave")}</h2>
+        {!visible.length && <p className={styles.empty}>{t("Još nema reelova.")}</p>}
         {visible.map((reel) => (
           <article key={reel.id} id={`reel-${reel.id}`} className={styles.managed}>
-            {admin && <ReelThumb reel={reel} />}
             <div className={styles.entry}>
               <div>
                 <h3 dir="auto">{reel.title}</h3>
@@ -430,120 +383,31 @@ export function ReelManager({
                 </button>
               </div>
             )}
-            {admin ? (
-              <div className={styles.actions}>
-                <button
-                  type="button"
-                  className={styles.primary}
-                  disabled={busy || preview !== reel.id}
-                  onClick={() => void decide(reel, "approve")}
+            <div className={styles.actions}>
+              {reel.status === "published" && (
+                <Link href={`/reels/${reel.id}`}>{t("Javna objava")}</Link>
+              )}
+              {reel.status !== "removed" && (
+                <ConfirmButton
+                  disabled={busy}
+                  className={styles.secondary}
+                  title={reel.status === "expired" ? t("Skloniti s liste?") : t("Obrisati reel?")}
+                  description={
+                    reel.status === "expired"
+                      ? t("Snimak je već obrisan nakon 24 sata.")
+                      : t("Reel se odmah skida s prikaza, a snimak i naslovnica se brišu.")
+                  }
+                  confirmLabel={reel.status === "expired" ? t("Skloni") : t("Obriši reel")}
+                  onConfirm={() => void withdraw(reel)}
                 >
-                  {t("Odobri i objavi")}
-                </button>
-                <form
-                  className={styles.reject}
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    void decide(
-                      reel,
-                      "reject",
-                      String(new FormData(event.currentTarget).get("reason") ?? ""),
-                    );
-                  }}
-                >
-                  <label>
-                    {t("Razlog vraćanja")}
-                    <input name="reason" maxLength={600} required disabled={busy} />
-                  </label>
-                  <button type="submit" className={styles.secondary} disabled={busy}>
-                    {t("Vrati vlasniku")}
-                  </button>
-                </form>
-              </div>
-            ) : (
-              <div className={styles.actions}>
-                {reel.status === "published" && (
-                  <Link href={`/reels/${reel.id}`}>{t("Javna objava")}</Link>
-                )}
-                {reel.status !== "removed" && (
-                  <ConfirmButton
-                    disabled={busy}
-                    className={styles.secondary}
-                    title={reel.status === "expired" ? t("Skloniti s liste?") : t("Obrisati reel?")}
-                    description={
-                      reel.status === "expired"
-                        ? t("Snimak je već obrisan nakon 24 sata.")
-                        : t("Reel se odmah skida s prikaza, a snimak i naslovnica se brišu.")
-                    }
-                    confirmLabel={reel.status === "expired" ? t("Skloni") : t("Obriši reel")}
-                    onConfirm={() => void decide(reel, "withdraw")}
-                  >
-                    {reel.status === "expired" ? t("Skloni s liste") : t("Obriši reel")}
-                  </ConfirmButton>
-                )}
-              </div>
-            )}
+                  {reel.status === "expired" ? t("Skloni s liste") : t("Obriši reel")}
+                </ConfirmButton>
+              )}
+            </div>
           </article>
         ))}
       </section>
-      {admin && (
-        <section
-          className={`${styles.manageList} ${styles.adminGrid}`}
-          aria-label={t("Objavljeni reelovi")}
-        >
-          <h2>{t("Objavljeno sada")}</h2>
-          {!published.length && (
-            <p className={styles.empty}>{t("Trenutno nema objavljenih reelova.")}</p>
-          )}
-          {published.map((reel) => (
-            <article key={reel.id} id={`uzivo-${reel.id}`} className={styles.managed}>
-              <ReelThumb reel={reel} />
-              <div className={styles.entry}>
-                <div>
-                  <h3 dir="auto">{reel.title}</h3>
-                  <p>
-                    <bdi>{reel.businessTitle}</bdi>
-                    {reel.expiresAt ? ` · ${reelTimeLeft(reel.expiresAt)}` : ""}
-                  </p>
-                </div>
-                <Link href={`/reels/${reel.id}`}>{t("Otvori")}</Link>
-              </div>
-              <form
-                className={styles.reject}
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  void decide(
-                    reel,
-                    "remove",
-                    String(new FormData(event.currentTarget).get("reason") ?? ""),
-                  );
-                }}
-              >
-                <label>
-                  {t("Razlog uklanjanja")}
-                  <input name="reason" maxLength={600} required disabled={busy} />
-                </label>
-                <button type="submit" className={styles.secondary} disabled={busy}>
-                  {t("Ukloni reel")}
-                </button>
-              </form>
-            </article>
-          ))}
-        </section>
-      )}
     </>
-  );
-}
-
-/** The administration's cards start with the reel's cover, as drawn on "Računar" (2026-12-16). */
-function ReelThumb({ reel }: { reel: { id: string; hasPoster: boolean } }) {
-  return (
-    <div className={styles.thumb} aria-hidden="true">
-      {reel.hasPoster && (
-        // biome-ignore lint/performance/noImgElement: the private cover, read with the owner's session.
-        <img src={reelMedia(reel.id, "poster", true)} alt="" loading="lazy" />
-      )}
-    </div>
   );
 }
 

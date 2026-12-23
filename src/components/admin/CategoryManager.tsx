@@ -15,9 +15,8 @@ import {
   responseData,
 } from "../../lib/admin-responses";
 import type { DirectoryCategory } from "../../server/directory/types";
-import { Icon } from "../Icon";
 import { LoadingSkeleton } from "../LoadingSkeleton";
-import styles from "./admin.module.css";
+import { PanelItem, PanelList, PanelSection, panel } from "../ui/Panel";
 
 type Props = { expectedAccountId?: string; request?: AdminRequest };
 export function CategoryManager(props: Props) {
@@ -248,17 +247,66 @@ function CategoryWorkspace({ expectedAccountId, request: transport = browserAdmi
     }
   }
 
+  const switches = [
+    { label: "Najam vozila", field: "vehicleRental", on: vehicleRental, set: setVehicleRental },
+    { label: "Sobe i apartmani", field: "accommodation", on: accommodation, set: setAccommodation },
+    { label: "Rad po terminu", field: "booking", on: booking, set: setBooking },
+  ] as const;
+
   return (
-    <div className={styles.categoryLayout}>
-      <section className={styles.card} aria-labelledby="admin-category-form-heading">
-        <h2 id="admin-category-form-heading">Dodaj kategoriju</h2>
-        <p className={styles.help}>Glavna kategorija i jedan nivo podkategorija.</p>
-        <form className={styles.categoryForm} onSubmit={save}>
-          <fieldset disabled={busy || loading || !items || uncertain}>
-            <label htmlFor="admin-category-name">
-              Naziv
+    <div className={panel.columns}>
+      <PanelSection
+        title="Postojeće kategorije"
+        count={roots.length}
+        end={
+          <button
+            className={panel.link}
+            type="button"
+            disabled={busy || loading}
+            onClick={() => void load()}
+          >
+            Osvježi
+          </button>
+        }
+      >
+        {loading && <LoadingSkeleton label="Dohvaćanje kategorija…" />}
+        {items?.length === 0 && (
+          <p className={panel.empty}>Još nema kategorija. Počni dodavanjem glavne kategorije.</p>
+        )}
+        {roots.length > 0 && (
+          <PanelList>
+            {roots.map((root) => {
+              const children = (items ?? [])
+                .filter((item) => item.parentId === root.id)
+                .map((item) => item.name)
+                .sort((a, b) => a.localeCompare(b, "bs"));
+              return (
+                <PanelItem
+                  key={root.id}
+                  title={root.name}
+                  sub={
+                    children.length > 0 && (
+                      <span className={panel.wrap}>{children.join(" · ")}</span>
+                    )
+                  }
+                />
+              );
+            })}
+          </PanelList>
+        )}
+      </PanelSection>
+      <PanelSection title="Dodaj kategoriju">
+        <form className={panel.card} onSubmit={save}>
+          <p className={panel.lead}>Glavna kategorija i jedan nivo podkategorija.</p>
+          <fieldset
+            className={panel.fields}
+            disabled={busy || loading || !items || uncertain}
+            aria-label="Nova kategorija"
+          >
+            <label className={panel.field}>
+              <span>Naziv</span>
               <input
-                id="admin-category-name"
+                className={panel.input}
                 name="name"
                 required
                 maxLength={80}
@@ -267,10 +315,10 @@ function CategoryWorkspace({ expectedAccountId, request: transport = browserAdmi
                 placeholder="Npr. Ljepota i njega"
               />
             </label>
-            <label htmlFor="admin-category-parent">
-              Pripada kategoriji
+            <label className={panel.field}>
+              <span>Pripada kategoriji</span>
               <select
-                id="admin-category-parent"
+                className={panel.input}
                 value={parentId}
                 onChange={(event) => setParentId(event.target.value)}
               >
@@ -282,98 +330,39 @@ function CategoryWorkspace({ expectedAccountId, request: transport = browserAdmi
                 ))}
               </select>
             </label>
-            <label htmlFor="admin-category-rental">
-              Najam vozila
-              <select
-                id="admin-category-rental"
-                disabled={parent?.vehicleRental}
-                value={vehicleRental || parent?.vehicleRental ? "on" : "off"}
-                onChange={(event) => setVehicleRental(event.target.value === "on")}
-              >
-                <option value="off">Isključeno</option>
-                <option value="on">Omogućeno u ovoj kategoriji</option>
-              </select>
-            </label>
-            <label htmlFor="admin-category-accommodation">
-              Sobe i apartmani
-              <select
-                id="admin-category-accommodation"
-                disabled={parent?.accommodation}
-                value={accommodation || parent?.accommodation ? "on" : "off"}
-                onChange={(event) => setAccommodation(event.target.value === "on")}
-              >
-                <option value="off">Isključeno</option>
-                <option value="on">Omogućeno u ovoj kategoriji</option>
-              </select>
-            </label>
-            <label htmlFor="admin-category-booking">
-              Rad po terminu
-              <select
-                id="admin-category-booking"
-                disabled={parent?.booking}
-                value={booking || parent?.booking ? "on" : "off"}
-                onChange={(event) => setBooking(event.target.value === "on")}
-              >
-                <option value="off">Isključeno</option>
-                <option value="on">Omogućeno u ovoj kategoriji</option>
-              </select>
-            </label>
-            <button className={styles.primary} type="submit" disabled={!name.trim()}>
+            {switches.map(({ label, field, on, set }) => (
+              <label key={field} className={panel.field}>
+                <span>{label}</span>
+                <select
+                  className={panel.input}
+                  disabled={parent?.[field]}
+                  value={on || parent?.[field] ? "on" : "off"}
+                  onChange={(event) => set(event.target.value === "on")}
+                >
+                  <option value="off">Isključeno</option>
+                  <option value="on">Omogućeno u ovoj kategoriji</option>
+                </select>
+              </label>
+            ))}
+            <button className={panel.main} type="submit" disabled={!name.trim()}>
               {busy ? "Čuvam…" : "Dodaj kategoriju"}
-              <Icon name="check" />
             </button>
           </fieldset>
+          {error && (
+            <p className={panel.error} role="alert">
+              {error}
+            </p>
+          )}
+          {notice && (
+            <p className={panel.done} role="status">
+              {notice}
+            </p>
+          )}
+          {uncertain && (
+            <p className={panel.lead}>Osvježi listu i provjeri rezultat prije ponovnog unosa.</p>
+          )}
         </form>
-        {error && (
-          <p className={styles.error} role="alert">
-            {error}
-          </p>
-        )}
-        {notice && (
-          <p className={styles.notice} role="status">
-            {notice}
-          </p>
-        )}
-        {uncertain && (
-          <p className={styles.help}>Osvježi listu i provjeri rezultat prije ponovnog unosa.</p>
-        )}
-      </section>
-      <section className={styles.card} aria-labelledby="admin-category-list-heading">
-        <div className={styles.cardHeading}>
-          <h2 id="admin-category-list-heading">Postojeće kategorije</h2>
-          <button
-            className={styles.secondary}
-            type="button"
-            disabled={busy || loading}
-            onClick={() => void load()}
-          >
-            Osvježi
-          </button>
-        </div>
-        {loading && <LoadingSkeleton label="Dohvaćanje kategorija…" />}
-        {items?.length === 0 && (
-          <div className={styles.empty}>
-            <Icon name="sliders" />
-            <h3>Još nema kategorija.</h3>
-            <p>Počni dodavanjem glavne kategorije.</p>
-          </div>
-        )}
-        <div className={styles.categories}>
-          {roots.map((root) => (
-            <article key={root.id}>
-              <h3>{root.name}</h3>
-              <ul>
-                {items
-                  ?.filter((item) => item.parentId === root.id)
-                  .sort((a, b) => a.name.localeCompare(b.name, "bs"))
-                  .map((child) => (
-                    <li key={child.id}>{child.name}</li>
-                  ))}
-              </ul>
-            </article>
-          ))}
-        </div>
-      </section>
+      </PanelSection>
     </div>
   );
 }

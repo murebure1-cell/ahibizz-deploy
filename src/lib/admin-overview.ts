@@ -1,19 +1,17 @@
 /**
- * What the web administration reads: the overview, the decision board, članarine, statistics and
- * alerts. Every figure comes from a database row. A figure without a source is never sent as 0:
- * it is null, or the tile is left out and named in docs/ADMIN.md.
+ * What the web administration reads of its numbers: članarine, statistics, and what deserves a
+ * word of praise. Every figure comes from a database row. A figure without a source is never sent
+ * as 0: it is null, or it is left out and named in docs/ADMIN.md.
  *
  * The readers accept only the documented shape, so a changed or broken answer shows as an error
  * on the screen instead of a wrong number.
  */
-import { isPackageId, type PackageId, packageIds } from "./packages";
-
-export const decisionKinds = ["nalog", "djelatnost", "reel", "prijava", "investitor"] as const;
-export type DecisionKind = (typeof decisionKinds)[number];
-export const decisionColumns = ["novo", "dopuna", "rijeseno"] as const;
-export type DecisionColumn = (typeof decisionColumns)[number];
-export const promotionKinds = ["home", "nearby", "category", "banner"] as const;
-export type PromotionKind = (typeof promotionKinds)[number];
+import type { MembershipBilling } from "./admin-billing";
+import { type ListView, listViewQuery, readListView } from "./admin-list";
+import { adminSectionPath } from "./admin-navigation";
+import { numbers } from "./admin-today";
+import { accountDate, shortDate } from "./display-date";
+import { isPackageId, type PackageId, packageIds, packageName, packageReels } from "./packages";
 
 export type PositiveItem = {
   kind: "najposjeceniji" | "termini" | "rast";
@@ -27,61 +25,35 @@ export type PositiveItem = {
   /** Only for growth: per cent against the 30 days before. */
   percent: number | null;
 };
-export type PromotionItem = {
-  id: string;
-  businessId: string;
-  title: string;
-  ownerName: string;
-  kind: PromotionKind;
-  endsAt: string;
-};
-export type AdminOverview = {
-  accounts: { total: number; thisWeek: number };
-  businesses: { active: number; thisMonth: number };
-  /** Profile and business views on the Sarajevo calendar day. */
-  views: { today: number; yesterday: number };
-  /** Appointments, rentals and stays that start this week, cancelled and declined left out. */
-  bookings: { week: number; requested: number };
-  positive: PositiveItem[];
-  promotions: PromotionItem[];
-};
 
-export type BusinessFacts = {
-  category: string;
-  city: string | null;
-  address: string | null;
-  hasPin: boolean;
-  descriptionLength: number;
-  photos: number;
-  hasLogo: boolean;
-  ownerName: string;
-  package: PackageId | null;
-  verified: boolean;
-  status: "draft" | "pending" | "published" | "archived";
-  /** When the owner last sent it for review, if known. */
-  submittedAt: string | null;
+/** "Članarine": the membership of every member in one list (src/server/admin-memberships.ts). */
+export const membershipFilters = {
+  svi: "Svi",
+  placaju: "Plaćaju",
+  istice: "Ističe ove sedmice",
+  provjera: "Čeka provjeru",
+  iznad: "Iznad članarine",
+  basic: packageName("basic"),
+  startup: packageName("startup"),
+  business: packageName("business"),
 };
-export type DecisionRow = {
-  kind: DecisionKind;
-  id: string;
-  title: string;
-  detail: string;
-  /** When it started waiting, or when it was decided for the done column. */
-  at: string;
-  column: DecisionColumn;
-  outcome: "odobreno" | "vraceno" | null;
-  reason: string | null;
-  /** Shown, but not decided here (an account that has not confirmed its e-mail yet). */
-  readOnly: boolean;
-  /** Related business to open. A returned draft has no review target until resubmission. */
-  businessId: string | null;
-  business: BusinessFacts | null;
-};
-export type AdminDecisions = { rows: DecisionRow[]; open: number; truncated: boolean };
+export type MembershipFilter = keyof typeof membershipFilters;
+export const membershipFilterIds = Object.keys(membershipFilters) as MembershipFilter[];
+
+export const membershipsPerPage = 30;
+export type MembershipView = ListView<MembershipFilter>;
+export const readMembershipView = (params: URLSearchParams): MembershipView =>
+  readListView(params, membershipFilters, "svi");
+export const membershipViewQuery = (view: MembershipView) => listViewQuery(view, "svi");
+export function membershipListPath(view: MembershipView): string {
+  const query = membershipViewQuery(view);
+  return `${adminSectionPath("memberships")}${query ? `&${query}` : ""}`;
+}
 
 export type MembershipRow = {
   userId: string;
   name: string;
+  email: string;
   /** Null for the founder and the administration, who hold no package limit. */
   package: PackageId | null;
   businesses: number;
@@ -91,12 +63,20 @@ export type MembershipRow = {
   unitsOver: number;
   reelsThisWeek: number;
   reelsToday: number;
+  billing: MembershipBilling;
+  /** A payment of theirs waits for somebody to look at it. */
+  held: boolean;
+  /** The last membership payment that stands, at its price in KM. */
+  lastPayment: { at: string; km: number } | null;
   lastChange: { at: string; reason: string; previous: PackageId } | null;
 };
 export type AdminMemberships = {
-  counts: Record<PackageId, number>;
+  /** How many members hold each membership, whatever the list is searched for. */
+  members: Record<PackageId, number>;
+  /** What was paid this month in KM; null while billing is off. */
+  paidMonth: number | null;
+  counts: Record<MembershipFilter, number>;
   rows: MembershipRow[];
-  truncated: boolean;
 };
 
 export const statisticsPeriods = [7, 30, 90] as const;
@@ -120,6 +100,8 @@ export type AdminStatistics = {
   funnel: { views: number; messageTouches: number; bookings: number };
   packages: Record<PackageId, number>;
   hours: { weekday: number; hour: number; views: number }[];
+  /** Who deserves a word of praise now, whatever the period. */
+  positive: PositiveItem[];
 };
 
 function bad(): never {
@@ -179,7 +161,7 @@ function packageCounts(value: unknown): Record<PackageId, number> {
   return { basic: count(row.basic), startup: count(row.startup), business: count(row.business) };
 }
 
-function positive(value: unknown): PositiveItem {
+export function readPositiveItem(value: unknown): PositiveItem {
   const row = exact(value, [
     "kind",
     "businessId",
@@ -197,135 +179,38 @@ function positive(value: unknown): PositiveItem {
     kind,
     businessId: businessId(row.businessId),
     title: filled(row.title, 120),
-    ownerName: filled(row.ownerName, 100),
+    ownerName: text(row.ownerName, 1000),
     category: filled(row.category, 80),
     city: maybe(row.city, (city) => text(city, 100)),
     value: count(row.value),
     percent,
   };
 }
-export function readPromotion(value: unknown): PromotionItem {
-  const row = exact(value, ["id", "businessId", "title", "ownerName", "kind", "endsAt"]);
-  return {
-    id: businessId(row.id),
-    businessId: businessId(row.businessId),
-    title: filled(row.title, 120),
-    ownerName: filled(row.ownerName, 100),
-    kind: oneOf(row.kind, promotionKinds),
-    endsAt: instant(row.endsAt),
-  };
+/** Whether an account published more Reels than its članarina names (information only). */
+export function reelsOver(pkg: PackageId | null, week: number, today: number): boolean {
+  if (!pkg) return false;
+  const allowed = packageReels(pkg);
+  return allowed.per === "week" ? week > allowed.count : today > allowed.count;
 }
 
-export function readAdminOverview(value: unknown): AdminOverview {
-  const row = exact(value, [
-    "accounts",
-    "businesses",
-    "views",
-    "bookings",
-    "positive",
-    "promotions",
-  ]);
-  const accounts = exact(row.accounts, ["total", "thisWeek"]);
-  const businesses = exact(row.businesses, ["active", "thisMonth"]);
-  const views = exact(row.views, ["today", "yesterday"]);
-  const bookings = exact(row.bookings, ["week", "requested"]);
-  const result: AdminOverview = {
-    accounts: { total: count(accounts.total), thisWeek: count(accounts.thisWeek) },
-    businesses: { active: count(businesses.active), thisMonth: count(businesses.thisMonth) },
-    views: { today: count(views.today), yesterday: count(views.yesterday) },
-    bookings: { week: count(bookings.week), requested: count(bookings.requested) },
-    positive: list(row.positive, positive, 20),
-    promotions: list(row.promotions, readPromotion, 200),
-  };
-  if (result.bookings.requested > result.bookings.week) bad();
-  if (result.businesses.thisMonth > result.businesses.active) bad();
-  return result;
+/** What an account holds beyond its članarina, in words; an empty list when it holds none. */
+export function overPackage(row: MembershipRow): string[] {
+  const reasons: string[] = [];
+  if (row.limit !== null && row.businesses > row.limit)
+    reasons.push(`${row.businesses} djelatnosti od dozvoljenih ${row.limit}`);
+  if (row.unitsOver > 0)
+    reasons.push(`${counted(row.unitsOver, ["jedinica", "jedinice", "jedinica"])} iznad članarine`);
+  if (reelsOver(row.package, row.reelsThisWeek, row.reelsToday))
+    reasons.push(`Reelsi: ${row.reelsThisWeek} ove sedmice, ${row.reelsToday} danas`);
+  return reasons;
 }
 
-function facts(value: unknown): BusinessFacts {
-  const row = exact(value, [
-    "category",
-    "city",
-    "address",
-    "hasPin",
-    "descriptionLength",
-    "photos",
-    "hasLogo",
-    "ownerName",
-    "package",
-    "verified",
-    "status",
-    "submittedAt",
-  ]);
-  if (
-    typeof row.hasPin !== "boolean" ||
-    typeof row.hasLogo !== "boolean" ||
-    typeof row.verified !== "boolean"
-  )
-    bad();
-  return {
-    category: filled(row.category, 80),
-    city: maybe(row.city, (city) => text(city, 100)),
-    address: maybe(row.address, (address) => text(address, 200)),
-    hasPin: row.hasPin,
-    descriptionLength: count(row.descriptionLength),
-    photos: count(row.photos),
-    hasLogo: row.hasLogo,
-    ownerName: filled(row.ownerName, 100),
-    package: maybe(row.package, (id) => (isPackageId(id) ? id : bad())),
-    verified: row.verified,
-    status: oneOf(row.status, ["draft", "pending", "published", "archived"] as const),
-    submittedAt: maybe(row.submittedAt, instant),
-  };
-}
-function decision(value: unknown): DecisionRow {
-  const row = exact(value, [
-    "kind",
-    "id",
-    "title",
-    "detail",
-    "at",
-    "column",
-    "outcome",
-    "reason",
-    "readOnly",
-    "businessId",
-    "business",
-  ]);
-  if (typeof row.readOnly !== "boolean") bad();
-  const column = oneOf(row.column, decisionColumns);
-  const outcome = maybe(row.outcome, (item) => oneOf(item, ["odobreno", "vraceno"] as const));
-  if ((column === "rijeseno") !== (outcome !== null)) bad();
-  const kind = oneOf(row.kind, decisionKinds);
-  const business = maybe(row.business, facts);
-  if (business && kind !== "djelatnost") bad();
-  return {
-    kind,
-    id: filled(row.id, 128),
-    title: filled(row.title, 200),
-    detail: text(row.detail, 300),
-    at: instant(row.at),
-    column,
-    outcome,
-    reason: maybe(row.reason, (reason) => text(reason, 600)),
-    readOnly: row.readOnly,
-    businessId: maybe(row.businessId, businessId),
-    business,
-  };
-}
-export function readAdminDecisions(value: unknown): AdminDecisions {
-  const row = exact(value, ["rows", "open", "truncated"]);
-  if (typeof row.truncated !== "boolean") bad();
-  const rows = list(row.rows, decision, 600);
-  const open = count(row.open);
-  if (rows.filter((item) => item.column === "novo").length > open) bad();
-  return { rows, open, truncated: row.truncated };
-}
-
+const standings = ["exempt", "free", "paid", "manual", "lapsed"] as const;
 function membership(value: unknown): MembershipRow {
   const row = exact(value, [
     "userId",
     "name",
+    "email",
     "package",
     "businesses",
     "businessTitles",
@@ -333,21 +218,48 @@ function membership(value: unknown): MembershipRow {
     "unitsOver",
     "reelsThisWeek",
     "reelsToday",
+    "billing",
+    "held",
+    "lastPayment",
     "lastChange",
   ]);
   const pkg = maybe(row.package, (id) => (isPackageId(id) ? id : bad()));
   const limit = maybe(row.limit, count);
   if ((pkg === null) !== (limit === null)) bad();
+  const billing = exact(row.billing, [
+    "standing",
+    "paidThrough",
+    "freeUntil",
+    "cancelAtPeriodEnd",
+    "paymentProblem",
+    "nextPackage",
+  ]);
   return {
     userId: filled(row.userId, 128),
-    name: filled(row.name, 100),
+    // Nothing but spaces was once accepted as a name.
+    name: text(row.name, 1000).trim() || filled(row.email),
+    email: filled(row.email),
     package: pkg,
     businesses: count(row.businesses),
-    businessTitles: list(row.businessTitles, (title) => filled(title, 120), 10),
+    businessTitles: list(row.businessTitles, (title) => filled(title, 120)),
     limit,
     unitsOver: count(row.unitsOver),
     reelsThisWeek: count(row.reelsThisWeek),
     reelsToday: count(row.reelsToday),
+    billing: {
+      standing: oneOf(billing.standing, standings),
+      paidThrough: maybe(billing.paidThrough, instant),
+      freeUntil: maybe(billing.freeUntil, instant),
+      cancelAtPeriodEnd: billing.cancelAtPeriodEnd === true,
+      paymentProblem: billing.paymentProblem === true,
+      nextPackage: maybe(billing.nextPackage, (id) => (isPackageId(id) ? id : bad())),
+    },
+    held: row.held === true,
+    lastPayment: maybe(row.lastPayment, (payment) => {
+      const item = exact(payment, ["at", "km"]);
+      if (typeof item.km !== "number" || !(item.km >= 0)) bad();
+      return { at: instant(item.at), km: item.km };
+    }),
     lastChange: maybe(row.lastChange, (change) => {
       const item = exact(change, ["at", "reason", "previous"]);
       return {
@@ -359,12 +271,15 @@ function membership(value: unknown): MembershipRow {
   };
 }
 export function readAdminMemberships(value: unknown): AdminMemberships {
-  const row = exact(value, ["counts", "rows", "truncated"]);
-  if (typeof row.truncated !== "boolean") bad();
+  const row = exact(value, ["members", "paidMonth", "counts", "rows"]);
+  const paidMonth = row.paidMonth;
+  if (paidMonth !== null && (typeof paidMonth !== "number" || !Number.isFinite(paidMonth))) bad();
+  numbers(row.counts, membershipFilterIds);
   return {
-    counts: packageCounts(row.counts),
-    rows: list(row.rows, membership, 500),
-    truncated: row.truncated,
+    members: packageCounts(row.members),
+    paidMonth,
+    counts: row.counts as AdminMemberships["counts"],
+    rows: list(row.rows, membership, membershipsPerPage),
   };
 }
 
@@ -384,6 +299,7 @@ export function readAdminStatistics(value: unknown): AdminStatistics {
     "funnel",
     "packages",
     "hours",
+    "positive",
   ]);
   if (!isStatisticsPeriod(row.days)) bad();
   const funnel = exact(row.funnel, ["views", "messageTouches", "bookings"]);
@@ -450,6 +366,7 @@ export function readAdminStatistics(value: unknown): AdminStatistics {
       },
       168,
     ),
+    positive: list(row.positive, readPositiveItem, 10),
   };
 }
 
@@ -465,19 +382,50 @@ export function share(part: number, whole: number): number | null {
 }
 
 /** Spreadsheet-safe CSV cell: quoted, and a leading formula sign is neutralised. */
-export function csvCell(value: string | number | null): string {
-  const raw = value === null ? "" : String(value);
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+function csvCell(value: string | number | null): string {
+  // A number is no formula: a refund stays a number with its minus.
+  if (typeof value === "number") return `"${String(value).replace(".", ",")}"`;
+  const safe = value && /^[=+\-@\t\r]/.test(value) ? `'${value}` : (value ?? "");
   return `"${safe.replaceAll('"', '""')}"`;
 }
+/**
+ * A table as Excel opens it on a computer set to Bosnian: semicolons between the cells, a comma in
+ * a number, and the mark at the start without which č, ć, š, ž and đ come out wrong.
+ */
 export function csv(rows: (string | number | null)[][]): string {
-  return `${rows.map((row) => row.map(csvCell).join(",")).join("\r\n")}\r\n`;
+  return `\uFEFF${rows.map((row) => row.map(csvCell).join(";")).join("\r\n")}\r\n`;
 }
 
 /** "2.140": Bosnian digit groups, without relying on Bosnian data in Intl. */
 export function groupDigits(value: number): string {
   const whole = Math.round(Math.abs(value));
   return `${value < 0 ? "−" : ""}${String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, ".")}`;
+}
+
+/** "480 KM", "1.250,50 KM"; `exact` writes the feninga of a payment even when there are none. */
+export function kmText(value: number, exact = false): string {
+  const minor = Math.round(value * 100);
+  const rest = minor % 100;
+  const feninga = exact || rest ? `,${String(rest).padStart(2, "0")}` : "";
+  return `${groupDigits((minor - rest) / 100)}${feninga} KM`;
+}
+
+/** "9. 1. 2027.": a day in a table; with `now`, the running year goes unsaid. */
+export function plainDate(value: string, now?: Date): string {
+  const year = accountDate(value).slice(-5);
+  return now && accountDate(now).endsWith(year) ? shortDate(value) : `${shortDate(value)} ${year}`;
+}
+
+/** A count and its word as Bosnian bends it: ["nova", "nove", "novih"] gives "1 nova", "4 nove", "9 novih". */
+export function counted(
+  value: number,
+  [one, few, many]: readonly [string, string, string],
+): string {
+  const ones = value % 10,
+    tens = value % 100;
+  const word =
+    ones === 1 && tens !== 11 ? one : ones > 1 && ones < 5 && (tens < 12 || tens > 14) ? few : many;
+  return `${groupDigits(value)} ${word}`;
 }
 
 /** "+18 %", "−7 %", "0 %". */

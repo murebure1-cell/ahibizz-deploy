@@ -1,253 +1,255 @@
 "use client";
 
-import { useState } from "react";
-import { overPackage } from "../../lib/admin-alerts";
-import { readAdminMemberships } from "../../lib/admin-overview";
-import { accountDate } from "../../lib/display-date";
+import Link from "next/link";
+import { membershipTerm } from "../../lib/admin-billing";
+import { memberCardPath } from "../../lib/admin-navigation";
 import {
-  packageBusinessLimit,
+  groupDigits,
+  kmText,
+  type MembershipRow,
+  membershipFilterIds,
+  membershipFilters,
+  membershipListPath,
+  membershipsPerPage,
+  membershipViewQuery,
+  overPackage,
+  plainDate,
+  readAdminMemberships,
+  readMembershipView,
+} from "../../lib/admin-overview";
+import { heldPaymentsPath } from "../../lib/admin-payments";
+import { inThisMonth } from "../../lib/display-date";
+import {
+  type PackageId,
   packageFreeMonths,
   packageIds,
   packageMonthlyPrice,
   packageName,
 } from "../../lib/packages";
-import { Icon } from "../Icon";
-import { AccountPackage } from "./AccountPackage";
+import { PanelChips, PanelFigures, PanelSearch, panel } from "../ui/Panel";
+import { AdminHead, AdminPager, AdminState } from "./AdminScreen";
 import { useAdminResource } from "./admin-data";
-import { CountUp, order } from "./admin-motion";
-import styles from "./admin-web.module.css";
-import {
-  type BillingLoader,
-  billingCell,
-  HeldEvents,
-  type HeldResolver,
-  useAdminBilling,
-} from "./MembershipBilling";
+import { useListView } from "./list-view";
+import styles from "./numbers.module.css";
 
-const price = (value: number) => `${value.toFixed(2).replace(".", ",")} KM`;
-function terms(id: (typeof packageIds)[number]) {
-  const free = packageFreeMonths(id);
-  const limit = packageBusinessLimit(id);
-  const reach = limit === 1 ? "jedna djelatnost" : `do ${limit} djelatnosti`;
-  return free
-    ? `${reach} · ${free} mjeseci bez plaćanja, pa ${price(packageMonthlyPrice(id))}`
-    : `${reach} · ${price(packageMonthlyPrice(id))} mjesečno`;
+/** A membership's name; only Business is gold. */
+function Name({ id }: { id: PackageId }) {
+  return id === "business" ? (
+    <span className={panel.tone} data-tone="gold">
+      {packageName(id)}
+    </span>
+  ) : (
+    packageName(id)
+  );
 }
 
-/**
- * Who holds which članarina. The database keeps only the članarina and its manual changes: no
- * start, end, free-until date or payment, so none is shown. Changing one is the existing manual
- * choice with a reason, one account at a time; charging stays off.
- */
+function price(id: PackageId) {
+  const free = packageFreeMonths(id);
+  return `${packageMonthlyPrice(id)} KM mjesečno${free ? `, prvih ${free} mjeseci besplatno` : ""}`;
+}
+
+/** Članarine: who holds which one, until when, and what was paid last. */
 export function Memberships({
   accountId,
-  billing: billingMode = null,
-  billingLoader,
-  heldResolver,
+  billing,
 }: {
   accountId: string;
-  /** The mode of web billing from the server's render. Null (off): its interface is never asked. */
-  billing?: "test" | "live" | null;
-  /** For the preview pages only: stand-ins for the billing interfaces. */
-  billingLoader?: BillingLoader;
-  heldResolver?: HeldResolver;
+  /** The mode of web billing from the server's render; null while it is off. */
+  billing: "test" | "live" | null;
 }) {
-  // Billing, when it is on: null while it is off, and the screen is then exactly as before.
-  const { billing, failed, reload, resolve } = useAdminBilling(
+  const { view, show, words, setWords } = useListView(readMembershipView, membershipListPath);
+  const query = membershipViewQuery(view);
+  const memberships = useAdminResource(
     accountId,
-    billingMode !== null || billingLoader !== undefined,
-    billingLoader,
-    heldResolver,
-  );
-  // What the texts follow: known before anything is loaded, so the screen never shows the
-  // billing-off words first and then changes them.
-  const mode = billingMode ?? billing?.mode ?? null;
-  const billed = new Map((billing?.accounts ?? []).map((account) => [account.userId, account]));
-  const data = useAdminResource(
-    accountId,
-    "/api/admin/clanarine",
+    `/api/admin/clanarine${query && `?${query}`}`,
     "memberships",
     readAdminMemberships,
   );
-  const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<"sve" | "iznad" | (typeof packageIds)[number]>("sve");
-  const needle = query.trim().toLocaleLowerCase("bs");
-  const rows = (data.data?.rows ?? []).filter(
-    (row) =>
-      (filter === "sve" ||
-        (filter === "iznad" ? overPackage(row).length > 0 : row.package === filter)) &&
-      (!needle ||
-        `${row.name} ${row.businessTitles.join(" ")}`.toLocaleLowerCase("bs").includes(needle)),
-  );
-  const counts = data.data?.counts;
-  const total = counts ? counts.basic + counts.startup + counts.business : 0;
-  const over = data.data?.rows.filter((row) => overPackage(row).length > 0).length ?? 0;
+  const now = new Date();
+  const data = memberships.data;
   return (
-    <div className={styles.stack}>
-      <div className={styles.boardBar}>
-        <p className={styles.boardSummary}>
-          {counts
-            ? `${total} vlasnika djelatnosti s članarinom · ko ima koju`
-            : data.loading
-              ? "Učitavam…"
-              : ""}
-        </p>
-        <input
-          type="search"
-          className={styles.search}
+    <>
+      <AdminHead>
+        <PanelSearch
+          label="Traži vlasnika"
           placeholder="Vlasnik ili djelatnost"
-          aria-label="Traži vlasnika ili djelatnost"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          value={words}
+          onChange={setWords}
+          width={280}
         />
-        <a className={styles.secondary} href="/api/admin/clanarine?izvoz=csv" download>
-          <Icon name="download" /> Izvezi CSV
+        <a
+          href={`/api/admin/clanarine?izvoz=csv${query && `&${query}`}`}
+          download
+          className={`${panel.quiet} ${panel.wide}`}
+        >
+          Izvezi
         </a>
-      </div>
-      {data.error && (
-        <p role="alert" className={styles.error}>
-          {data.error}{" "}
-          <button type="button" className={styles.link} onClick={data.reload}>
-            Pokušaj ponovo
-          </button>
+      </AdminHead>
+      {!memberships.error && (
+        <PanelFigures
+          label="Članarine i uplate"
+          figures={[
+            ...packageIds.map((id) => ({
+              id,
+              label: (
+                <Link
+                  href={membershipListPath({ show: id, q: "", page: 1 })}
+                  prefetch={false}
+                  className={styles.pick}
+                >
+                  <Name id={id} />
+                </Link>
+              ),
+              value: data ? groupDigits(data.members[id]) : "…",
+              note: price(id),
+            })),
+            ...(billing
+              ? [
+                  {
+                    id: "uplate",
+                    label: `Uplate ${inThisMonth(now)}`,
+                    value: data ? kmText(data.paidMonth ?? 0) : "…",
+                    note: "članarine i krediti",
+                  },
+                ]
+              : []),
+          ]}
+        />
+      )}
+      {billing !== "live" && (
+        <p className={panel.note}>
+          {billing
+            ? "Naplata radi u probnom načinu: uplate ovdje nisu pravi novac."
+            : "Naplata je isključena. Članarina se mijenja ručno, na kartici člana."}
         </p>
       )}
-      <ol className={styles.tiles} aria-busy={data.loading || undefined}>
-        {packageIds.map((id, index) => (
-          <li key={id} className={styles.tile} data-admin-anim="rise" style={order(index)}>
-            <span className={styles.tileHead}>
-              <span className={styles.packageName} data-package={id}>
-                {packageName(id)}
-              </span>
-            </span>
-            <strong className={styles.tileValue}>
-              {counts ? <CountUp value={counts[id]} /> : "…"}
-            </strong>
-            <small>{terms(id)}</small>
-          </li>
-        ))}
-        <li className={styles.tile} data-admin-anim="rise" style={order(3)}>
-          <span className={styles.tileHead}>
-            <span>Ukupno</span>
-          </span>
-          <strong className={styles.tileValue}>{counts ? <CountUp value={total} /> : "…"}</strong>
-          <small>
-            {mode
-              ? `ručna dodjela i naplata · Dodo (${mode})`
-              : "ručna dodjela · naplata isključena"}
-          </small>
-        </li>
-      </ol>
-      {!mode && (
-        <p className={styles.missing}>
-          Početak, kraj, „besplatno do” i preostali dani nisu u bazi: čeka odluku od kada teče
-          članarina i od kada se broji besplatna godina za Basic. Zato ovdje nema isteka ni
-          podsjetnika.
-        </p>
+      <PanelChips
+        label="Koje članarine"
+        chips={membershipFilterIds
+          // The three memberships are chosen on the figures above, and going over is rare.
+          .filter(
+            (id) =>
+              ["svi", "placaju", "istice", "provjera"].includes(id) ||
+              view.show === id ||
+              (id === "iznad" && data?.counts.iznad),
+          )
+          .map((id) => ({ id, label: membershipFilters[id], count: data?.counts[id] }))}
+        value={view.show}
+        onChange={(next) => show({ show: next })}
+      />
+      <AdminState of={memberships} rows={5} />
+      {data && (
+        <>
+          <div className={panel.scroll} aria-busy={memberships.loading}>
+            {data.rows.length > 0 ? (
+              <table className={panel.table}>
+                <thead>
+                  <tr>
+                    <th scope="col" style={{ width: "25%" }}>
+                      Vlasnik
+                    </th>
+                    <th scope="col" style={{ width: "14%" }}>
+                      Članarina
+                    </th>
+                    <th scope="col" data-wide="" style={{ width: "14%" }}>
+                      Djelatnosti
+                    </th>
+                    <th scope="col" data-wide="" style={{ width: "16%" }}>
+                      Plaćena do
+                    </th>
+                    <th scope="col" data-wide="" style={{ width: "18%" }}>
+                      Zadnja uplata
+                    </th>
+                    <th scope="col" style={{ width: "13%" }}>
+                      <span className={panel.srOnly}>Radnja</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.rows.map((row) => (
+                    <Membership key={row.userId} row={row} now={now} />
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <p className={panel.empty}>
+                {view.q
+                  ? `Nema vlasnika ni djelatnosti za „${view.q}”.`
+                  : "Ovdje nema nijednog člana."}
+              </p>
+            )}
+          </div>
+          <AdminPager
+            page={view.page}
+            size={membershipsPerPage}
+            total={data.counts[view.show]}
+            onPage={(page) => show({ page })}
+          />
+        </>
       )}
-      <fieldset className={styles.chips}>
-        <legend className={styles.srOnly}>Filter</legend>
-        {(["sve", ...packageIds, "iznad"] as const).map((id) => (
-          <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>
-            {id === "sve" ? "Svi" : id === "iznad" ? "Iznad članarine" : packageName(id)}{" "}
-            <b>
-              {id === "sve"
-                ? (data.data?.rows.length ?? 0)
-                : id === "iznad"
-                  ? over
-                  : (data.data?.rows.filter((row) => row.package === id).length ?? 0)}
-            </b>
-          </button>
-        ))}
-      </fieldset>
-      {mode ? (
-        <p className={styles.hint}>
-          Plaćene članarine uključuje i isključuje naplata. Ručna promjena ostaje moguća i naplata
-          je ne poništava.
-        </p>
-      ) : (
-        <p className={styles.hint}>
-          Naplata je isključena: promjena je ručna, s razlogom, i ništa ne naplaćuje. „Iznad
-          članarine” je samo informacija; Reelsi se po članarini još ne ograničavaju.
-        </p>
-      )}
-      {failed && (
-        <p role="alert" className={styles.error}>
-          Naplata se ne može učitati, pa se ovdje ne vide ni uplate koje čekaju provjeru.{" "}
-          <button type="button" className={styles.link} onClick={reload}>
-            Pokušaj ponovo
-          </button>
-        </p>
-      )}
-      {billing && <HeldEvents held={billing.held} resolve={resolve} onResolved={reload} />}
-      <div className={styles.tableWrap}>
-        <table className={styles.table}>
-          <thead>
-            <tr>
-              <th scope="col">Vlasnik i djelatnosti</th>
-              <th scope="col">Članarina</th>
-              <th scope="col">Djelatnosti</th>
-              <th scope="col">Iznad članarine</th>
-              <th scope="col">Zadnja promjena</th>
-              {mode && <th scope="col">Naplata</th>}
-              <th scope="col">
-                <span className={styles.srOnly}>Promijeni</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row, index) => {
-              const reasons = overPackage(row);
-              return (
-                <tr key={row.userId} data-admin-anim="rise" style={order(index)}>
-                  <td>
-                    <b>{row.name}</b>
-                    <small className={styles.cellSub}>
-                      {row.businessTitles.join(", ")}
-                      {row.businesses > row.businessTitles.length
-                        ? ` i još ${row.businesses - row.businessTitles.length}`
-                        : ""}
-                    </small>
-                  </td>
-                  <td>
-                    {row.package ? (
-                      <span className={styles.packageName} data-package={row.package}>
-                        {packageName(row.package)}
-                      </span>
-                    ) : (
-                      "Bez ograničenja"
-                    )}
-                  </td>
-                  <td>
-                    {row.businesses}
-                    {row.limit !== null && ` od ${row.limit}`}
-                  </td>
-                  <td>{reasons.length ? reasons.join(" · ") : "—"}</td>
-                  <td>
-                    {row.lastChange ? (
-                      <>
-                        {accountDate(row.lastChange.at)}
-                        <small className={styles.cellSub}>
-                          {packageName(row.lastChange.previous)} →{" "}
-                          {row.package ? packageName(row.package) : "—"}: {row.lastChange.reason}
-                        </small>
-                      </>
-                    ) : (
-                      "Bez promjene"
-                    )}
-                  </td>
-                  {mode && <td>{billingCell(billed.get(row.userId))}</td>}
-                  <td>{row.package && <AccountPackage id={row.userId} actorId={accountId} />}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-        {data.data && !rows.length && <p className={styles.empty}>Ništa ne odgovara.</p>}
-        {data.data?.truncated && (
-          <p className={styles.hint}>Prikazano prvih 300 vlasnika; CSV ima iste redove.</p>
-        )}
-      </div>
-    </div>
+    </>
   );
+}
+
+function Membership({ row, now }: { row: MembershipRow; now: Date }) {
+  const over = overPackage(row);
+  const term = membershipTerm(row.billing);
+  const note = term.note && (
+    <span className={term.tone && panel.tone} data-tone={term.tone}>
+      {term.note}
+    </span>
+  );
+  return (
+    <tr>
+      <td>
+        <Link href={memberCardPath(row.userId)} prefetch={false} className={panel.who}>
+          <span className={panel.two}>
+            <span>{row.name}</span>
+          </span>
+        </Link>
+      </td>
+      <td>{row.package ? <Name id={row.package} /> : "Bez ograničenja"}</td>
+      <td data-wide="">
+        <span
+          className={over.length ? panel.tone : undefined}
+          data-tone={over.length ? "warn" : undefined}
+        >
+          {row.businesses}
+          {row.limit !== null && ` od ${row.limit}`}
+        </span>
+        {over.length > 0 && <span className={styles.under}>{over.join(" · ")}</span>}
+      </td>
+      <td data-wide="">
+        {term.until ?? note}
+        {term.until && note && <span className={styles.under}>{note}</span>}
+      </td>
+      <td data-wide="">
+        <LastPayment row={row} now={now} />
+      </td>
+      <td>
+        <div className={panel.acts}>
+          <Link
+            href={row.held ? heldPaymentsPath(row.userId) : memberCardPath(row.userId)}
+            prefetch={false}
+            className={`${row.held ? panel.main : panel.quiet} ${panel.small}`}
+          >
+            {row.held ? "Riješi" : "Otvori"}
+            <span className={panel.srOnly}>: {row.name}</span>
+          </Link>
+        </div>
+      </td>
+    </tr>
+  );
+}
+
+function LastPayment({ row, now }: { row: MembershipRow; now: Date }) {
+  if (row.held)
+    return (
+      <span className={panel.tone} data-tone="danger">
+        Čeka provjeru
+      </span>
+    );
+  if (row.lastPayment)
+    return `${plainDate(row.lastPayment.at, now)} · ${kmText(row.lastPayment.km, true)}`;
+  return row.billing.standing === "free" ? `Besplatno ${packageFreeMonths("basic")} mjeseci` : null;
 }

@@ -224,6 +224,7 @@ export function createBusinessReviewsMemory() {
           proof: row.review.proof
             ? { decision: row.review.proof === "pending" ? null : row.review.proof }
             : null,
+          reply: null,
         })),
       } satisfies ReviewModerationPage;
     },

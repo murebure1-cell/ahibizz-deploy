@@ -17,11 +17,11 @@ import {
 } from "../../lib/connections-client";
 import type { Locale } from "../../lib/i18n/locales";
 import { messageLink } from "../../lib/messaging";
-import { countryLabel, workStatusLabels } from "../../lib/people";
+import { countryLabel, profileInitials, workStatusLabels } from "../../lib/people";
 import { peopleRequest } from "../../lib/people-client";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
-import { personalProfileImage, profileInitials } from "../people/PersonalProfileCard";
+import { personalProfileImage } from "../people/PersonalProfileCard";
 import { SkeletonSwap } from "../ui/SkeletonSwap";
 import { useToast } from "../ui/Toast";
 import { VerificationBadge } from "../VerificationBadge";

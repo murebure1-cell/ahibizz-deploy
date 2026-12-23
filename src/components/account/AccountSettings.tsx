@@ -12,7 +12,7 @@ import {
   appearanceUpdate,
   readAccountSettings,
 } from "../../lib/account-settings";
-import { languageFromSettings, languagePath, menuPath } from "../../lib/app-menu";
+import { languageFromSettings, languagePath } from "../../lib/app-menu";
 import type { Appearance } from "../../lib/appearance";
 import { localeNames } from "../../lib/i18n/locales";
 import { bosnianForm, msg } from "../../lib/i18n/translate";
@@ -275,11 +275,11 @@ function SettingsWorkspace({
   const manual = t("Ručna provjera. Ne dolazi s članarinom.");
   return (
     <div className={styles.settings} aria-busy={loading || saving}>
-      {/* As drawn, Postavke lead back to "Moj profil"; the administration account has none. */}
+      {/* As drawn, Postavke lead back to "Moj profil"; the administration's own to its work. */}
       <ScreenBar
         title={t("Postavke")}
-        backHref={administration ? menuPath : "/nalog"}
-        backLabel={administration ? t("Meni") : t("Moj profil")}
+        backHref={administration ? "/administracija" : "/nalog"}
+        backLabel={administration ? t("Administracija") : t("Moj profil")}
       />
       {own && (
         <RowGroup title={t("Nalog")}>

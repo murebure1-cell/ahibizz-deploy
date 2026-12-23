@@ -44,8 +44,9 @@ export type DirectoryBusiness = BusinessFields & {
   media?: BusinessMediaSummary;
   /** Every subcategory in the order chosen: `subcategoryId` first, then the others (0121). */
   subcategoryIds?: string[];
-  /** Opens in the last 30 days; only in the owner's own list. */
+  /** Opens in the last 30 days, and since Monday in Sarajevo; only in the owner's own list. */
   views?: number;
+  weekViews?: number;
   moderationReturn?: { reason: string; createdAt: string; version: number } | null;
   id: string;
   ownerId: string;

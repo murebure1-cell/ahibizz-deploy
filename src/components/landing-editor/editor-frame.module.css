@@ -1,0 +1,209 @@
+/*
+ * The frame of both editors (drawing "Urednik", 2026-12-23): the list of parts, the live preview
+ * on its own dark ground, and the fields of the chosen part. Buttons, fields and the segment are
+ * the shared ones of panel.module.css.
+ */
+.words {
+  max-width: 150px;
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  text-align: end;
+}
+.columns {
+  /* The work ends where the window does: 142 px stand above it and 44 px under it. */
+  --work: max(560px, calc(100dvh - 186px));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 18px;
+}
+/* Positioned, so what is hidden from sight only (a file input) scrolls with its column. */
+.parts,
+.fields {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex: 1 1 210px;
+  flex-direction: column;
+  gap: 12px;
+}
+.fields {
+  flex-basis: 250px;
+  gap: 16px;
+  outline: 0;
+}
+/* They stand on the page itself, not in a card. */
+.columns :is(textarea, select, input:not([type="range"], [type="file"])) {
+  background: var(--ui-input);
+}
+.columns input[type="color"] {
+  height: 44px;
+  padding: 6px;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface);
+  list-style: none;
+}
+.list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-inline-end: 8px;
+}
+.list li:not(:last-child) {
+  border-block-end: 1px solid var(--ui-border);
+}
+.list li[data-current] {
+  background: var(--ui-surface-hover);
+}
+.list li > button:first-child {
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+  padding: 8px 0 8px 16px;
+  border: 0;
+  background: none;
+  color: var(--ui-text);
+  font-size: 15px;
+  line-height: 21px;
+  font-weight: 500;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.list li[data-current] > button:first-child {
+  font-weight: 700;
+}
+.list li > button[data-hidden] {
+  color: var(--ui-muted);
+}
+.list button:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: -3px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .list li:not([data-current]):hover {
+    background: var(--ui-hover);
+  }
+}
+
+.preview {
+  display: flex;
+  min-width: 0;
+  height: var(--work);
+  flex: 999 1 420px;
+  flex-direction: column;
+  gap: 12px;
+}
+.stage {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: var(--ui-radius-lg);
+  background: var(--landing-deep);
+}
+.paper {
+  height: 100%;
+  flex: none;
+  overflow: hidden;
+}
+.paper iframe {
+  display: block;
+  border: 0;
+  color-scheme: normal;
+  transform-origin: 0 0;
+}
+
+.note {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 19px;
+  font-weight: 500;
+}
+/* A segment whose parts share the whole width: the panes of a phone, the tabs over the fields. */
+.even nav > button {
+  flex: 1 1 auto;
+  justify-content: center;
+  padding: 0 6px;
+}
+.tabs nav > button {
+  font-size: 13px;
+}
+
+/* What a sheet asks before it is done. */
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.sheet > p:not(.note) {
+  font-size: 15px;
+  line-height: 22px;
+}
+.sheetActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* Side by side the two outer columns scroll on their own, so the state of the draft beside
+   "Objavi" and the preview stay in sight. The scroll bar stands in the gap between the columns,
+   whatever its width, and 4 px around them leave room for the ring of a focused field. */
+@media (min-width: 1280px) {
+  .parts,
+  .fields {
+    max-height: calc(var(--work) + 8px);
+    margin: -4px -14px -4px -4px;
+    padding: 4px;
+    overflow: hidden auto;
+    scrollbar-color: var(--ui-border-strong) transparent;
+    scrollbar-width: thin;
+  }
+  .parts {
+    flex-basis: 228px;
+  }
+  .fields {
+    flex-basis: 268px;
+  }
+  .parts > * {
+    max-width: 210px;
+    flex: none;
+  }
+  .fields > * {
+    max-width: 250px;
+    flex: none;
+  }
+}
+@media (max-width: 900px) {
+  /* A line of its own, with room at its end for "Poništi": the buttons under it stay in place. */
+  .words {
+    max-width: none;
+    flex: 1 1 calc(100% - 80px);
+    text-align: start;
+  }
+  .columns > * {
+    flex-basis: 100%;
+  }
+  .columns[data-pane="parts"] > :not(.parts),
+  .columns[data-pane="preview"] > :not(.preview),
+  .columns[data-pane="fields"] > :not(.fields) {
+    display: none;
+  }
+  .preview {
+    height: auto;
+  }
+  .stage {
+    height: max(480px, calc(100dvh - 340px));
+    flex: none;
+  }
+}

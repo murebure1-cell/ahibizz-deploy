@@ -1,21 +1,18 @@
 import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import type { CSSProperties } from "react";
-import admin from "../../../../components/admin/admin-screens.module.css";
-import table from "../../../../components/admin/admin-table.module.css";
+import { AdminScreen, AdminUnavailable } from "../../../../components/admin/AdminScreen";
 import { ArticleEditor } from "../../../../components/content-hub/ArticleEditor";
-import styles from "../../../../components/content-hub/content-hub.module.css";
-import { ScreenBar } from "../../../../components/ui/Rows";
-import { adminSectionPath, contentPaths } from "../../../../lib/admin-navigation";
+import { panel } from "../../../../components/ui/Panel";
+import { contentBack, contentPaths } from "../../../../lib/admin-navigation";
 import { articleCategories, articleSlug } from "../../../../lib/content-hub";
+import { accountDate } from "../../../../lib/display-date";
 import { AccountAccessError } from "../../../../server/auth/accounts";
 import { getContentHub } from "../../../../server/content-hub";
-import { getTranslator } from "../../../../server/i18n";
 import { requireOpen } from "../../../../server/opening-gate";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Članci" };
+export const metadata = { title: "Blog" };
 const route = contentPaths.articles;
 
 export default async function ContentArticles({
@@ -26,12 +23,11 @@ export default async function ContentArticles({
   await requireOpen();
   const query = await searchParams;
   const slug = articleSlug(query.uredi) ? query.uredi : null;
-  // As drawn: the table first; the editor opens under it for one article or a new one.
-  const writing = slug !== null || query.novi === "1";
   const page =
     typeof query.strana === "string" && /^[1-9]\d{0,3}$/.test(query.strana)
       ? Number(query.strana)
       : 1;
+  const list = page > 1 ? `${route}?strana=${page}` : route;
   const service = getContentHub();
   let data: Awaited<ReturnType<NonNullable<typeof service>["adminPage"]>> | undefined;
   try {
@@ -42,98 +38,112 @@ export default async function ContentArticles({
       if (error.status === 403) redirect("/nalog");
     }
   }
-  const t = await getTranslator();
-  return (
-    <main id="glavni-sadrzaj" className={admin.wide}>
-      <ScreenBar title="Članci" backHref={adminSectionPath("content")} backLabel={t("Sadržaj")} />
-      <div className={`${styles.page} ${admin.flush}`}>
-        {query.sacuvano === "1" && data?.editing && <p role="status">Članak je sačuvan.</p>}
-        {data ? (
-          <>
-            <div className={table.tableHead}>
-              <p className={styles.caption}>
-                Blog za članove i goste. Tekst se piše na bosanskom; prijevod se pravi pri objavi.
-              </p>
-              <Link href={`${route}?novi=1#uredi`} className={styles.accent}>
-                Novi članak
-              </Link>
-            </div>
-            <ul className={table.box}>
-              <li className={`${table.tr} ${table.th}`} aria-hidden="true">
-                <span className={table.c}>Naslov</span>
-                <span className={table.fix} style={{ "--w": "160px" } as CSSProperties}>
-                  Kategorija
-                </span>
-                <span className={table.fix} style={{ "--w": "110px" } as CSSProperties}>
-                  Stanje
-                </span>
-                <span className={table.fix} style={{ "--w": "80px" } as CSSProperties} />
-              </li>
-              {!data.articles.length && <li className={table.empty}>Još nema članaka.</li>}
-              {data.articles.map((article) => (
-                <li
-                  key={article.slug}
-                  className={table.tr}
-                  aria-current={slug === article.slug ? "true" : undefined}
-                >
-                  <span className={table.c}>
-                    <b>{article.title}</b>
-                  </span>
-                  <span className={table.fix} style={{ "--w": "160px" } as CSSProperties}>
-                    {articleCategories[article.category]}
-                  </span>
-                  <span className={table.fix} style={{ "--w": "110px" } as CSSProperties}>
-                    <span
-                      className={table.chip}
-                      data-tone={article.publishedAt ? undefined : "quiet"}
-                    >
-                      {article.featured ? "Izdvojeno" : article.publishedAt ? "Objavljen" : "Nacrt"}
-                    </span>
-                  </span>
-                  <span
-                    className={`${table.end} ${table.fix}`}
-                    style={{ "--w": "80px" } as CSSProperties}
-                  >
-                    <Link
-                      className={styles.secondary}
-                      href={`${route}?uredi=${article.slug}&strana=${page}#uredi`}
-                      aria-label={`Uredi: ${article.title}`}
-                    >
-                      Uredi
-                    </Link>
-                  </span>
-                </li>
-              ))}
-            </ul>
-            {(page > 1 || data.more) && (
-              <nav className={styles.pageFooter} aria-label="Stranice članaka">
-                {page > 1 && (
-                  <Link href={`${route}?strana=${page - 1}`} className={styles.secondary}>
-                    Prethodna
-                  </Link>
-                )}
-                {data.more && (
-                  <Link href={`${route}?strana=${page + 1}`} className={styles.secondary}>
-                    Sljedeća
-                  </Link>
-                )}
-              </nav>
-            )}
-            {writing &&
-              (slug && !data.editing ? (
-                <p role="status">Odabrani članak nije pronađen.</p>
-              ) : (
-                <ArticleEditor
-                  key={data.editing ? `${data.editing.slug}-${data.editing.revision}` : "new"}
-                  actor={data.actor}
-                  article={data.editing}
-                />
-              ))}
-          </>
+  if (!data) return <AdminUnavailable title="Blog" back={contentBack} />;
+  if (slug || query.novi === "1") {
+    const missing = slug !== null && !data.editing;
+    return (
+      <AdminScreen
+        title={slug ? "Uredi članak" : "Novi članak"}
+        back={{ href: list, label: "Blog" }}
+      >
+        {missing ? (
+          <p className={panel.error} role="alert">
+            Ovaj članak nije pronađen.
+          </p>
         ) : (
-          <p role="status">Članci trenutno nisu dostupni.</p>
+          <>
+            {query.sacuvano === "1" && data.editing && (
+              <p className={panel.done} role="status">
+                Članak je sačuvan.
+              </p>
+            )}
+            <ArticleEditor
+              key={data.editing ? `${data.editing.slug}-${data.editing.revision}` : "new"}
+              actor={data.actor}
+              article={data.editing}
+            />
+          </>
+        )}
+      </AdminScreen>
+    );
+  }
+  return (
+    <AdminScreen
+      title="Blog"
+      back={contentBack}
+      lead="Članci za članove i goste. Pišu se na bosanskom i ne prevode se."
+      tools={
+        <Link href={`${route}?novi=1`} className={panel.main}>
+          Novi članak
+        </Link>
+      }
+    >
+      <div className={panel.scroll}>
+        {data.articles.length > 0 ? (
+          <table className={panel.table}>
+            <thead>
+              <tr>
+                <th scope="col">Članak</th>
+                <th scope="col" data-wide="">
+                  Datum objave
+                </th>
+                <th scope="col">Stanje</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.articles.map((article) => (
+                <tr key={article.slug}>
+                  <td>
+                    <Link
+                      href={`${route}?uredi=${article.slug}${page > 1 ? `&strana=${page}` : ""}`}
+                      prefetch={false}
+                      className={panel.who}
+                    >
+                      <span className={panel.two}>
+                        <span>{article.title}</span>
+                        <span>{articleCategories[article.category]}</span>
+                      </span>
+                    </Link>
+                  </td>
+                  <td data-wide="">
+                    {article.publishedAt ? accountDate(article.publishedAt) : "—"}
+                  </td>
+                  <td>
+                    <span
+                      className={panel.tone}
+                      data-tone={article.publishedAt ? "accent" : undefined}
+                    >
+                      {article.featured ? "Izdvojen" : article.publishedAt ? "Objavljen" : "Nacrt"}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p className={panel.empty}>Još nema članaka.</p>
         )}
       </div>
-    </main>
+      {(page > 1 || data.more) && (
+        <nav className={panel.pager} aria-label="Stranice članaka">
+          <span>Strana {page}</span>
+          <span>
+            {page > 1 && (
+              <Link
+                href={page === 2 ? route : `${route}?strana=${page - 1}`}
+                className={panel.quiet}
+              >
+                Prethodna
+              </Link>
+            )}
+            {data.more && (
+              <Link href={`${route}?strana=${page + 1}`} className={panel.quiet}>
+                Sljedeća
+              </Link>
+            )}
+          </span>
+        </nav>
+      )}
+    </AdminScreen>
   );
 }

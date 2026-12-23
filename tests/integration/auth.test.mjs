@@ -2000,10 +2000,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             assert.equal(result.response.status, 200);
             assert.deepEqual(result.data.queues.map((row) => row.id).sort(), [
               "accounts",
+              "banners",
               "businesses",
               "investors",
+              "moderation",
+              "payments",
               "reels",
               "reports",
+              "reviews",
             ]);
             for (const row of result.data.queues)
               assert.deepEqual(Object.keys(row).sort(), ["count", "id", "oldestAt"]);

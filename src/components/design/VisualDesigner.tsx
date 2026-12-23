@@ -1,6 +1,5 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { adminSectionPath } from "../../lib/admin-navigation";
 import {
   type DesignVariant,
   defaultVisualDesign,
@@ -10,22 +9,23 @@ import {
   type VisualDesign,
 } from "../../lib/visual-design";
 import type { VisualDesignState } from "../../server/visual-design-store";
-import { Icon } from "../Icon";
-import { useT } from "../i18n/LocaleProvider";
-import { rowStyles } from "../ui/Rows";
+import type { DraftState } from "../landing-editor/draft";
+import {
+  EditorFrame,
+  type EditorPane,
+  EditorParts,
+  editor,
+  isPhone,
+  ScaledPage,
+} from "../landing-editor/EditorFrame";
+import { PanelSegment, panel } from "../ui/Panel";
+import { Sheet } from "../ui/Sheet";
 import { designerFramePath } from "./AppProviders";
 import { HomeEditor, StyleInspector } from "./DesignInspector";
 import { saveVisualDesign } from "./design-actions";
 import { frameChannel, isScreen, type SimulatorScreen, screens } from "./simulator";
 import styles from "./visual-designer.module.css";
 
-const devices = [
-  [360, "Telefon 360"],
-  [390, "Telefon 390"],
-  [412, "Telefon 412"],
-  [768, "Tablet 768"],
-  [1280, "Računar 1280"],
-] as const;
 const variants: readonly [DesignVariant, string][] = [
   ["base", "Svi ekrani"],
   ["mobile", "Telefon"],
@@ -42,9 +42,18 @@ function firstTarget(screen: SimulatorScreen) {
     profile: "personal-profile",
     messages: "messages-panel",
     booking: "booking-panel",
-    admin: "admin-panel",
   }[screen];
 }
+/** What can be chosen on a screen: its own parts, and on the home the cards of the directory. */
+function onScreen(screen: SimulatorScreen) {
+  return designTargets.filter(
+    (target) =>
+      target.screen === screen || (screen === "home" && target.id.startsWith("directory-")),
+  );
+}
+const everywhere = designTargets.filter((target) => target.screen === "global");
+/** The home's own part of the list: its texts, picture and order instead of one element's look. */
+const homeContent = { id: "home-content", name: "Sadržaj početne" };
 function same(a: VisualDesign, b: VisualDesign) {
   return JSON.stringify(a) === JSON.stringify(b);
 }
@@ -56,11 +65,15 @@ function validate(design: VisualDesign) {
   }
 }
 
+/**
+ * "Početna u aplikaciji": the app's home and the look of every screen, in the manner of the
+ * drawing "Urednik" (2026-12-23). The draft is saved with its button, not by itself.
+ */
 export function VisualDesigner({ initial, actor }: { initial: VisualDesignState; actor: string }) {
-  const t = useT();
   const [saved, setSaved] = useState(initial),
     [design, setDesign] = useState(initial.draft),
-    [history, setHistory] = useState<VisualDesign[]>([]);
+    [history, setHistory] = useState<VisualDesign[]>([]),
+    [savedAt, setSavedAt] = useState<Date | null>(null);
   const [width, setWidth] = useState(390),
     [dark, setDark] = useState(false),
     [screen, setScreen] = useState<SimulatorScreen>("home"),
@@ -68,22 +81,18 @@ export function VisualDesigner({ initial, actor }: { initial: VisualDesignState;
     [inspect, setInspect] = useState(true);
   const [variant, setVariant] = useState<DesignVariant>("base"),
     [computed, setComputed] = useState<Record<string, string>>({});
-  const [busy, setBusy] = useState(false),
+  const [busy, setBusy] = useState<DraftState["busy"]>(null),
     [notice, setNotice] = useState(""),
     [conflict, setConflict] = useState(false),
     [confirm, setConfirm] = useState<"publish" | "reset" | null>(null);
-  const [mobilePane, setMobilePane] = useState<"preview" | "edit">("preview");
-  const [availableWidth, setAvailableWidth] = useState(390),
-    [availableHeight, setAvailableHeight] = useState(650),
+  const [pane, setPane] = useState<EditorPane>("preview"),
+    [content, setContent] = useState(true),
     [ready, setReady] = useState(false);
   const frame = useRef<HTMLIFrameElement>(null),
-    device = useRef<HTMLDivElement>(null),
-    canvas = useRef<HTMLDivElement>(null),
     busyGuard = useRef(false);
   const validDesign = useMemo(() => validate(design), [design]);
   const dirty = validDesign ? !same(validDesign, saved.draft) : true;
   const unpublished = validDesign ? !same(validDesign, saved.published) : true;
-  const scale = Math.min(1, Math.max(1, availableWidth) / width);
   const sendState = useCallback(() => {
     if (!validDesign || !frame.current?.contentWindow) return;
     frame.current.contentWindow.postMessage(
@@ -116,11 +125,13 @@ export function VisualDesigner({ initial, actor }: { initial: VisualDesignState;
       if (msg.type === "select" && designTargets.some((t) => t.id === msg.id)) {
         setSelected(msg.id);
         setComputed({});
-        setMobilePane("edit");
+        setContent(false);
+        setPane("fields");
       }
       if (msg.type === "navigate" && isScreen(msg.screen)) {
         setScreen(msg.screen);
         setSelected(firstTarget(msg.screen));
+        setContent(true);
       }
       if (
         msg.type === "computed" &&
@@ -139,62 +150,34 @@ export function VisualDesigner({ initial, actor }: { initial: VisualDesignState;
     sendState();
     return () => window.removeEventListener("message", receive);
   }, [sendState, selected]);
-  useEffect(() => {
-    const el = canvas.current;
-    if (!el) return;
-    const observer = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        if (entry.target === el && entry.contentRect.width)
-          setAvailableWidth(entry.contentRect.width);
-        if (entry.target === device.current && entry.contentRect.height)
-          setAvailableHeight(entry.contentRect.height);
-      }
-    });
-    observer.observe(el);
-    if (device.current) observer.observe(device.current);
-    return () => observer.disconnect();
-  }, []);
-  useEffect(() => {
-    if (!dirty) return;
-    function leaving(e: BeforeUnloadEvent) {
-      e.preventDefault();
-      e.returnValue = "";
-    }
-    window.addEventListener("beforeunload", leaving);
-    return () => window.removeEventListener("beforeunload", leaving);
-  }, [dirty]);
   function edit(next: VisualDesign) {
     if (busyGuard.current || same(next, design)) return;
     setHistory((h) => [...h.slice(-39), design]);
     setDesign(next);
-    setConfirm(null);
-    setNotice("");
+    if (!conflict) setNotice("");
   }
   function undo() {
     const last = history.at(-1);
     if (last && !busyGuard.current) {
       setDesign(last);
       setHistory(history.slice(0, -1));
-      setConfirm(null);
-      setNotice("");
+      if (!conflict) setNotice("");
     }
   }
   function chooseScreen(next: SimulatorScreen) {
     setScreen(next);
     setSelected(firstTarget(next));
     setComputed({});
+    setContent(true);
   }
-  function chooseTarget(id: string) {
-    const target = designTargets.find((t) => t.id === id);
-    if (!target) return;
+  function choosePart(id: string) {
+    setContent(id === homeContent.id);
+    setPane("fields");
+    if (id === homeContent.id) return;
+    // The preview tells the look of a part as it is chosen, not again for the one that stands.
+    if (id !== selected) setComputed({});
     setSelected(id);
-    setComputed({});
     setInspect(true);
-    if (
-      target.screen !== "global" &&
-      !(screen === "home" && target.screen === "search" && id.startsWith("directory-"))
-    )
-      setScreen(target.screen);
   }
   function chooseVariant(next: DesignVariant) {
     setVariant(next);
@@ -207,15 +190,14 @@ export function VisualDesigner({ initial, actor }: { initial: VisualDesignState;
   async function save(mode: "draft" | "publish") {
     if (!validDesign || busyGuard.current || conflict) return;
     busyGuard.current = true;
-    setBusy(true);
-    setConfirm(null);
+    setBusy(mode === "draft" ? "save" : "publish");
     setNotice("");
     try {
       const result = await saveVisualDesign(actor, saved.revision, validDesign, mode);
       if (result.ok) {
         setSaved(result.state);
         setDesign(result.state.draft);
-        setNotice(mode === "draft" ? "Nacrt je sačuvan." : "Izgled je objavljen.");
+        setSavedAt(new Date());
       } else {
         setConflict(Boolean(result.conflict));
         setNotice(result.message);
@@ -223,234 +205,216 @@ export function VisualDesigner({ initial, actor }: { initial: VisualDesignState;
     } catch {
       setNotice("Veza je prekinuta. Provjeri nacrt prije ponovnog spremanja.");
     } finally {
-      setBusy(false);
+      setBusy(null);
+      setConfirm(null);
       busyGuard.current = false;
     }
   }
+  const parts = [
+    ...(screen === "home" ? [homeContent] : []),
+    ...onScreen(screen).map(({ id, label }) => ({ id, name: label })),
+  ];
+  const chosen = screen === "home" && content ? homeContent.id : selected;
   return (
-    <main id="glavni-sadrzaj" className={styles.editor}>
-      {/* The shared bar's markup with a plain link, so leaving asks about an unsaved draft. */}
-      <header className={rowStyles.bar} data-screen-bar="">
-        <a href={adminSectionPath("content")} className={rowStyles.back}>
-          <Icon name="chevron" />
-          <span className={rowStyles.backText}>{t("Sadržaj")}</span>
-        </a>
-        <span className={rowStyles.small} aria-hidden="true">
-          Uređivač izgleda
-        </span>
-      </header>
-      <h1 className={rowStyles.large}>Uređivač izgleda</h1>
-      <header className={styles.head}>
-        <div className={styles.actions}>
+    <EditorFrame
+      title="Početna u aplikaciji"
+      draft={{ busy, conflict, unsaved: dirty, changed: unpublished, savedAt }}
+      problem={
+        notice || (validDesign ? "" : "Provjeri dužinu teksta, prelome reda i glavni naslov.")
+      }
+      onUndo={history.length ? undo : undefined}
+      actions={
+        <>
           <button
             type="button"
-            aria-label="Poništi posljednju izmjenu"
-            title="Poništi posljednju izmjenu"
-            disabled={!history.length || busy}
-            onClick={undo}
-          >
-            ↶
-          </button>
-          <button
-            type="button"
-            disabled={busy || !dirty || !validDesign || conflict}
+            className={panel.quiet}
+            disabled={busy !== null || !dirty || !validDesign || conflict}
             onClick={() => void save("draft")}
           >
             Sačuvaj nacrt
           </button>
           <button
             type="button"
-            className={styles.primary}
-            disabled={busy || !unpublished || !validDesign || conflict}
+            className={panel.main}
+            disabled={busy !== null || !unpublished || !validDesign || conflict}
             onClick={() => setConfirm("publish")}
           >
-            Objavi izgled
+            Objavi
           </button>
-        </div>
-      </header>
-      <div className={styles.status} role="status">
-        {busy
-          ? "Čuvam…"
-          : notice ||
-            (!validDesign
-              ? "Provjeri dužinu teksta, prelome reda i glavni naslov."
-              : dirty
-                ? "Nespremljene izmjene"
-                : unpublished
-                  ? "Sačuvani nacrt"
-                  : "Trenutno objavljeni izgled")}
-        {conflict && (
-          <button type="button" onClick={() => location.reload()}>
-            Učitaj noviji nacrt
-          </button>
-        )}
-      </div>
-      {confirm && (
-        <section className={styles.confirm} aria-label="Potvrda izmjene">
-          <p>
-            {confirm === "publish"
-              ? "Objaviti ovaj izgled svim korisnicima?"
-              : "Vratiti osnovni izgled u radni nacrt?"}
-          </p>
-          <button type="button" onClick={() => setConfirm(null)}>
-            Odustani
-          </button>
-          <button
-            type="button"
-            className={styles.primary}
-            onClick={() => {
-              if (confirm === "publish") void save("publish");
-              else {
-                edit(defaultVisualDesign());
-                setConfirm(null);
-              }
-            }}
-          >
-            {confirm === "publish" ? "Potvrdi objavu" : "Vrati osnovni izgled"}
-          </button>
-        </section>
-      )}
-      <div className={styles.toolbar}>
-        <label>
-          Ekran
-          <select
-            aria-label="Ekran"
-            value={screen}
-            onChange={(e) => {
-              if (isScreen(e.target.value)) chooseScreen(e.target.value);
-            }}
-          >
-            {screens.map(([id, label]) => (
-              <option key={id} value={id}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Uređaj
-          <select
-            aria-label="Uređaj"
-            value={width}
-            onChange={(e) => setWidth(Number(e.target.value))}
-          >
-            {devices.map(([n, label]) => (
-              <option key={n} value={n}>
-                {label} px
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Tema
-          <select
-            aria-label="Tema"
-            value={dark ? "dark" : "light"}
-            onChange={(e) => setDark(e.target.value === "dark")}
-          >
-            <option value="light">Svijetla</option>
-            <option value="dark">Tamna</option>
-          </select>
-        </label>
-        <div className={styles.segment}>
-          <button type="button" aria-pressed={inspect} onClick={() => setInspect(true)}>
-            Odaberi element
-          </button>
-          <button type="button" aria-pressed={!inspect} onClick={() => setInspect(false)}>
-            Isprobaj ekran
-          </button>
-        </div>
-      </div>
-      <nav className={styles.mobileNav} aria-label="Prikaz uređivača">
-        <button
-          type="button"
-          aria-pressed={mobilePane === "preview"}
-          onClick={() => setMobilePane("preview")}
-        >
-          Simulator
-        </button>
-        <button
-          type="button"
-          aria-pressed={mobilePane === "edit"}
-          onClick={() => setMobilePane("edit")}
-        >
-          Uređivanje
-        </button>
-      </nav>
-      <div className={styles.workspace} data-pane={mobilePane}>
-        <section className={styles.stage} aria-label="Simulator aplikacije">
-          <div className={styles.stageLabel}>
-            <span>{screens.find(([id]) => id === screen)?.[1]}</span>
-            <span>{width} px</span>
-          </div>
-          <div ref={canvas} className={styles.canvas}>
-            <div ref={device} className={styles.device} style={{ width: width * scale }}>
-              <iframe
-                ref={frame}
-                src={designerFramePath}
-                title="Simulator AhiBizz aplikacije"
-                sandbox="allow-scripts allow-same-origin"
-                onLoad={sendState}
-                style={{
-                  width,
-                  height: availableHeight / scale,
-                  transform: `scale(${scale})`,
-                }}
-              />
-            </div>
-          </div>
-          {!ready && <p role="status">Povezivanje simulatora…</p>}
-        </section>
-        <aside className={styles.inspector} aria-label="Svojstva izgleda">
-          <h2>Svojstva</h2>
-          <label className={styles.textField}>
-            Element
+        </>
+      }
+      width={width}
+      onWidth={setWidth}
+      pane={pane}
+      onPane={setPane}
+      parts={
+        <>
+          <label className={panel.field}>
+            <span>Ekran</span>
             <select
-              aria-label="Element"
-              value={selected}
-              onChange={(e) => chooseTarget(e.target.value)}
+              className={panel.input}
+              value={screen}
+              onChange={(e) => {
+                if (isScreen(e.target.value)) chooseScreen(e.target.value);
+              }}
             >
-              {designTargets.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className={styles.textField}>
-            Primijeni na
-            <select
-              aria-label="Primijeni na"
-              value={variant}
-              onChange={(e) => chooseVariant(e.target.value as DesignVariant)}
-            >
-              {variants.map(([id, label]) => (
+              {screens.map(([id, label]) => (
                 <option key={id} value={id}>
                   {label}
                 </option>
               ))}
             </select>
           </label>
-          <fieldset disabled={busy}>
-            <StyleInspector
-              target={selected}
-              variant={variant}
-              design={design}
-              computed={computed}
-              change={edit}
+          <EditorParts parts={parts} current={chosen} onChoose={choosePart} />
+          <EditorParts
+            title="Na svim ekranima"
+            parts={everywhere.map(({ id, label }) => ({ id, name: label }))}
+            current={chosen}
+            onChoose={choosePart}
+          />
+        </>
+      }
+      preview={
+        <>
+          <ScaledPage
+            ref={frame}
+            src={designerFramePath}
+            title="Pregled aplikacije"
+            sandbox="allow-scripts allow-same-origin"
+            width={width}
+            onLoad={sendState}
+          />
+          <div className={styles.tools}>
+            {isPhone(width) && (
+              <PanelSegment
+                label="Širina telefona"
+                parts={[360, 390, 412].map((size) => ({
+                  label: String(size),
+                  current: size === width,
+                  onSelect: () => setWidth(size),
+                }))}
+              />
+            )}
+            <PanelSegment
+              label="Tema pregleda"
+              parts={[
+                { label: "Svijetla", current: !dark, onSelect: () => setDark(false) },
+                { label: "Tamna", current: dark, onSelect: () => setDark(true) },
+              ]}
             />
-            {screen === "home" && <HomeEditor design={design} change={edit} />}
+            <PanelSegment
+              label="Klik u pregledu"
+              parts={[
+                { label: "Odaberi element", current: inspect, onSelect: () => setInspect(true) },
+                { label: "Isprobaj ekran", current: !inspect, onSelect: () => setInspect(false) },
+              ]}
+            />
+          </div>
+          {!ready && (
+            <p className={editor.note} role="status">
+              Povezivanje pregleda…
+            </p>
+          )}
+        </>
+      }
+      // One element after another keeps the groups that are open.
+      part={chosen === homeContent.id ? chosen : "look"}
+      heading={
+        chosen === homeContent.id
+          ? homeContent.name
+          : (designTargets.find((t) => t.id === chosen)?.label ?? "")
+      }
+      fields={
+        <>
+          <fieldset disabled={busy !== null} className={styles.fields}>
+            {chosen === homeContent.id ? (
+              <HomeEditor design={design} change={edit} />
+            ) : (
+              <>
+                <label className={panel.field}>
+                  <span>Primijeni na</span>
+                  <select
+                    className={panel.input}
+                    value={variant}
+                    onChange={(e) => chooseVariant(e.target.value as DesignVariant)}
+                  >
+                    {variants.map(([id, label]) => (
+                      <option key={id} value={id}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <StyleInspector
+                  target={selected}
+                  variant={variant}
+                  design={design}
+                  computed={computed}
+                  change={edit}
+                />
+              </>
+            )}
+            <button type="button" className={panel.quiet} onClick={() => setConfirm("reset")}>
+              Vrati osnovni izgled
+            </button>
           </fieldset>
-          <button
-            type="button"
-            className={styles.reset}
-            disabled={busy}
-            onClick={() => setConfirm("reset")}
-          >
-            Vrati osnovni izgled
-          </button>
-        </aside>
-      </div>
-    </main>
+          <p className={editor.note}>
+            Nacrt se čuva kad klikneš Sačuvaj nacrt. Gosti ga vide tek kad klikneš Objavi.
+          </p>
+        </>
+      }
+    >
+      <Sheet
+        open={confirm === "publish"}
+        onClose={() => setConfirm(null)}
+        title="Objaviti ovaj izgled?"
+        closeLabel="Zatvori"
+      >
+        <div className={editor.sheet}>
+          <p>Svi ga vide čim klikneš Objavi sada.</p>
+          <div className={editor.sheetActions}>
+            <button type="button" className={panel.quiet} onClick={() => setConfirm(null)}>
+              Nastavi uređivati
+            </button>
+            <button
+              type="button"
+              className={panel.main}
+              disabled={busy !== null}
+              onClick={() => void save("publish")}
+            >
+              {busy === "publish" ? "Objavljujem…" : "Objavi sada"}
+            </button>
+          </div>
+        </div>
+      </Sheet>
+      <Sheet
+        open={confirm === "reset"}
+        onClose={() => setConfirm(null)}
+        title="Vratiti osnovni izgled?"
+        closeLabel="Zatvori"
+      >
+        <div className={editor.sheet}>
+          <p>
+            Svi ekrani u nacrtu vraćaju se na osnovni izgled. Objavljeno ostaje kakvo jeste dok ne
+            klikneš Objavi.
+          </p>
+          <div className={editor.sheetActions}>
+            <button type="button" className={panel.quiet} onClick={() => setConfirm(null)}>
+              Odustani
+            </button>
+            <button
+              type="button"
+              className={panel.main}
+              onClick={() => {
+                edit(defaultVisualDesign());
+                setConfirm(null);
+              }}
+            >
+              Vrati osnovni izgled
+            </button>
+          </div>
+        </div>
+      </Sheet>
+    </EditorFrame>
   );
 }

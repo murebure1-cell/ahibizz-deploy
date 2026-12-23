@@ -8,6 +8,7 @@ import {
 } from "../../lib/business-details";
 import { hasTypedAddress, mapPointRefused, restoredStatus } from "../../lib/business-location";
 import type { MapPointBusiness, MapPointWrite } from "../../lib/map-points";
+import type { OwnBusinesses } from "../../lib/own-businesses";
 import { readBusinessAllowance } from "../account-package";
 import {
   AccountAccessError,
@@ -27,6 +28,8 @@ import {
   clearBusinessImageProposals,
 } from "../business-media/proposals";
 import { queueNotice } from "../notice-mail";
+import { readReelAllowance } from "../reels/service";
+import { reviewVisibility } from "../reviews/projection";
 import { inTransaction } from "../transaction";
 import { businessOwnViews30 } from "../views";
 import {
@@ -34,10 +37,7 @@ import {
   columns,
   createPublicDirectoryService,
   dto,
-  foldedSearch,
   listDirectory,
-  privateSearchable,
-  privateSearchWords,
   type Row,
 } from "./read-service";
 import {
@@ -142,37 +142,28 @@ async function business(client: Pick<PoolClient, "query">, id: string): Promise<
   return dto(result.rows[0]);
 }
 /**
- * Beside the administration's list: who owns each business on the page, and how many businesses
- * each state holds for the same search ("Djelatnosti", the owner's drawing of 2026-12-11).
+ * Beside the member's own list ("Moje djelatnosti" on a computer): how many each part of it holds
+ * and, over all the member's businesses, the offers running today, the rating and the reels left.
  */
-async function adminListSummary(client: PoolClient, items: DirectoryBusiness[], q: unknown) {
-  const owners = (
-    await client.query<{ id: string; name: string; email: string }>(
-      "SELECT u.id, u.name, u.email FROM auth_user u WHERE u.id = ANY($1::text[])",
-      [[...new Set(items.map((item) => item.ownerId))]],
+async function ownListSummary(client: PoolClient, ownerId: string): Promise<OwnBusinesses> {
+  const mine = "b.owner_user_id = $1 AND b.deleted_at IS NULL";
+  const row = (
+    await client.query<Omit<OwnBusinesses, "reels">>(
+      `SELECT count(*) FILTER (WHERE b.status = 'published')::int AS published,
+              count(*) FILTER (WHERE b.status IN ('draft', 'pending'))::int AS drafts,
+              count(*) FILTER (WHERE b.status = 'archived')::int AS archived,
+              (SELECT count(*)::int FROM business_offer o JOIN directory_business b ON b.id = o.business_id
+                WHERE ${mine} AND b.status = 'published' AND o.ended_at IS NULL
+                  AND (now() AT TIME ZONE 'Europe/Sarajevo')::date BETWEEN o.starts_on AND o.ends_on) AS offers,
+              (SELECT json_build_object('count', count(*)::int, 'sum', COALESCE(sum(r.rating), 0)::int)
+                 FROM business_review r JOIN directory_business b ON b.id = r.business_id
+                 LEFT JOIN auth_user a ON a.id = r.author_user_id
+                WHERE ${mine} AND b.status = 'published' AND ${reviewVisibility}) AS reviews
+         FROM directory_business b WHERE ${mine}`,
+      [ownerId],
     )
-  ).rows;
-  const words = typeof q === "string" ? privateSearchWords(q.trim()) : [];
-  const search = words.length
-    ? `${foldedSearch(privateSearchable)} ILIKE ALL ($1::text[])`
-    : "true";
-  const counts = (
-    await client.query<Record<string, number>>(
-      `SELECT count(*) FILTER (WHERE b.status <> 'archived')::int AS "all",
-              count(*) FILTER (WHERE b.status = 'pending')::int AS pending,
-              count(*) FILTER (WHERE b.status = 'published' AND (b.editorial_revision IS NOT NULL OR EXISTS (SELECT 1 FROM directory_business_image_proposal ip WHERE ip.business_id=b.id)))::int AS changes,
-              count(*) FILTER (WHERE b.status = 'published')::int AS published,
-              count(*) FILTER (WHERE b.status = 'draft')::int AS draft,
-              count(*) FILTER (WHERE b.status = 'published' AND (b.latitude IS NULL OR b.longitude IS NULL))::int AS "missingMap",
-              count(*) FILTER (WHERE b.status = 'archived')::int AS archived
-         FROM directory_business b WHERE b.deleted_at IS NULL AND ${search}`,
-      words.length ? [words] : [],
-    )
-  ).rows[0];
-  return {
-    owners: Object.fromEntries(owners.map(({ id, name, email }) => [id, { name, email }])),
-    counts,
-  };
+  ).rows[0] as Omit<OwnBusinesses, "reels">;
+  return { ...row, reels: await readReelAllowance(client, ownerId) };
 }
 async function lockedBusiness(
   client: PoolClient,
@@ -410,18 +401,27 @@ export function createDirectoryService({ auth, pool }: { auth: AuthService; pool
       return transaction(pool, async (client) => {
         const currentActor = await access.authority(client, signed, false, "read");
         const list = await listDirectory(client, input, "b.owner_user_id = $1", [currentActor.id]);
-        // "1.248 pregleda": each business's share of the number the overview sums.
+        // "1.248 pregleda": each business's share of the number the overview sums; and this week's.
         const views = new Map(
           (
-            await client.query<{ id: string; views: number }>(
-              `SELECT b.id, ${businessOwnViews30("b.id")} AS views FROM directory_business b WHERE b.id = ANY($1::uuid[])`,
+            await client.query<{ id: string; views: number; week: number }>(
+              `SELECT b.id, ${businessOwnViews30("b.id")} AS views,
+                      (SELECT COALESCE(sum(v.views), 0)::int FROM business_view_day v
+                        WHERE v.business_id = b.id
+                          AND v.day >= date_trunc('week', clock_timestamp() AT TIME ZONE 'Europe/Sarajevo')::date) AS week
+                 FROM directory_business b WHERE b.id = ANY($1::uuid[])`,
               [list.items.map((item) => item.id)],
             )
-          ).rows.map((row) => [row.id, row.views]),
+          ).rows.map((row) => [row.id, row]),
         );
         return {
           ...list,
-          items: list.items.map((item) => ({ ...item, views: views.get(item.id) ?? 0 })),
+          items: list.items.map((item) => ({
+            ...item,
+            views: views.get(item.id)?.views ?? 0,
+            weekViews: views.get(item.id)?.week ?? 0,
+          })),
+          summary: await ownListSummary(client, currentActor.id),
         };
       });
     },
@@ -430,22 +430,20 @@ export function createDirectoryService({ auth, pool }: { auth: AuthService; pool
       return transaction(pool, async (client) => {
         const currentActor = await access.authority(client, signed, false, "read");
         owner(currentActor);
-        const { map, id, changes, ...filters } = object(input, [
+        const { id, ...filters } = object(input, [
           "q",
           "page",
           "pageSize",
           "categoryId",
           "subcategoryId",
           "status",
-          "map",
           "id",
-          "changes",
         ]);
         let list: Awaited<ReturnType<typeof listDirectory>>;
-        if (id !== undefined) {
+        if (id === undefined) list = await listDirectory(client, filters, "true", []);
+        else {
           // One business in whatever state it is, for the administration's card ("Otvori").
-          if (map !== undefined || changes !== undefined || filters.status !== undefined)
-            fail(400, "INVALID_DIRECTORY_INPUT");
+          if (filters.status !== undefined) fail(400, "INVALID_DIRECTORY_INPUT");
           const key = uuid(id);
           const status = (
             await client.query<{ status: string }>(
@@ -453,31 +451,20 @@ export function createDirectoryService({ auth, pool }: { auth: AuthService; pool
               [key],
             )
           ).rows[0]?.status;
-          return status
-            ? listDirectory(client, { ...filters, status }, "b.id = $1", [key])
-            : listDirectory(client, filters, "false", []);
+          list = status
+            ? await listDirectory(client, { ...filters, status }, "b.id = $1", [key])
+            : await listDirectory(client, filters, "false", []);
         }
-        if (changes !== undefined) {
-          if (changes !== "1" || map !== undefined || filters.status !== undefined)
-            fail(400, "INVALID_DIRECTORY_INPUT");
-          list = await listDirectory(
-            client,
-            { ...filters, status: "published" },
-            "(b.editorial_revision IS NOT NULL OR EXISTS (SELECT 1 FROM directory_business_image_proposal ip WHERE ip.business_id=b.id))",
-            [],
-          );
-        } else if (map === undefined) list = await listDirectory(client, filters, "true", []);
-        else {
-          if (map !== "missing" || (filters.status !== undefined && filters.status !== "published"))
-            fail(400, "INVALID_DIRECTORY_INPUT");
-          list = await listDirectory(
-            client,
-            { ...filters, status: "published" },
-            "(b.latitude IS NULL OR b.longitude IS NULL)",
-            [],
-          );
-        }
-        return { ...list, ...(await adminListSummary(client, list.items, filters.q)) };
+        const owners = (
+          await client.query<{ id: string; name: string; email: string }>(
+            "SELECT u.id, u.name, u.email FROM auth_user u WHERE u.id = ANY($1::text[])",
+            [[...new Set(list.items.map((item) => item.ownerId))]],
+          )
+        ).rows;
+        return {
+          ...list,
+          owners: Object.fromEntries(owners.map(({ id, name, email }) => [id, { name, email }])),
+        };
       });
     },
     /**

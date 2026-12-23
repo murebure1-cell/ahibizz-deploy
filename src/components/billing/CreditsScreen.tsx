@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { frameBreakdown, frameReportsSuccess } from "../../lib/billing-frame";
-import { billingPrice } from "../../lib/billing-theme";
+import { billingPrice, eurAmount } from "../../lib/billing-theme";
 import type { CreditPackId } from "../../lib/credits";
 import { accountDate } from "../../lib/display-date";
 import type { Locale } from "../../lib/i18n/locales";
@@ -14,12 +14,16 @@ import { isSponsoredKind, sponsoredNames, sponsoredPath } from "../../lib/sponso
 import type { CreditsState } from "../../server/billing/credits";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
+import { PanelGroup, PanelHead, PanelItem, panel } from "../ui/Panel";
 import { RowGroup, rowStyles, ScreenBar } from "../ui/Rows";
+import { BillingHead } from "./BillingHead";
 import styles from "./billing.module.css";
 import { DodoFrame, type FrameEvent } from "./DodoFrame";
+import { billingDay } from "./own-membership";
 import { readOrder } from "./PaymentScreen";
 import { FrameCard, Glyph, ResultBar, Secure, StepBar } from "./PayParts";
 import pay from "./pay.module.css";
+import wide from "./wide.module.css";
 
 /**
  * "Ahi krediti": the balance, the three packs, Dodo's frame for the chosen pack, and the history.
@@ -209,9 +213,15 @@ export function CreditsScreen({
   );
   const onUnavailable = useCallback(() => leave("generic"), [leave]);
 
+  const unpaid = problem === "declined" || problem === "unpaid";
+  const refusal = t(
+    problem === "limit"
+      ? msg("Previše pokušaja zaredom. Sačekaj nekoliko minuta pa pokušaj ponovo.")
+      : msg("Trenutno ne možemo završiti ovu radnju. Pokušaj ponovo."),
+  );
   const problemNote = (
     <>
-      {(problem === "declined" || problem === "unpaid") && (
+      {unpaid && (
         <div role="alert" className={`${pay.card} ${pay.alert} ${pay.spaced}`}>
           <span className={pay.alertIcon}>
             <Glyph name="alert" />
@@ -224,11 +234,7 @@ export function CreditsScreen({
       )}
       {(problem === "generic" || problem === "limit") && (
         <p role="alert" className={pay.problem}>
-          {t(
-            problem === "limit"
-              ? msg("Previše pokušaja zaredom. Sačekaj nekoliko minuta pa pokušaj ponovo.")
-              : msg("Trenutno ne možemo završiti ovu radnju. Pokušaj ponovo."),
-          )}
+          {refusal}
         </p>
       )}
     </>
@@ -273,25 +279,28 @@ export function CreditsScreen({
       </div>
     );
 
+  const balance = t("Stanje: {credits}", {
+    credits: initial.unlimited ? "∞" : creditCount(t, locale, initial.balance),
+  });
+  const purpose = t(
+    "Ahi krediti se troše na Sponzorisano. Ne ističu, ne mogu se isplatiti ni prenijeti na drugi nalog.",
+  );
+  const choose = (id: CreditPackId) => {
+    setProblem(null);
+    setChosen(id);
+  };
+
   return (
-    <div className={rowStyles.screen} data-design="credits">
+    <div className={`${rowStyles.screen} ${wide.host}`} data-design="credits">
       <ScreenBar title={t("Ahi krediti")} backHref="/naplata" backLabel={t("Moja članarina")} />
       <section className={pay.card}>
         <div className={pay.balanceHead}>
           <span className={pay.coinTile}>
             <Glyph name="coin" />
           </span>
-          <h2 className={pay.balanceValue}>
-            {t("Stanje: {credits}", {
-              credits: initial.unlimited ? "∞" : creditCount(t, locale, initial.balance),
-            })}
-          </h2>
+          <h2 className={pay.balanceValue}>{balance}</h2>
         </div>
-        <p className={pay.body}>
-          {t(
-            "Ahi krediti se troše na Sponzorisano. Ne ističu, ne mogu se isplatiti ni prenijeti na drugi nalog.",
-          )}
-        </p>
+        <p className={pay.body}>{purpose}</p>
         <Link className={`button button-primary ${pay.btn}`} href={sponsoredPath}>
           <Glyph name="megaphone" />
           {t("Uključi Sponzorisano")}
@@ -305,10 +314,7 @@ export function CreditsScreen({
             type="button"
             className={rowStyles.row}
             data-two=""
-            onClick={() => {
-              setProblem(null);
-              setChosen(entry.id);
-            }}
+            onClick={() => choose(entry.id)}
           >
             <Glyph name="coin" className={rowStyles.icon} />
             <span className={rowStyles.text}>
@@ -350,6 +356,64 @@ export function CreditsScreen({
           ))}
         </RowGroup>
       )}
+
+      {/* A computer: the same balance, packs and history under the head of "Članarina i krediti". */}
+      <div className={wide.wide}>
+        {/* The founder pays no membership, so there is no other part to go to. */}
+        {initial.unlimited ? (
+          <PanelHead title={t("Članarina i krediti")} />
+        ) : (
+          <BillingHead current="credits" credits={initial.balance} />
+        )}
+        {problem && (
+          <p role="alert" className={panel.error}>
+            {unpaid ? <strong>{t("Plaćanje nije prošlo")}</strong> : refusal}
+            {problem === "declined" && t("Banka je odbila karticu. Novac nije skinut.")}
+          </p>
+        )}
+        <section className={`${panel.card} ${wide.balance}`}>
+          <div className={wide.facts}>
+            <h2 className={wide.price}>{balance}</h2>
+            <p>{purpose}</p>
+          </div>
+          <Link className={panel.main} href={sponsoredPath}>
+            {t("Uključi Sponzorisano")}
+          </Link>
+        </section>
+        <section className={panel.group} aria-label={t("Kupi kredite")}>
+          <h2>{t("Kupi kredite")}</h2>
+          <div className={wide.plans}>
+            {initial.packs.map((entry) => {
+              const credits = creditCount(t, locale, entry.credits);
+              return (
+                <div key={entry.id} className={wide.plan}>
+                  <div className={wide.facts}>
+                    <h3>{credits}</h3>
+                    <p className={wide.price}>{entry.price} KM</p>
+                    <p>{eurAmount(entry.chargeEurCents)} €</p>
+                  </div>
+                  <button type="button" className={panel.quiet} onClick={() => choose(entry.id)}>
+                    {t("Kupi {credits}", { credits })}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+        {initial.history.length > 0 && (
+          <PanelGroup title={t("Historija")}>
+            {initial.history.map((entry) => (
+              <PanelItem
+                key={`${entry.at}${entry.kind}${entry.delta}`}
+                title={historyText(t, entry)}
+                sub={billingDay(entry.at, locale)}
+                end={`${entry.delta > 0 ? "+" : "−"}${creditCount(t, locale, Math.abs(entry.delta))}`}
+              />
+            ))}
+          </PanelGroup>
+        )}
+        <p className={panel.note}>{t("Naplaćuje se u eurima · 1 € = 1,95583 KM")}</p>
+      </div>
     </div>
   );
 }

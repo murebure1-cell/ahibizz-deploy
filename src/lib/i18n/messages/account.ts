@@ -71,27 +71,7 @@ export const account: Messages = {
   Prijatelji: ["Friends", "Freunde", "الأصدقاء", "Arkadaşlar"],
   Pregled: ["Overview", "Übersicht", "نظرة عامة", "Genel bakış"],
   "Moj profil": ["My profile", "Mein Profil", "ملفي", "Profilim"],
-  "Lični nalog": ["Personal account", "Persönliches Konto", "الحساب الشخصي", "Kişisel hesap"],
-  "Upravljanje platformom": [
-    "Manage the platform",
-    "Plattform verwalten",
-    "إدارة المنصة",
-    "Platformu yönet",
-  ],
   Administrator: ["Administrator", "Administrator", "المسؤول", "Yönetici"],
-  "Više odjeljaka naloga, odabrano: {section}": [
-    "More account sections, selected: {section}",
-    "Weitere Kontobereiche, ausgewählt: {section}",
-    "أقسام أخرى للحساب، المحدد: {section}",
-    "Diğer hesap bölümleri, seçili: {section}",
-  ],
-  "Više odjeljaka naloga": [
-    "More account sections",
-    "Weitere Kontobereiche",
-    "أقسام أخرى للحساب",
-    "Diğer hesap bölümleri",
-  ],
-  Više: ["More", "Mehr", "المزيد", "Daha fazla"],
   Poslovanje: ["Business", "Geschäft", "الأعمال", "İş"],
   Odjava: ["Sign out", "Abmelden", "تسجيل الخروج", "Çıkış yap"],
   "Link za razgovor nije ispravan.": [
@@ -660,7 +640,6 @@ export const account: Messages = {
     "ستظهر عمليات البحث المحفوظة هنا.",
     "Kaydedilen aramalar burada görünecek.",
   ],
-  Otvori: ["Open", "Öffnen", "فتح", "Aç"],
   "Djelatnosti po državama": [
     "Businesses by country",
     "Betriebe nach Ländern",
@@ -1341,24 +1320,6 @@ export const account: Messages = {
     "تم إرسال Reel للمراجعة.",
     "Reel incelemeye gönderildi.",
   ],
-  "Reel je objavljen.": [
-    "The Reel was published.",
-    "Das Reel wurde veröffentlicht.",
-    "تم نشر Reel.",
-    "Reel yayımlandı.",
-  ],
-  "Reel je vraćen.": [
-    "The Reel was returned.",
-    "Das Reel wurde zurückgegeben.",
-    "تمت إعادة Reel.",
-    "Reel geri gönderildi.",
-  ],
-  "Reel je uklonjen, a snimak i naslovnica obrisani.": [
-    "The Reel was removed and its video and cover deleted.",
-    "Das Reel wurde entfernt, Video und Titelbild gelöscht.",
-    "تمت إزالة Reel وحذف الفيديو والغلاف.",
-    "Reel kaldırıldı, videosu ve kapağı silindi.",
-  ],
   "Reel je povučen.": [
     "The Reel was withdrawn.",
     "Das Reel wurde zurückgezogen.",
@@ -1430,25 +1391,7 @@ export const account: Messages = {
     "تقدم الرفع",
     "Yükleme ilerlemesi",
   ],
-  "Reelovi za pregled": [
-    "Reels to review",
-    "Reels zur Prüfung",
-    "مقاطع Reels للمراجعة",
-    "İncelenecek Reels",
-  ],
-  "Čekaju pregled": [
-    "Awaiting review",
-    "Warten auf Prüfung",
-    "بانتظار المراجعة",
-    "İnceleme bekliyor",
-  ],
   "Moje objave": ["My posts", "Meine Beiträge", "منشوراتي", "Gönderilerim"],
-  "Trenutno nema novih zahtjeva.": [
-    "No new requests right now.",
-    "Derzeit keine neuen Anfragen.",
-    "لا توجد طلبات جديدة حاليًا.",
-    "Şu anda yeni istek yok.",
-  ],
   "Još nema reelova.": [
     "No Reels yet.",
     "Noch keine Reels.",
@@ -1463,18 +1406,6 @@ export const account: Messages = {
   ],
   "Pregledaj snimak": ["Review video", "Video prüfen", "راجع الفيديو", "Videoyu incele"],
   "Zatvori pregled": ["Close preview", "Vorschau schließen", "إغلاق المعاينة", "Önizlemeyi kapat"],
-  "Odobri i objavi": [
-    "Approve and publish",
-    "Freigeben und veröffentlichen",
-    "الموافقة والنشر",
-    "Onayla ve yayımla",
-  ],
-  "Vrati vlasniku": [
-    "Return to owner",
-    "An Inhaber zurückgeben",
-    "إعادة إلى المالك",
-    "Sahibine geri gönder",
-  ],
   "Javna objava": ["Public post", "Öffentlicher Beitrag", "منشور عام", "Herkese açık gönderi"],
   "Skloniti s liste?": [
     "Remove from the list?",
@@ -1503,20 +1434,6 @@ export const account: Messages = {
     "إزالة من القائمة",
     "Listeden kaldır",
   ],
-  "Objavljeni reelovi": [
-    "Published Reels",
-    "Veröffentlichte Reels",
-    "مقاطع Reels المنشورة",
-    "Yayımlanan Reels",
-  ],
-  "Objavljeno sada": ["Published now", "Jetzt veröffentlicht", "نُشر الآن", "Şimdi yayımlandı"],
-  "Trenutno nema objavljenih reelova.": [
-    "No published Reels right now.",
-    "Derzeit keine veröffentlichten Reels.",
-    "لا توجد مقاطع Reels منشورة حاليًا.",
-    "Şu anda yayımlanmış Reel yok.",
-  ],
-  "Ukloni reel": ["Remove Reel", "Reel entfernen", "إزالة Reel", "Reel'i kaldır"],
   Jučer: ["Yesterday", "Gestern", "أمس", "Dün"],
   "Prije {count} dana": [
     "{count|day|days} ago",
@@ -1768,23 +1685,11 @@ export const account: Messages = {
       "تبقى الحسابات مسجلة على هذا الجهاز. يرى كل حساب ما يخصه فقط: لا تختلط الرسائل والإشعارات والمنشورات والإعدادات. تسجيل الخروج يُخرج جميع الحسابات على الجهاز.",
       "Hesaplar bu cihazda oturum açık kalır. Her biri yalnızca kendisininkini görür: mesajlar, bildirimler, yayınlar ve ayarlar karışmaz. Çıkış yapmak cihazdaki tüm hesapların oturumunu kapatır.",
     ],
-  "Adresa administracija@ahibizz.com već pripada drugom nalogu.": [
-    "The address administracija@ahibizz.com already belongs to another account.",
-    "Die Adresse administracija@ahibizz.com gehört bereits zu einem anderen Konto.",
-    "العنوان administracija@ahibizz.com يخص حسابًا آخر بالفعل.",
-    "administracija@ahibizz.com adresi zaten başka bir hesaba ait.",
-  ],
-  "Nije uspjelo. Pokušaj ponovo.": [
-    "That did not work. Try again.",
-    "Das hat nicht geklappt. Versuche es erneut.",
-    "لم ينجح ذلك. حاول مرة أخرى.",
-    "Olmadı. Tekrar dene.",
-  ],
-  "Odvojena administracija": [
-    "Separate administration",
-    "Getrennte Verwaltung",
-    "إدارة منفصلة",
-    "Ayrı yönetim",
+  "Ko vodi administraciju": [
+    "Who runs the administration",
+    "Wer die Verwaltung führt",
+    "من يدير الإدارة",
+    "Yönetimi kim yürütüyor",
   ],
   "Ovo trenutno nije dostupno. Pokušaj kasnije.": [
     "This is not available right now. Try later.",
@@ -1792,112 +1697,12 @@ export const account: Messages = {
     "هذا غير متاح الآن. حاول لاحقًا.",
     "Bu şu anda kullanılamıyor. Daha sonra dene.",
   ],
-  "Administracija dobija svoj nalog. Tvoj lični nalog postaje običan nalog s oznakom osnivača, bez ograničenja za djelatnosti i reelove.":
-    [
-      "The administration gets its own account. Your personal account becomes an ordinary account with the founder mark, with no limits on businesses and reels.",
-      "Die Verwaltung bekommt ein eigenes Konto. Dein persönliches Konto wird ein normales Konto mit dem Gründerzeichen, ohne Grenzen für Betriebe und Reels.",
-      "تحصل الإدارة على حسابها الخاص. يصبح حسابك الشخصي حسابًا عاديًا بعلامة المؤسس، بلا حدود للأعمال والريلز.",
-      "Yönetim kendi hesabını alır. Kişisel hesabın kurucu işaretli sıradan bir hesap olur; işletme ve reels sınırı olmaz.",
-    ],
   "AhiBizz administracija": [
     "AhiBizz administration",
     "AhiBizz-Verwaltung",
     "إدارة AhiBizz",
     "AhiBizz yönetimi",
   ],
-  "Prijava: administrator ili administracija@ahibizz.com. Lozinku biraš ti, na jednokratnom linku koji vrijedi sat vremena.":
-    [
-      "Sign in: administrator or administracija@ahibizz.com. You choose the password yourself, on a one-time link valid for one hour.",
-      "Anmeldung: administrator oder administracija@ahibizz.com. Das Passwort wählst du selbst, über einen Einmal-Link, der eine Stunde gilt.",
-      "تسجيل الدخول: administrator أو administracija@ahibizz.com. تختار كلمة المرور بنفسك عبر رابط لمرة واحدة صالح لمدة ساعة.",
-      "Giriş: administrator veya administracija@ahibizz.com. Şifreyi bir saat geçerli tek kullanımlık bir bağlantıda kendin seçersin.",
-    ],
-  "Napravi administratorski nalog": [
-    "Create the administration account",
-    "Verwaltungskonto erstellen",
-    "إنشاء حساب الإدارة",
-    "Yönetim hesabını oluştur",
-  ],
-  "Lozinka postavljena": [
-    "Password set",
-    "Passwort gesetzt",
-    "تم تعيين كلمة المرور",
-    "Şifre belirlendi",
-  ],
-  "Bez lozinke": ["No password yet", "Noch kein Passwort", "بلا كلمة مرور بعد", "Henüz şifre yok"],
-  "Jednokratni link": [
-    "One-time link",
-    "Einmal-Link",
-    "رابط لمرة واحدة",
-    "Tek kullanımlık bağlantı",
-  ],
-  "Vrijedi sat vremena i samo jednom. Ne šalji ga nikome. Na njemu izaberi lozinku administracije.":
-    [
-      "Valid for one hour and only once. Do not send it to anyone. Choose the administration's password on it.",
-      "Gilt eine Stunde und nur einmal. Schicke ihn niemandem. Wähle darauf das Passwort der Verwaltung.",
-      "صالح لمدة ساعة ولمرة واحدة فقط. لا ترسله لأحد. اختر عليه كلمة مرور الإدارة.",
-      "Bir saat ve yalnızca bir kez geçerli. Kimseye gönderme. Yönetimin şifresini orada seç.",
-    ],
-  "Otvori link": ["Open link", "Link öffnen", "افتح الرابط", "Bağlantıyı aç"],
-  Kopiraj: ["Copy", "Kopieren", "نسخ", "Kopyala"],
-  "Postavi lozinku na jednokratnom linku.": [
-    "Set the password on the one-time link.",
-    "Setze das Passwort über den Einmal-Link.",
-    "عيّن كلمة المرور عبر الرابط لمرة واحدة.",
-    "Şifreyi tek kullanımlık bağlantıda belirle.",
-  ],
-  "Novi link za lozinku": [
-    "New password link",
-    "Neuer Passwort-Link",
-    "رابط جديد لكلمة المرور",
-    "Yeni şifre bağlantısı",
-  ],
-  "Napravi link": ["Create link", "Link erstellen", "إنشاء رابط", "Bağlantı oluştur"],
-  "Dodaj nalog i prijavi se kao administrator. Tvoj ostaje prijavljen.": [
-    "Add an account and sign in as administrator. Yours stays signed in.",
-    "Füge ein Konto hinzu und melde dich als administrator an. Deines bleibt angemeldet.",
-    "أضف حسابًا وسجّل الدخول باسم administrator. يبقى حسابك مسجلًا.",
-    "Hesap ekle ve administrator olarak giriş yap. Seninki açık kalır.",
-  ],
-  "Kao administracija otvori ovu stranicu i pritisni „Završi odvajanje“.": [
-    "As the administration, open this page and press “Finish separating”.",
-    "Öffne diese Seite als Verwaltung und tippe auf „Trennung abschließen“.",
-    "بصفتك الإدارة، افتح هذه الصفحة واضغط «إنهاء الفصل».",
-    "Yönetim olarak bu sayfayı aç ve “Ayırmayı bitir”e bas.",
-  ],
-  "Završi odvajanje": [
-    "Finish separating",
-    "Trennung abschließen",
-    "إنهاء الفصل",
-    "Ayırmayı bitir",
-  ],
-  "Odobravanje, objave i odluke od sada idu samo s ovog naloga. Tvoj lični nalog postaje običan nalog s oznakom „Osnivač AhiBizza“ i bez ograničenja za djelatnosti i reelove.":
-    [
-      "From now on approvals, posts and decisions come only from this account. Your personal account becomes an ordinary account with the “AhiBizz founder” mark and no limits on businesses and reels.",
-      "Freigaben, Beiträge und Entscheidungen kommen ab jetzt nur von diesem Konto. Dein persönliches Konto wird ein normales Konto mit dem Zeichen „Gründer von AhiBizz“ und ohne Grenzen für Betriebe und Reels.",
-      "من الآن تأتي الموافقات والمنشورات والقرارات من هذا الحساب فقط. يصبح حسابك الشخصي حسابًا عاديًا بعلامة «مؤسس AhiBizz» وبلا حدود للأعمال والريلز.",
-      "Bundan sonra onaylar, yayınlar ve kararlar yalnızca bu hesaptan gelir. Kişisel hesabın “AhiBizz kurucusu” işaretli, işletme ve reels sınırı olmayan sıradan bir hesap olur.",
-    ],
-  "Sigurno? Pritisni ponovo": [
-    "Sure? Press again",
-    "Sicher? Nochmal tippen",
-    "متأكد؟ اضغط مرة أخرى",
-    "Emin misin? Tekrar bas",
-  ],
-  "Administracija je odvojena.": [
-    "The administration is separate.",
-    "Die Verwaltung ist getrennt.",
-    "الإدارة منفصلة الآن.",
-    "Yönetim ayrıldı.",
-  ],
-  "Ovaj nalog radi administraciju. Na svoj lični profil prelaziš preko Menija → Prebaci nalog.": [
-    "This account does the administration. To reach your personal profile, use Menu → Switch account.",
-    "Dieses Konto erledigt die Verwaltung. Zu deinem persönlichen Profil gelangst du über Menü → Konto wechseln.",
-    "هذا الحساب يقوم بالإدارة. للانتقال إلى ملفك الشخصي استخدم القائمة ← تبديل الحساب.",
-    "Bu hesap yönetimi yapar. Kişisel profiline Menü → Hesap değiştir ile geçersin.",
-  ],
-  "Na administraciju": ["To the administration", "Zur Verwaltung", "إلى الإدارة", "Yönetime git"],
-  "Pregled Reelsa": ["Reels review", "Reels-Prüfung", "مراجعة الريلز", "Reels incelemesi"],
   "Zahtjevi i prijave": [
     "Requests and reports",
     "Anfragen und Meldungen",
@@ -2943,6 +2748,38 @@ export const account: Messages = {
   // Poruke i obavijesti, second round (migration 0119): the new titles, a picture in a
   // conversation, and the sentence under each notification (lib/activity.ts, activityText).
   Podsjetnik: ["Reminder", "Erinnerung", "تذكير", "Hatırlatma"],
+  // Pomoć: the administration's answer to a question (migration 0134) and /nalog/pitanja.
+  "Stigao je odgovor podrške": [
+    "Support has replied",
+    "Der Support hat geantwortet",
+    "وصل رد فريق الدعم",
+    "Destek ekibi yanıtladı",
+  ],
+  "Otvori svoje pitanje i pročitaj odgovor.": [
+    "Open your question and read the reply.",
+    "Öffne deine Frage und lies die Antwort.",
+    "افتح سؤالك واقرأ الرد.",
+    "Sorunu aç ve yanıtı oku.",
+  ],
+  "Moja pitanja": ["My questions", "Meine Fragen", "أسئلتي", "Sorularım"],
+  "Odgovor podrške": [
+    "Reply from support",
+    "Antwort des Supports",
+    "رد فريق الدعم",
+    "Destek ekibinin yanıtı",
+  ],
+  "Još nemaš pitanja": [
+    "You have no questions yet",
+    "Du hast noch keine Fragen",
+    "ليست لديك أسئلة بعد",
+    "Henüz sorun yok",
+  ],
+  "Pitanje pošalješ iz Pomoći, a odgovor stigne ovdje i na email.": [
+    "You send a question from Help, and the reply arrives here and by email.",
+    "Du sendest eine Frage über die Hilfe, und die Antwort kommt hierher und per E-Mail.",
+    "ترسل السؤال من صفحة المساعدة، ويصل الرد إلى هنا وإلى بريدك الإلكتروني.",
+    "Soruyu Yardım sayfasından gönderirsin, yanıt buraya ve e-postana gelir.",
+  ],
   "Odgovor na recenziju": [
     "Reply to your review",
     "Antwort auf deine Bewertung",
