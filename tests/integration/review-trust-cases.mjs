@@ -373,9 +373,9 @@ export async function reviewTrustCases(t, { pool, service, baseURL, actors, cate
       (await service.list(business)).items.find((item) => item.id === guestId).withProof,
       true,
     );
-    // A member's proof is for his own review only.
+    // A member's proof is for his own review only; nobody else's upload is even decoded.
     await denied(
-      service.memberProof(owner.headers, guestId, await image()),
+      service.memberProof(owner.headers, guestId, Buffer.from("not a picture")),
       404,
       "REVIEW_NOT_FOUND",
     );

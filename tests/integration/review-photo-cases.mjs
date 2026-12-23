@@ -245,7 +245,10 @@ export async function reviewPhotoCases(t, { pool, service, http, baseURL, actors
     assert.equal(await photoRows(a.id), 0);
     assert.equal((await call(null, "GET", `/photos/${a.id}/1?v=${versions[0]}`)).status, 404);
     assert.deepEqual((await service.own(alice.headers, business)).review.photos, []);
-    await denied(service.memberPhoto(alice.headers, a.id, 1, await image()), 403, "REVIEW_HIDDEN");
+    // The review is checked first: what is not a picture is not decoded to find that out.
+    const wrong = Buffer.from("not a picture");
+    await denied(service.memberPhoto(alice.headers, a.id, 1, wrong), 403, "REVIEW_HIDDEN");
+    await denied(service.memberPhoto(bob.headers, a.id, 1, wrong), 404, "REVIEW_NOT_FOUND");
     a = await service.moderate(admin.headers, a.id, moderate(false, a.version));
     const again = (await service.memberPhoto(alice.headers, a.id, 1, await image())).photos;
     // An emptied slot never gets an address a cache may still hold.
@@ -256,11 +259,7 @@ export async function reviewPhotoCases(t, { pool, service, http, baseURL, actors
     });
     assert.equal(await photoRows(a.id), 0);
     assert.equal((await call(null, "GET", `/photos/${a.id}/1?v=${again[0].version}`)).status, 404);
-    await denied(
-      service.memberPhoto(alice.headers, a.id, 1, await image()),
-      404,
-      "REVIEW_NOT_FOUND",
-    );
+    await denied(service.memberPhoto(alice.headers, a.id, 1, wrong), 404, "REVIEW_NOT_FOUND");
     await denied(service.memberPhoto(alice.headers, a.id, 1, null), 404, "REVIEW_NOT_FOUND");
   });
 

@@ -292,6 +292,19 @@ export async function deleteGuestReviews(client: Query, ids: string[]) {
 export function createReviewsService({ auth, pool }: { auth: AuthService; pool: Pool }) {
   const access = createAccountAccess(auth);
   const session = (headers: Headers) => safe(() => access.session(headers));
+  /** The signed-in person's own review, locked; a withdrawn one is gone. */
+  const authored = async (
+    client: PoolClient,
+    current: Awaited<ReturnType<typeof session>>,
+    reviewId: string,
+  ) => {
+    const actor = await access.authority(client, current);
+    const { rows } = await client.query<{ hidden: boolean }>(
+      "SELECT hidden FROM business_review WHERE id=$1 AND author_user_id=$2 AND NOT withdrawn FOR UPDATE",
+      [reviewId, actor.id],
+    );
+    return rows[0] ?? fail(404, "REVIEW_NOT_FOUND");
+  };
   async function mutate(
     headers: Headers,
     target: string,
@@ -478,17 +491,11 @@ export function createReviewsService({ auth, pool }: { auth: AuthService; pool: 
      */
     async memberProof(headers: Headers, reviewId: string, bytes: Uint8Array) {
       const id = uuid(reviewId),
-        current = await session(headers),
-        image = await normalizedProof(bytes);
+        current = await session(headers);
+      await transaction(pool, (client) => authored(client, current, id));
+      const image = await normalizedProof(bytes);
       return transaction(pool, async (client) => {
-        const actor = await access.authority(client, current);
-        const review = (
-          await client.query<{ id: string }>(
-            "SELECT id FROM business_review WHERE id=$1 AND author_user_id=$2 AND NOT withdrawn FOR UPDATE",
-            [id, actor.id],
-          )
-        ).rows[0];
-        if (!review) fail(404, "REVIEW_NOT_FOUND");
+        await authored(client, current, id);
         await storeProof(client, id, image);
         return { stored: true as const };
       });
@@ -502,19 +509,16 @@ export function createReviewsService({ auth, pool }: { auth: AuthService; pool: 
       const id = uuid(reviewId);
       if (!Number.isInteger(slot) || slot < 1 || slot > reviewPhotoSlots)
         fail(400, "INVALID_REVIEW_INPUT");
-      const current = await session(headers),
-        image = bytes && (await normalizedProof(bytes));
+      const current = await session(headers);
+      const editable = async (client: PoolClient) => {
+        const { hidden } = await authored(client, current, id);
+        if (bytes && hidden) fail(403, "REVIEW_HIDDEN");
+      };
+      if (bytes) await transaction(pool, editable);
+      const image = bytes && (await normalizedProof(bytes));
       return transaction(pool, async (client) => {
-        const actor = await access.authority(client, current);
-        const review = (
-          await client.query<{ hidden: boolean }>(
-            "SELECT hidden FROM business_review WHERE id=$1 AND author_user_id=$2 AND NOT withdrawn FOR UPDATE",
-            [id, actor.id],
-          )
-        ).rows[0];
-        if (!review) fail(404, "REVIEW_NOT_FOUND");
+        await editable(client);
         if (image) {
-          if (review.hidden) fail(403, "REVIEW_HIDDEN");
           await client.query(
             `INSERT INTO business_review_photo(review_id,slot,bytes,width,height) VALUES($1,$2,$3,$4,$5)
              ON CONFLICT (review_id,slot) DO UPDATE SET bytes=EXCLUDED.bytes,width=EXCLUDED.width,

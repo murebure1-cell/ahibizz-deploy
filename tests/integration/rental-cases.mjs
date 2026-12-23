@@ -558,6 +558,12 @@ export async function testVehicleRentals(
     },
   );
   await t.test("chosen add-ons are kept on the request and added to its total", async () => {
+    // Whoever lost the race for the first car still has two requests waiting here, and at most
+    // five may wait; without this the outcome depended on who had won it.
+    await pool.query(
+      "UPDATE rental_booking SET status='declined' WHERE customer_id=$1 AND status='requested'",
+      [customer.user.id],
+    );
     const seat = randomUUID();
     await pool.query(
       `INSERT INTO business_offer_item(id,business_id,kind,name,description,price_minor,price_unit,applies_to)

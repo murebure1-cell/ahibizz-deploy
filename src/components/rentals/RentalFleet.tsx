@@ -523,7 +523,11 @@ function FleetContent({
                 )}
               </div>
               <p className={styles.specs}>{vehicleFacts(car, t, true)}</p>
-              {car.description && <p dir="auto">{car.description}</p>}
+              {car.description && (
+                <p className={styles.description} dir="auto">
+                  {car.description}
+                </p>
+              )}
               <div className={styles.topline}>
                 <span className={styles.rate}>
                   <strong>{bookingMoney(car.priceMinor)}</strong> / {units[car.priceUnit]}
