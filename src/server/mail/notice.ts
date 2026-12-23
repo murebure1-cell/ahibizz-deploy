@@ -17,6 +17,14 @@ export type BusinessReturnedEmail = Common &
   Readonly<{ kind: "business-returned"; business: string; reason: string | null }>;
 export type BusinessChangesRejectedEmail = Common &
   Readonly<{ kind: "business-changes-rejected"; business: string; reason: string }>;
+/** The administration hid, restored or deleted the business (0137). */
+export type BusinessByAdministrationEmail = Common &
+  Readonly<{
+    kind: "business-by-administration";
+    business: string;
+    what: "archive" | "recover" | "remove";
+    at: string;
+  }>;
 export type VerificationResultEmail = Common &
   Readonly<{
     kind: "verification-result";
@@ -78,6 +86,7 @@ export type NoticeEmail =
   | BusinessPublishedEmail
   | BusinessReturnedEmail
   | BusinessChangesRejectedEmail
+  | BusinessByAdministrationEmail
   | VerificationResultEmail
   | AccountRejectedEmail
   | SupportReceivedEmail
@@ -94,6 +103,7 @@ export const noticeEmailKinds = [
   "business-published",
   "business-returned",
   "business-changes-rejected",
+  "business-by-administration",
   "verification-result",
   "account-rejected",
   "support-received",
@@ -107,6 +117,20 @@ export const noticeEmailKinds = [
   "reel-decided",
 ] as const satisfies readonly NoticeEmailKind[];
 
+const administrationWords = {
+  archive: {
+    verb: "sakrivena",
+    intro: "sakrila „{business}“. Djelatnost se više ne vidi u pretrazi, a podaci su sačuvani.",
+  },
+  recover: {
+    verb: "vraćena",
+    intro: "vratila „{business}“. U Mojim djelatnostima vidiš njeno sadašnje stanje.",
+  },
+  remove: {
+    verb: "izbrisana",
+    intro: "izbrisala „{business}“. Ovo brisanje je trajno.",
+  },
+} as const;
 const waitingTitles: Record<AdminWaitingEmail["what"], string> = {
   business: "Nova djelatnost čeka pregled",
   changes: "Izmjene djelatnosti čekaju pregled",
@@ -224,6 +248,21 @@ export function noticeMailContent(message: NoticeEmail) {
         actionLabel: "Moje djelatnosti",
         url: message.url,
       });
+    case "business-by-administration": {
+      const { verb, intro } = administrationWords[message.what];
+      return renderAhiEmail({
+        subject: `${message.business} je ${verb} — AhiBizz`,
+        title: `Djelatnost je ${verb}`,
+        intro: `Administracija je ${intro.replace("{business}", message.business)}`,
+        details: [
+          { label: "Djelatnost", value: message.business },
+          { label: "Datum", value: accountDate(message.at) },
+        ],
+        paragraphs: [`Ako misliš da je greška, piši nam na ${supportEmail}.`],
+        actionLabel: "Moje djelatnosti",
+        url: message.url,
+      });
+    }
     case "verification-result": {
       const person = message.subject === "person";
       if (message.verified)

@@ -58,6 +58,12 @@ export async function eraseAccountRows(
     [target.id, `erased-${randomUUID()}@ahibizz.invalid`],
   );
   await client.query("SELECT erase_account_content($1,$2)", [target.id, target.email]);
+  // The titles kept in the log of businesses the administration deleted (migration 0137).
+  await client.query(
+    `UPDATE directory_moderation_audit a SET reason=NULL FROM directory_business b
+      WHERE a.action='remove' AND b.id=a.business_id AND b.owner_user_id=$1`,
+    [target.id],
+  );
   // The phones the native app registered for push (migration 0081).
   await client.query("DELETE FROM native_push_device WHERE user_id=$1", [target.id]);
   // Posts prepared for AhiBizz's networks (migration 0087), published or not.

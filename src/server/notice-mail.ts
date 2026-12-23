@@ -12,6 +12,7 @@ import { accountTransaction } from "./auth/accounts";
 import { describeUserAgent } from "./auth/my-logins";
 import type {
   AdminWaitingEmail,
+  BusinessByAdministrationEmail,
   NoticeEmail,
   NoticeEmailKind,
   NoticeEmailSender,
@@ -344,6 +345,34 @@ async function compose(
         business: row.title,
         reason: row.reason,
       };
+    }
+    case "business-by-administration": {
+      const { rows } = await pool.query<{
+        title: string;
+        action: BusinessByAdministrationEmail["what"];
+        at: Date;
+      }>(
+        // Changed again since: that change is the news, and has its own mail.
+        `SELECT CASE WHEN a.action='remove' THEN a.reason ELSE b.title END AS title, a.action,
+                a.created_at AS at
+           FROM directory_moderation_audit a JOIN directory_business b ON b.id=a.business_id
+          WHERE b.id=$1 AND b.owner_user_id=$2 AND a.next_version=$3
+            AND a.action IN ('archive','recover','remove')
+            AND (a.action='remove' OR (b.deleted_at IS NULL
+                 AND (b.status='archived') = (a.action='archive')))`,
+        [item.business_id, item.recipient_user_id, item.business_version],
+      );
+      const row = rows[0];
+      return row?.title
+        ? {
+            kind: item.kind,
+            ...common,
+            url: href(accountSectionPath("businesses"), baseURL),
+            business: row.title,
+            what: row.action,
+            at: row.at.toISOString(),
+          }
+        : null;
     }
     case "verification-result": {
       const person = item.verification_kind === "person";

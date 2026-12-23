@@ -958,6 +958,22 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             reason: "Dopuni adresu.",
           });
           assert.equal(memberBusiness.moderationReturn.reason, "Dopuni adresu.");
+          // The administration hides and restores it: written down, and the owner gets a mail each time.
+          for (const action of ["archive", "recover"]) {
+            memberBusiness = await directory[action](owner.headers, id, {
+              expectedVersion: memberBusiness.version,
+            });
+            const written = await pool.query(
+              `SELECT a.actor_user_id AS actor,
+                      (SELECT count(*)::int FROM account_notice_mail m
+                        WHERE m.kind='business-by-administration' AND m.business_id=a.business_id
+                          AND m.business_version=a.next_version AND m.recipient_user_id=$3) AS mails
+                 FROM directory_moderation_audit a
+                WHERE a.business_id=$1 AND a.action=$2 AND a.next_version=$4`,
+              [id, action, member.user.id, memberBusiness.version],
+            );
+            assert.deepEqual(written.rows, [{ actor: owner.user.id, mails: 1 }]);
+          }
           memberBusiness = await directory.archive(member.headers, id, {
             expectedVersion: memberBusiness.version,
           });
@@ -975,6 +991,16 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           assert.equal(memberBusiness.status, "draft");
           assert.equal(memberBusiness.moderationReturn, null);
           assert.equal((await directory.readOwn(member.headers, id)).moderationReturn, null);
+          // Her own hiding and restoring is hers and leaves no row.
+          assert.equal(
+            (
+              await pool.query(
+                "SELECT count(*)::int AS n FROM directory_moderation_audit WHERE business_id=$1 AND actor_user_id=$2 AND action IN ('archive','recover')",
+                [id, member.user.id],
+              )
+            ).rows[0].n,
+            0,
+          );
           memberBusiness = await directory.publish(owner.headers, id, {
             expectedVersion: memberBusiness.version,
           });
@@ -983,7 +1009,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           assert.equal(
             (
               await pool.query(
-                "SELECT count(*)::integer AS n FROM directory_moderation_audit WHERE business_id=$1 AND next_status='draft'",
+                "SELECT count(*)::integer AS n FROM directory_moderation_audit WHERE business_id=$1 AND action='moderate' AND next_status='draft'",
                 [id],
               )
             ).rows[0].n,

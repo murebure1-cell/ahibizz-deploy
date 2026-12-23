@@ -856,6 +856,15 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         },
       );
       await t.test("removed businesses are inaccessible in all owner workspaces", async () => {
+        const { readLog } = await import("../../src/server/admin/log.ts");
+        const { rows: log } = await readLog(pool, { show: "promjene", q: "", page: 1 });
+        assert.ok(
+          log.some(
+            (row) =>
+              row.what === "Promijenjen vlasnik djelatnosti" &&
+              row.subject.includes("novi vlasnik je"),
+          ),
+        );
         const item = await create(admin, "Removed workspace fixture");
         await directory.remove(admin.headers, item.id, { expectedVersion: item.version });
         await denied(ownership.read(admin.headers, item.id), 404, "BUSINESS_NOT_FOUND");
