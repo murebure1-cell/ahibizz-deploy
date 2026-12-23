@@ -156,7 +156,7 @@ export function createReviewsHttpHandler({
           if (url.search) invalid();
           if (closed()) return reply({ code: "APP_CLOSED" }, 503);
           if (!guest) return reply({ code: "REVIEWS_UNAVAILABLE" }, 503);
-          return reply(await guest.proof(uploadToken, await readModerationImage(request)));
+          return reply(await guest.proof(uploadToken, () => readModerationImage(request)));
         }
         const keys = [...url.searchParams.keys()];
         const target = url.searchParams.get("review") ?? "";
@@ -270,10 +270,8 @@ export function createReviewsHttpHandler({
           return reply(await reports.report(request.headers, ownerReport[1], await input(request)));
         }
         return reply(
-          await reports.putImage(
-            request.headers,
-            (reportImage as RegExpExecArray)[1],
-            await readModerationImage(request),
+          await reports.putImage(request.headers, (reportImage as RegExpExecArray)[1], () =>
+            readModerationImage(request),
           ),
         );
       }

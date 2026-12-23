@@ -224,15 +224,15 @@ export function createReviewReports(auth: AuthService, pool: Pool) {
       });
     },
 
-    /** The reporter's one attachment, while the report is open and within an hour of it. */
-    async putImage(headers: Headers, reportInput: unknown, bytes: Uint8Array) {
+    /**
+     * The reporter's one attachment, while the report is open and within an hour of it. The
+     * picture is read and decoded only for the person whose open report it is.
+     */
+    async putImage(headers: Headers, reportInput: unknown, upload: () => Promise<Uint8Array>) {
       const id = moderationUuid(reportInput);
-      const image = await normalizeRasterImage(bytes, moderationImage).catch((error: unknown) => {
-        throw moderationFailure(error);
-      });
       const current = await access.session(headers);
-      return transaction(async (client) => {
-        const actor = await access.authority(client, current, false, "write");
+      const open = async (client: PoolClient, lock: "read" | "write") => {
+        const actor = await access.authority(client, current, false, lock);
         const report = await client.query<{ open: boolean; status: string }>(
           `SELECT status, created_at > now() - make_interval(mins => $3) AS open
            FROM business_review_report WHERE id = $1 AND reporter_user_id = $2 FOR UPDATE`,
@@ -241,6 +241,15 @@ export function createReviewReports(auth: AuthService, pool: Pool) {
         const found = report.rows[0];
         if (!found) refuse(404, "REPORT_NOT_FOUND");
         if (found.status !== "open" || !found.open) refuse(409, "ATTACHMENT_WINDOW_CLOSED");
+      };
+      await transaction((client) => open(client, "read"));
+      const image = await normalizeRasterImage(await upload(), moderationImage).catch(
+        (error: unknown) => {
+          throw moderationFailure(error);
+        },
+      );
+      return transaction(async (client) => {
+        await open(client, "write");
         const stored = await client.query(
           `INSERT INTO business_review_report_image (report_id, bytes, mime, width, height)
            VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING`,

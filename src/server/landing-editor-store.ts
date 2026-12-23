@@ -177,6 +177,8 @@ export function createLandingEditorStore(
         throw new AccountAccessError(400, "INVALID_LANDING");
       if (!(input instanceof Uint8Array) || input.byteLength < 1 || input.byteLength > 8 << 20)
         throw new AccountAccessError(400, "INVALID_IMAGE");
+      // The owner's session is checked before the picture is decoded.
+      await this.read(headers);
       // The shared normaliser: magic bytes, no animation, pixel limit, metadata dropped.
       const image = await normalizeRasterImage(input, {
         width: 1600,

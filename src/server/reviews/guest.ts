@@ -153,11 +153,13 @@ export function createGuestReviews(pool: Pool, options: { secret: string; now?: 
       });
     },
 
-    /** The guest's proof, with the upload token from the answer to the review; once. */
-    async proof(uploadToken: string, bytes: Uint8Array) {
+    /**
+     * The guest's proof, with the upload token from the answer to the review; once. The picture
+     * is read and decoded only for a token that still stands.
+     */
+    async proof(uploadToken: string, upload: () => Promise<Uint8Array>) {
       if (!token.test(uploadToken)) fail(403, "UPLOAD_EXPIRED");
-      const image = await normalizedProof(bytes);
-      return transaction(pool, async (client) => {
+      const reviewOf = async (client: PoolClient) => {
         const link = (
           await client.query<{ review_id: string }>(
             `SELECT review_id FROM business_review_guest_link
@@ -166,11 +168,17 @@ export function createGuestReviews(pool: Pool, options: { secret: string; now?: 
           )
         ).rows[0];
         if (!link) fail(403, "UPLOAD_EXPIRED");
-        await storeProof(client, link.review_id, image);
+        return link.review_id;
+      };
+      await transaction(pool, reviewOf);
+      const image = await normalizedProof(await upload());
+      return transaction(pool, async (client) => {
+        const reviewId = await reviewOf(client);
+        await storeProof(client, reviewId, image);
         await client.query(
           `UPDATE business_review_guest_link SET upload_hash=NULL, upload_expires_at=NULL
            WHERE review_id=$1`,
-          [link.review_id],
+          [reviewId],
         );
         return { stored: true as const };
       });

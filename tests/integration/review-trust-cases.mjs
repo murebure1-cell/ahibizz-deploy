@@ -32,6 +32,8 @@ export async function reviewTrustCases(t, { pool, service, baseURL, actors, cate
     sharp({ create: { width: 24, height: 16, channels: 3, background: "#7be3b7" } })
       .png()
       .toBuffer();
+  /** A picture that must not be read: its upload token does not stand. */
+  const unread = async () => assert.fail("the picture was read before the token was checked");
   /** Drains the queue into memory and returns what would have been sent. */
   const drain = async (closed = false) => {
     const sent = [];
@@ -147,8 +149,8 @@ export async function reviewTrustCases(t, { pool, service, baseURL, actors, cate
     assert.notEqual(link.upload_hash, uploadToken);
     assert.equal(link.token_hash, null);
     // The form sends the proof right after the review; the upload token works once.
-    await guests.proof(uploadToken, await image());
-    await denied(guests.proof(uploadToken, await image()), 403, "UPLOAD_EXPIRED");
+    await guests.proof(uploadToken, image);
+    await denied(guests.proof(uploadToken, unread), 403, "UPLOAD_EXPIRED");
     assert.equal(
       (
         await pool.query("SELECT upload_hash FROM business_review_guest_link WHERE review_id=$1", [
@@ -206,7 +208,7 @@ export async function reviewTrustCases(t, { pool, service, baseURL, actors, cate
         assert.deepEqual(Object.keys(answer).sort(), ["sent", "uploadToken"]);
         assert.equal(answer.sent, true);
         assert.match(answer.uploadToken, /^[A-Za-z0-9_-]{43}$/);
-        await denied(guests.proof(answer.uploadToken, await image()), 403, "UPLOAD_EXPIRED");
+        await denied(guests.proof(answer.uploadToken, unread), 403, "UPLOAD_EXPIRED");
       };
       await looksNew(
         await guests.submit(business, guestInput("amra@guest.invalid", { name: "Drugo Ime" })),

@@ -33,6 +33,11 @@ export async function verifyContentHub({ auth, pool, owner, member }) {
   };
   await assert.rejects(hub.adminPage(member.headers, null, 1), (error) => error.status === 403);
   await assert.rejects(hub.saveArticle(member.headers, draft), (error) => error.status === 403);
+  // Refused for the role and not for the picture, which is therefore never decoded.
+  await assert.rejects(
+    hub.saveArticle(member.headers, draft, { image: new Uint8Array([1, 2, 3]) }),
+    (error) => error.status === 403,
+  );
   await assert.rejects(
     hub.saveArticle(owner.headers, { ...draft, featured: "yes" }),
     (error) => error.code === "INVALID_ARTICLE",

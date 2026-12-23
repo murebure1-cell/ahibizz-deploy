@@ -314,7 +314,10 @@ function fakeAdmin(calls: Call[], override: Record<string, (...args: unknown[]) 
     closeInspection: record("closeInspection"),
     account: record("account", {}),
     warn: record("warn", { id: key, sequence: 1, suspended: false }),
-    putWarningImage: record("putWarningImage", { slot: 1 }),
+    putWarningImage: async (...args: [unknown, unknown, unknown, () => Promise<Uint8Array>]) => {
+      await args[3]();
+      return record("putWarningImage", { slot: 1 })(...args);
+    },
     image: record("image", { bytes: Buffer.from("RIFF"), mime: "image/webp" }),
     suspendAccount: record("suspendAccount", { suspended: true }),
   } as never;
@@ -403,7 +406,7 @@ test("administration endpoints: origin, operator, JSON and passthrough of the th
   assert.equal(response.headers.get("x-content-type-options"), "nosniff");
 });
 
-test("image uploads refuse a wrong type and more than 4 MB before the service", async () => {
+test("image uploads refuse a wrong type and more than 4 MB", async () => {
   const calls: Call[] = [];
   const handler = createModerationAdminHandler({
     service: () => fakeAdmin(calls),
@@ -437,6 +440,23 @@ test("image uploads refuse a wrong type and more than 4 MB before the service", 
   );
   assert.equal(response.status, 200);
   assert.equal(calls[0]?.name, "putWarningImage");
+  // Whoever has no right to the upload is refused with the picture still unread.
+  const unread = request(path, {
+    method: "PUT",
+    headers: headers("image/png"),
+    body: new Uint8Array(10),
+  });
+  const refusing = {
+    putWarningImage: async () => {
+      throw new AccountAccessError(403, "OWNER_REQUIRED");
+    },
+  };
+  response = await createModerationAdminHandler({
+    service: () => refusing as never,
+    baseURL: () => base,
+  })(unread);
+  assert.equal(response.status, 403);
+  assert.equal(unread.bodyUsed, false);
 
   const inspection = createInspectionHandler({
     service: () =>
@@ -445,7 +465,10 @@ test("image uploads refuse a wrong type and more than 4 MB before the service", 
         task: async () => {
           throw new ModerationError(403, "INSPECTOR_REQUIRED");
         },
-        putImage: async () => ({ slot: 1 }),
+        putImage: async (_: Headers, __: string, slot: number, upload: () => Promise<unknown>) => {
+          await upload();
+          return { slot };
+        },
         deleteImage: async () => ({ slot: 1 }),
         finding: async () => ({ status: "reported" }),
       }) as never,

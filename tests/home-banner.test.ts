@@ -251,6 +251,11 @@ const refusedWith = (status: number, code: string) => (error: unknown) =>
 test("a member is refused before anything is written; the administration saves", async () => {
   const member = fixture({ role: "member" });
   await assert.rejects(member.store.save(headers(), input()), refusedWith(403, "OWNER_REQUIRED"));
+  // Refused for the role and not for the picture, which is therefore never decoded.
+  await assert.rejects(
+    member.store.save(headers(), { ...input(), image: new Uint8Array([1, 2, 3]) }),
+    refusedWith(403, "OWNER_REQUIRED"),
+  );
   await assert.rejects(
     member.store.switchOff(headers(), business),
     refusedWith(403, "OWNER_REQUIRED"),

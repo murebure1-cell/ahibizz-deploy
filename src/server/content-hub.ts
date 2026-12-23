@@ -216,10 +216,14 @@ export function createContentHub(auth: AuthService, pool: Pool) {
       picture: { image?: Uint8Array | null; drop?: boolean } = {},
     ) {
       const article = readEditorInput(input);
-      // Decoded before the transaction, which holds no lock meanwhile; the banner's limits apply.
-      const image = picture.image?.byteLength ? await bannerImage(picture.image) : null;
       const current = await access.session(headers);
       if (!current.expectedAccountId) throw new AccountAccessError(401, "ACCOUNT_IDENTITY_CHANGED");
+      const upload = picture.image?.byteLength ? picture.image : null;
+      // Decoded for the administration only, and outside a transaction, so no lock waits for it;
+      // the banner's limits apply.
+      if (upload)
+        await accountTransaction(pool, (client) => access.authority(client, current, true, "read"));
+      const image = upload && (await bannerImage(upload));
       return accountTransaction(pool, async (client) => {
         await access.authority(client, current, true);
         // Publishing and changing the featured slot are one transaction, including when two editors work at once.

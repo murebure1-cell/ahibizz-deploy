@@ -221,7 +221,7 @@ export function createModerationAdminHandler({ service, baseURL }: Options<Admin
       if (photo && method === "PUT") {
         const slot = readSlot(photo[2]);
         return reply(
-          await api.putWarningImage(headers, photo[1], slot, await readModerationImage(request)),
+          await api.putWarningImage(headers, photo[1], slot, () => readModerationImage(request)),
         );
       }
       return reply({ code: "NOT_FOUND" }, 404);
@@ -261,7 +261,7 @@ export function createInspectionHandler({ service, baseURL }: Options<TaskServic
       const [, id, slotText] = photo as RegExpExecArray;
       const slot = readSlot(slotText);
       if (method === "DELETE") return reply(await api.deleteImage(headers, id, slot));
-      return reply(await api.putImage(headers, id, slot, await readModerationImage(request)));
+      return reply(await api.putImage(headers, id, slot, () => readModerationImage(request)));
     } catch (error) {
       return failure(error);
     }
