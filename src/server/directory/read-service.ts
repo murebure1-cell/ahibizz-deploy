@@ -85,7 +85,7 @@ export const publicColumns = [
   businessReviewsProjection("b"),
   // Achievement badges the business holds (migration 0114): never a verification, never bought.
   businessBadgesProjection("b"),
-  // Breaks and closures (migration 0117) ride inside details; the nearby map does not need them.
+  // Breaks and closures (migration 0117) ride inside details: "open now" depends on them.
   `(SELECT jsonb_build_object('timezone', d.timezone, 'hours', d.hours, 'amenities', d.amenities, 'breaks', d.breaks, 'closures', d.closures) FROM directory_business_details d WHERE d.business_id = b.id) AS details`,
 ].join(", ");
 export const columns = [
@@ -130,6 +130,10 @@ export function dto(row: Row): DirectoryBusiness {
       : null,
   };
 }
+/**
+ * A business as anyone reads it in a list. The e-mail stays on the business's own page, so no list
+ * hands out everybody's address; the key stays because installed apps expect it.
+ */
 export function publicDto(value: DirectoryBusiness): PublicDirectoryBusiness {
   const {
     editorialRevision: _revision,
@@ -147,7 +151,7 @@ export function publicDto(value: DirectoryBusiness): PublicDirectoryBusiness {
     suspended: _suspended,
     ...publicValue
   } = value;
-  return publicValue;
+  return { ...publicValue, contactEmail: null };
 }
 export async function safeRead<T>(action: () => Promise<T>): Promise<T> {
   try {
@@ -172,10 +176,19 @@ const folded = (text: string) =>
 export function searchPattern(text: string) {
   return `%${folded(text).replace(/[\\%_]/g, (character) => `\\${character}`)}%`;
 }
+const literal = (text: string) =>
+  folded(text).replace(/[^\p{L}\p{N}]/gu, (character) => `\\${character}`);
 /** The word on its own, with room for a Bosnian ending: "restoran" finds "restorane". */
 export function wordPattern(word: string) {
-  const literal = folded(word).replace(/[^\p{L}\p{N}]/gu, (character) => `\\${character}`);
-  return `(^|[^[:alnum:]])${literal}[[:alpha:]]{0,2}($|[^[:alnum:]])`;
+  return `(^|[^[:alnum:]])${literal(word)}[[:alpha:]]{0,2}($|[^[:alnum:]])`;
+}
+/**
+ * The one rule for a chosen city, folded as the search is: the place carries that name, alone or
+ * with more after it. "Sarajevo" finds "Sarajevo - Ilidža", never "Istočno Sarajevo".
+ */
+export function inCity(column: string, city: string, values: unknown[]) {
+  const pattern = values.push(`^${literal(city.trim())}($|[^[:alpha:]])`);
+  return `${foldedSearch(`btrim(${column})`)} ~* $${pattern}`;
 }
 
 /** What a private list searches: the fields, their waiting changes and the owner's name and address. */
@@ -267,24 +280,31 @@ export async function listDirectory(
     } else filters.push(`${foldedSearch(privateSearchable)} ILIKE ALL ($${index}::text[])`);
     order = `(${foldedSearch("b.title")} ILIKE ALL ($${index}::text[])) DESC, ${order}`;
   }
-  if (city) {
-    const index = values.push(searchPattern(city));
-    filters.push(`${foldedSearch("b.city")} ILIKE $${index}`);
-  }
+  if (city) filters.push(inCity("b.city", city, values));
   if (sisterLed) filters.push("b.sister_led");
   if (womenOnlyService) filters.push("b.women_only_service");
   if (openNow) {
     const instant = values.push(checkedAt ?? new Date());
-    // The stored week starts on Monday. Midnight-spanning hours are split across both days.
+    // The rule of `hoursNow` (lib/business-hours.ts). The stored week starts on Monday and a night
+    // is split across both days: its part after midnight is closed also when it began on a day off.
     filters.push(`EXISTS (
       SELECT 1 FROM directory_business_details d
-      CROSS JOIN LATERAL (SELECT $${instant}::timestamptz AT TIME ZONE d.timezone AS local_time) clock
-      CROSS JOIN LATERAL jsonb_array_elements(
-        d.hours -> (EXTRACT(ISODOW FROM clock.local_time)::int - 1) -> 'windows'
-      ) win
-      WHERE d.business_id = b.id
-        AND (win->>'startMinute')::int <= EXTRACT(HOUR FROM clock.local_time) * 60 + EXTRACT(MINUTE FROM clock.local_time)
-        AND (win->>'endMinute')::int > EXTRACT(HOUR FROM clock.local_time) * 60 + EXTRACT(MINUTE FROM clock.local_time)
+      CROSS JOIN LATERAL (SELECT $${instant}::timestamptz AT TIME ZONE d.timezone AS local_time) zone
+      CROSS JOIN LATERAL (SELECT zone.local_time::date AS day, EXTRACT(ISODOW FROM zone.local_time)::int AS weekday,
+        (EXTRACT(HOUR FROM zone.local_time) * 60 + EXTRACT(MINUTE FROM zone.local_time))::int AS minute) clock
+      CROSS JOIN LATERAL jsonb_to_recordset(d.hours -> (clock.weekday - 1) -> 'windows')
+        AS win("startMinute" int, "endMinute" int)
+      LEFT JOIN LATERAL jsonb_to_record(d.hours -> ((clock.weekday + 5) % 7) -> 'windows' -> -1)
+        AS evening("startMinute" int, "endMinute" int) ON win."startMinute" = 0 AND win."endMinute" < 1440
+      WHERE d.business_id = b.id AND win."startMinute" <= clock.minute AND win."endMinute" > clock.minute
+        AND NOT EXISTS (
+          SELECT 1 FROM jsonb_to_recordset(d.breaks) AS pause(weekdays jsonb, "startMinute" int, "endMinute" int)
+          WHERE pause.weekdays @> to_jsonb(clock.weekday)
+            AND pause."startMinute" <= clock.minute AND pause."endMinute" > clock.minute)
+        AND NOT EXISTS (
+          SELECT 1 FROM jsonb_to_recordset(d.closures) AS closure("from" date, "to" date)
+          WHERE closure."from" <= clock.day AND closure."to" >= clock.day - CASE
+            WHEN evening."endMinute" = 1440 AND win."endMinute" <= evening."startMinute" THEN 1 ELSE 0 END)
     )`);
   }
   if (nearby) {
@@ -436,8 +456,8 @@ export function createPublicDirectoryService({
       ]);
       return queryPublic(input, featuredOnly, blockViewer, anyCategory ? { anyCategory } : {});
     },
-    homeAllPromotions(page = 1) {
-      return queryPublic({ page }, true, null, { maximumPageSize: 6 });
+    homeAllPromotions(page = 1, blockViewer?: string | null) {
+      return queryPublic({ page }, true, blockViewer, { maximumPageSize: 6 });
     },
     async homeNewest(blockViewer?: string | null) {
       const result = await queryPublic({}, false, blockViewer, {
@@ -456,7 +476,7 @@ export function createPublicDirectoryService({
           `SELECT b.id, b.title, b.city, b.country_code AS "countryCode", b.latitude, b.longitude,
                   b.is_verified AS verified, ${activePromotionSql("b", "nearby")} AS sponsored,
                   c.name AS "categoryName", s.name AS "subcategoryName",
-                  (SELECT jsonb_build_object('timezone', d.timezone, 'hours', d.hours, 'amenities', d.amenities) FROM directory_business_details d WHERE d.business_id = b.id) AS details,
+                  (SELECT jsonb_build_object('timezone', d.timezone, 'hours', d.hours, 'amenities', d.amenities, 'breaks', d.breaks, 'closures', d.closures) FROM directory_business_details d WHERE d.business_id = b.id) AS details,
                   ${businessMediaProjection} AS media, ${businessReviewsProjection("b")}
              FROM directory_business b JOIN auth_user u ON u.id = b.owner_user_id
              LEFT JOIN directory_category c ON c.id = b.category_id
@@ -476,7 +496,8 @@ export function createPublicDirectoryService({
           [key],
         );
         if (!result.rows[0]) fail(404, "BUSINESS_NOT_FOUND");
-        return publicDto(dto(result.rows[0] as Row));
+        const business = dto(result.rows[0] as Row);
+        return { ...publicDto(business), contactEmail: business.contactEmail };
       });
     },
   };

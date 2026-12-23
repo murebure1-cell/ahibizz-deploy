@@ -24,6 +24,7 @@ import {
 } from "../booking-mail";
 import { type InventorySelection, inventoryAppointments } from "../inventory-appointments";
 import { addonsTotal, chosenAddons } from "../request-addons";
+import { admitRequest } from "../request-limits";
 import {
   decisionInput,
   fail,
@@ -169,7 +170,7 @@ export function createRentalService({
     input: unknown,
     kind: "customer" | "block",
   ) {
-    const data = requestInput(input);
+    const data = requestInput(input, kind);
     const fingerprint = createHash("sha256")
       .update(
         JSON.stringify([
@@ -214,6 +215,7 @@ export function createRentalService({
       if (kind === "customer") {
         requireAvailable(b);
         if (user.id === b.ownerId) fail(403, "SELF_BOOKING_NOT_ALLOWED");
+        await admitRequest(client, user.id, b.id, b.ownerId, now());
       } else if (!b.eligible || b.status === "archived") fail(409, "RENTAL_NOT_AVAILABLE");
       const vehicle = await car(client, b.id, vehicleId);
       if (vehicle.archived || (kind === "customer" && !vehicle.enabled))

@@ -4,13 +4,12 @@ import { activePromotionSql, viewerCountrySql } from "../promotions/read";
 import {
   type DirectoryReadDatabase,
   dto,
-  foldedSearch,
+  inCity,
   publicBusinessWhere,
   publicColumns,
   publicDto,
   type Row,
   safeRead,
-  searchPattern,
 } from "./read-service";
 import type { DirectoryCategory, PublicDirectoryBusiness } from "./types";
 
@@ -217,7 +216,7 @@ export async function readHomeRows(
     publicBusinessWhere,
     "(b.category_id = ANY(k.category_ids) OR b.subcategory_id = ANY(k.subcategory_ids) OR b.extra_subcategory_ids && k.subcategory_ids OR (b.subcategory_id IS NULL AND b.category_id = ANY(k.bare_category_ids)) OR (k.women_only AND b.women_only_service))",
   ];
-  if (place) filters.push(`${foldedSearch("b.city")} ILIKE $${values.push(searchPattern(place))}`);
+  if (place) filters.push(inCity("b.city", place, values));
   const viewer = blockViewer ? `$${values.push(blockViewer)}` : null;
   if (viewer)
     filters.push(

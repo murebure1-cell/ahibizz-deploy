@@ -188,8 +188,10 @@ export function createConnectionsHttpHandler({
         }
         if (person) {
           query(url, []);
-          const record = readPublicPerson(await service.readPublic(person[1] as string));
           const viewer = await service.readViewer(request.headers);
+          const record = readPublicPerson(
+            await service.readPublic(person[1] as string, viewer?.id ?? null),
+          );
           const relationship =
             viewer && viewer.id !== record.id
               ? readRelationship(await service.relationship(request.headers, record.id))

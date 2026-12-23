@@ -11,6 +11,7 @@ import { migrationVersions } from "../migration-versions.mjs";
 import { testBusinessToday } from "./business-today-cases.mjs";
 import { integrationConfiguration } from "./postgres.test.mjs";
 import { testVehicleRentals } from "./rental-cases.mjs";
+import { testRequestLimits } from "./request-limit-cases.mjs";
 import { testAccommodation } from "./stay-cases.mjs";
 
 const baseURL = "https://booking-ci.ahibizz.invalid";
@@ -1511,7 +1512,16 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
               });
               assert.equal(created.status, 201);
               entries.push(created.data.entry);
+              // Past the limits on waiting and hourly requests, which are not the subject here.
+              await pool.query("UPDATE booking_entry SET status='confirmed' WHERE id=$1", [
+                created.data.entry.id,
+              ]);
+              await pool.query("DELETE FROM auth_attempt_limit WHERE key LIKE 'booking-request:%'");
             }
+            await pool.query(
+              "UPDATE booking_entry SET status='requested' WHERE customer_user_id=$1",
+              [paginationCustomer.user.id],
+            );
             for (const index of [1, 3, 4]) {
               const changed = await action(professional, entries[index], "approve");
               assert.equal(changed.status, 200);
@@ -2420,6 +2430,84 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         },
       );
 
+      await t.test(
+        "the calendar numbers the visits of a client exactly as counting them row by row",
+        async () => {
+          const phones = ["+387 61 111-222", "+38761111222", "061/333-444", "061333444", "nema"],
+            members = [customer, other, paginationCustomer],
+            statuses = ["confirmed", "completed", "requested", "cancelled", "declined"],
+            ids = [];
+          const add = async (n, startsAt, parallel) => {
+            const kind = parallel ? "manual" : ["customer", "manual", "customer", "block"][n % 4],
+              id = randomUUID();
+            await pool.query(
+              `INSERT INTO booking_entry(id,business_id,business_owner_user_id,business_title,customer_user_id,
+                 created_by_user_id,kind,status,service_id,service_name,duration_minutes,timezone,starts_at,
+                 ends_at,client_phone,parallel)
+               VALUES($1,$2,$3,'Proba',$4,$3,$5,$6,$7,$8,$9,'Europe/Sarajevo',$10::timestamptz,
+                 $10::timestamptz+interval '30 minutes',$11,$12)`,
+              [
+                id,
+                business.id,
+                professional.user.id,
+                kind === "customer" ? members[(n >> 2) % 3].user.id : null,
+                kind,
+                kind === "block" ? "confirmed" : statuses[(n * 7) % 5],
+                ...(kind === "block" ? [null, null, null] : [serviceId, "Pregled", 30]),
+                startsAt,
+                // Every sixth client the owner wrote in left no phone.
+                kind === "manual" ? (phones[(n * 5) % 6] ?? null) : null,
+                parallel,
+              ],
+            );
+            ids.push(id);
+          };
+          try {
+            for (let n = 0; n < 200; n++) {
+              const startsAt = new Date(
+                Date.UTC(2031, 3, 20 + (n >> 3), 8 + (n % 8)),
+              ).toISOString();
+              await add(n, startsAt, false);
+              // Two of the same client at the same minute are told apart by their id.
+              if (n % 9 === 0) await add(n, startsAt, true);
+            }
+            const seen = new Set();
+            for (const [from, to] of [
+              ["2031-04-20", "2031-05-01"],
+              ["2031-05-01", "2031-06-01"],
+            ]) {
+              const range = [`${from}T00:00:00.000Z`, `${to}T00:00:00.000Z`];
+              const { entries } = (
+                await request("GET", `${ownerPath}/calendar?from=${range[0]}&to=${range[1]}`, {
+                  actor: professional,
+                })
+              ).data;
+              const { rows } = await pool.query(
+                `SELECT e.id, CASE WHEN e.kind='block' OR (e.kind='manual' AND e.client_phone IS NULL) THEN NULL ELSE 1 + (
+                   SELECT count(*)::int FROM booking_entry p
+                   WHERE p.business_id=e.business_id AND p.id<>e.id AND p.kind=e.kind
+                     AND p.status IN ('confirmed','completed') AND (p.starts_at,p.id) < (e.starts_at,e.id)
+                     AND CASE WHEN e.kind='customer' THEN p.customer_user_id=e.customer_user_id
+                         ELSE regexp_replace(p.client_phone,'[^0-9+]','','g')=regexp_replace(e.client_phone,'[^0-9+]','','g') END
+                 ) END AS visit
+                 FROM booking_entry e WHERE e.business_id=$1 AND e.starts_at<$3 AND e.ends_at>$2
+                 ORDER BY e.starts_at,e.id`,
+                [business.id, ...range],
+              );
+              assert.ok(rows.length > 80);
+              assert.deepEqual(
+                entries.map((entry) => ({ id: entry.id, visit: entry.visitCount })),
+                rows,
+              );
+              for (const { visit } of rows) seen.add(visit);
+            }
+            assert.ok(seen.has(null) && seen.has(1) && Math.max(...seen) > 10);
+          } finally {
+            await pool.query("DELETE FROM booking_entry WHERE id=ANY($1::uuid[])", [ids]);
+          }
+        },
+      );
+
       await testBusinessToday(t, { pool, accounts, operator, customer, business, baseURL });
       await testAccommodation(t, {
         pool,
@@ -2444,6 +2532,16 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         other,
         unrelatedBusiness: business.id,
         waitForTwoWriters: () => waitForLockWaiters(pool, applicationName),
+      });
+      await testRequestLimits(t, {
+        pool,
+        accounts,
+        auth,
+        directory,
+        baseURL,
+        operator,
+        owner: paginationCustomer,
+        customer,
       });
       await t.test(
         "booking activity follows the other party across all three calendars",

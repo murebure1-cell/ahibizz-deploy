@@ -1,3 +1,4 @@
+import { getSearchBlockViewer } from "./account-blocks";
 import { readAuthConfiguration } from "./auth";
 import { AccountAccessError } from "./auth/accounts";
 import {
@@ -76,7 +77,14 @@ function publicRead(request: Request): boolean {
   );
 }
 
-export function createPublicDirectoryHttpHandler(service: PublicDirectoryService) {
+/**
+ * `blockViewer` names the signed-in person who hides businesses of people they blocked, as on the
+ * web pages. Such an answer is theirs alone: every reply is no-store and nothing here caches it.
+ */
+export function createPublicDirectoryHttpHandler(
+  service: PublicDirectoryService,
+  blockViewer = getSearchBlockViewer,
+) {
   return async (request: Request) => {
     try {
       if (!publicRead(request)) return reply({ code: "NOT_FOUND" }, 404);
@@ -91,27 +99,25 @@ export function createPublicDirectoryHttpHandler(service: PublicDirectoryService
         const { istaknute, page } = query(url, ["istaknute", "page"]);
         if (istaknute !== "sve" || (page !== undefined && typeof page !== "number"))
           return reply({ code: "INVALID_DIRECTORY_INPUT" }, 400);
-        return reply(await service.homeAllPromotions(page));
+        return reply(await service.homeAllPromotions(page, await blockViewer(request.headers)));
       }
-      if (path === "/businesses")
-        return reply(
-          await service.listPublic(
-            query(url, [
-              "q",
-              "city",
-              "page",
-              "pageSize",
-              "categoryId",
-              "subcategoryId",
-              "latitude",
-              "longitude",
-              "radiusKm",
-              "openNow",
-              "sisterLed",
-              "womenOnlyService",
-            ]),
-          ),
-        );
+      if (path === "/businesses") {
+        const filters = query(url, [
+          "q",
+          "city",
+          "page",
+          "pageSize",
+          "categoryId",
+          "subcategoryId",
+          "latitude",
+          "longitude",
+          "radiusKm",
+          "openNow",
+          "sisterLed",
+          "womenOnlyService",
+        ]);
+        return reply(await service.listPublic(filters, false, await blockViewer(request.headers)));
+      }
       query(url, []);
       return reply({ business: await service.readPublic(path.slice("/businesses/".length)) });
     } catch (error) {
@@ -234,18 +240,20 @@ export function createDirectoryRequestHandler({
   privateService = getDirectoryService,
   configuration = readAuthConfiguration,
   welcome = welcomeOwner,
+  blockViewer = getSearchBlockViewer,
 }: {
   publicService?: () => PublicDirectoryService | null;
   privateService?: () => DirectoryService | null;
   configuration?: () => { baseURL: string } | null;
   welcome?: typeof welcomeOwner;
+  blockViewer?: typeof getSearchBlockViewer;
 } = {}) {
   return async (request: Request) => {
     try {
       if (publicRead(request)) {
         const service = publicService();
         return service
-          ? createPublicDirectoryHttpHandler(service)(request)
+          ? createPublicDirectoryHttpHandler(service, blockViewer)(request)
           : reply({ code: "DIRECTORY_UNAVAILABLE" }, 503);
       }
       const settings = configuration(),

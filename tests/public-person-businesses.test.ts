@@ -40,7 +40,7 @@ test("one bounded public-person query uses actual owner FK and public eligibilit
     },
   });
   const page = await service.list("person-one", 2);
-  assert.deepEqual(calls[0]?.values, ["person-one", 13, 12]);
+  assert.deepEqual(calls[0]?.values, ["person-one", 13, 12, null]);
   const sql = calls[0]?.sql ?? "";
   for (const pattern of [
     /p\.user_id = u\.id AND p\.is_public = true/,
@@ -104,12 +104,15 @@ test("eligible empty profiles are empty while hidden profiles and database failu
 });
 test("public-person businesses HTTP validates only bounded paging and keeps all responses uncached", async () => {
   const calls: unknown[] = [];
-  const handle = createPublicPersonBusinessesHandler(() => ({
-    async list(id, page = 1) {
-      calls.push([id, page]);
-      return { items: [], page, hasMore: false };
-    },
-  }));
+  const handle = createPublicPersonBusinessesHandler(
+    () => ({
+      async list(id, page = 1, viewerId = null) {
+        calls.push([id, page, viewerId]);
+        return { items: [], page, hasMore: false };
+      },
+    }),
+    async () => ({ id: "viewer-1" }),
+  );
   const response = await handle(
     new Request("https://fixture.invalid/api/public-people/person-one/businesses?page=2"),
     "person-one",
@@ -117,7 +120,7 @@ test("public-person businesses HTTP validates only bounded paging and keeps all 
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("cache-control"), "no-store");
   assert.equal(response.headers.get("pragma"), "no-cache");
-  assert.deepEqual(calls, [["person-one", 2]]);
+  assert.deepEqual(calls, [["person-one", 2, "viewer-1"]]);
   for (const query of [
     "page=0",
     "page=1000",

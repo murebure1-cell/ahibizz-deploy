@@ -179,18 +179,21 @@ export function businessTimeLabel(minute: number): string {
   return `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
 }
 
-/** The weekday (1 is Monday) and the minute of the day at `now` on the business's own clock,
-    or null when the zone or the instant cannot be read. The real instant is converted into the
-    business's local wall time, including DST folds/gaps. */
+/** The weekday (1 is Monday), the calendar day (YYYY-MM-DD) and the minute of the day at `now` on
+    the business's own clock, or null when the zone or the instant cannot be read. The real instant
+    is converted into the business's local wall time, including DST folds/gaps. */
 export function businessLocalTime(
   timezone: string | null | undefined,
   now: Date,
-): { weekday: number; minute: number } | null {
+): { weekday: number; date: string; minute: number } | null {
   if (!timezone || !Number.isFinite(now.getTime())) return null;
   try {
     const parts = new Intl.DateTimeFormat("en-GB-u-ca-gregory-nu-latn", {
       timeZone: timezone,
       weekday: "short",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
       hour: "2-digit",
       minute: "2-digit",
       hourCycle: "h23",
@@ -199,21 +202,9 @@ export function businessLocalTime(
     const weekday =
       ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(values.weekday ?? "") + 1;
     const minute = Number(values.hour) * 60 + Number(values.minute);
-    return weekday > 0 && Number.isInteger(minute) ? { weekday, minute } : null;
+    const date = `${values.year}-${values.month}-${values.day}`;
+    return weekday > 0 && Number.isInteger(minute) ? { weekday, date, minute } : null;
   } catch {
     return null;
   }
-}
-export function businessOpenState(
-  details: BusinessDetails | null | undefined,
-  now: Date,
-): "open" | "closed" | null {
-  const local = details?.hours ? businessLocalTime(details.timezone, now) : null;
-  const day = local && details?.hours?.find((entry) => entry.weekday === local.weekday);
-  if (!local || !day) return null;
-  return day.windows.some(
-    (window) => window.startMinute <= local.minute && local.minute < window.endMinute,
-  )
-    ? "open"
-    : "closed";
 }

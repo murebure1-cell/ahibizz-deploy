@@ -78,6 +78,8 @@ export class AccountAccessError extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
+    /** Seconds until a full limit (429) opens again, for the Retry-After header. */
+    readonly retryAfter?: number,
   ) {
     super("Account action could not be completed.");
   }
