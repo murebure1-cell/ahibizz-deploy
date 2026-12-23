@@ -296,6 +296,23 @@ export async function hideReviewInTransaction(
   await queueReviewRemoved(client, after);
   return true;
 }
+/**
+ * One review each: what the member wrote as a guest under the same address stops counting once
+ * she writes as a member, and keeps its row and history. `eligible` has seen that her address is
+ * confirmed; the business is locked, so a guest's link opened meanwhile (guest.ts) waits.
+ */
+async function withdrawGuestReview(client: Query, businessId: string, actor: CurrentAuthUser) {
+  await client.query(
+    `WITH guest AS (
+       UPDATE business_review SET withdrawn=true,version=version+1,updated_at=now()
+       WHERE business_id=$1 AND guest_email=lower($2) AND author_user_id IS NULL
+         AND guest_confirmed_at IS NOT NULL AND NOT withdrawn
+       RETURNING id,version,rating)
+     INSERT INTO business_review_event(id,review_id,actor_user_id,action,previous_version,next_version,previous_rating,next_rating)
+     SELECT gen_random_uuid(),id,$3,'withdraw',version-1,version,rating,rating FROM guest`,
+    [businessId, actor.email, actor.id],
+  );
+}
 /** Stores or replaces a proof; once the administration decided, it stays as it was. */
 export async function storeProof(
   client: Query,
@@ -431,6 +448,7 @@ export function createReviewsService({
         ).rows[0];
       }
       if (!after) fail(409, "VERSION_CONFLICT");
+      if (action === "save") await withdrawGuestReview(client, businessId, actor);
       if (action === "save" && !before) await queueReviewNotice(client, after.id);
       if (action === "moderate" && v.hidden) await queueReviewRemoved(client, after);
       return record(

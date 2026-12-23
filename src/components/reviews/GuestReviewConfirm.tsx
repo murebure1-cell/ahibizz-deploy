@@ -15,6 +15,7 @@ type State =
   | { step: "busy"; token: string }
   | { step: "published"; businessId: string }
   | { step: "expired" }
+  | { step: "exists" }
   | { step: "failed"; token: string };
 
 /** Reads `#k=` once, removes it from the address bar and publishes on one tap. */
@@ -46,7 +47,9 @@ export function GuestReviewConfirm({ api: provided }: { api?: ReviewsApi }) {
       setState(
         error instanceof ReviewsClientError && (error.status === 410 || error.status === 400)
           ? { step: "expired" }
-          : { step: "failed", token },
+          : error instanceof ReviewsClientError && error.code === "REVIEW_EXISTS"
+            ? { step: "exists" }
+            : { step: "failed", token },
       );
     }
   }
@@ -75,6 +78,12 @@ export function GuestReviewConfirm({ api: provided }: { api?: ReviewsApi }) {
         <p className={rowStyles.infoCard} role="alert">
           {t(
             "Link je istekao ili je već iskorišten. Ako je recenzija objavljena, vidi je na stranici djelatnosti.",
+          )}
+        </p>
+      ) : state.step === "exists" ? (
+        <p className={rowStyles.infoCard} role="alert">
+          {t(
+            "Sa svog naloga već imaš recenziju ove djelatnosti, pa ova nije objavljena. Broji se jedna recenzija po osobi.",
           )}
         </p>
       ) : state.step === "reading" ? null : (

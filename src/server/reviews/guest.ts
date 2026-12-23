@@ -52,6 +52,16 @@ const decoy = (): GuestReviewSent => ({
   uploadToken: randomBytes(32).toString("base64url"),
 });
 
+/** One review each: a member with this confirmed address already reviewed the business. */
+async function memberReviewed(client: PoolClient, businessId: string, email: string) {
+  const member = await client.query(
+    `SELECT 1 FROM business_review r JOIN auth_user u ON u.id=r.author_user_id
+     WHERE r.business_id=$1 AND lower(u.email)=$2 AND u."emailVerified" AND NOT r.withdrawn`,
+    [businessId, email],
+  );
+  return Boolean(member.rowCount);
+}
+
 export function createGuestReviews(pool: Pool, options: { secret: string; now?: () => number }) {
   const hmac = (value: string) => createHmac("sha256", options.secret).update(value).digest("hex");
 
@@ -95,13 +105,7 @@ export function createGuestReviews(pool: Pool, options: { secret: string; now?: 
         if (!target) fail(404, "BUSINESS_NOT_FOUND");
         // The owner's own address: nothing is stored, and the answer looks the same.
         if (target.ownerEmail === review.email) return decoy();
-        // A member who already reviewed this business under the same address: one review each.
-        const member = await client.query(
-          `SELECT 1 FROM business_review r JOIN auth_user u ON u.id=r.author_user_id
-           WHERE r.business_id=$1 AND lower(u.email)=$2 AND NOT r.withdrawn`,
-          [businessId, review.email],
-        );
-        if (member.rowCount) return decoy();
+        if (await memberReviewed(client, businessId, review.email)) return decoy();
         const existing = (
           await client.query<{ id: string; confirmed: boolean }>(
             `SELECT id, guest_confirmed_at IS NOT NULL AS confirmed FROM business_review
@@ -184,7 +188,10 @@ export function createGuestReviews(pool: Pool, options: { secret: string; now?: 
       });
     },
 
-    /** Publishes the review whose link was opened. An unknown, used or expired link is gone. */
+    /**
+     * Publishes the review whose link was opened. An unknown, used or expired link is gone. The
+     * link proves the address is hers, so she is told when she has already reviewed as a member.
+     */
     async confirm(input: unknown, sender: string | null = null) {
       if (
         !input ||
@@ -203,16 +210,34 @@ export function createGuestReviews(pool: Pool, options: { secret: string; now?: 
         if (retryAfter !== null) fail(429, "RATE_LIMITED");
       }
       return transaction(pool, async (client) => {
+        const hash = reviewTokenHash(value);
+        // Locked in the order of a member's save (owner, business, review): whichever of the two
+        // comes second waits, and then sees the other's review.
+        const target = (
+          await client.query<{ business: string; owner: string }>(
+            `SELECT b.id AS business, b.owner_user_id AS owner FROM business_review_guest_link l
+             JOIN business_review r ON r.id=l.review_id JOIN directory_business b ON b.id=r.business_id
+             WHERE l.token_hash=$1`,
+            [hash],
+          )
+        ).rows[0];
+        if (!target) fail(410, "LINK_EXPIRED");
+        await client.query("SELECT 1 FROM auth_user WHERE id=$1 FOR KEY SHARE", [target.owner]);
+        await client.query("SELECT 1 FROM directory_business WHERE id=$1 FOR SHARE", [
+          target.business,
+        ]);
         const link = (
-          await client.query<{ review_id: string; business_id: string }>(
-            `SELECT l.review_id, r.business_id FROM business_review_guest_link l
+          await client.query<{ review_id: string; business_id: string; guest_email: string }>(
+            `SELECT l.review_id, r.business_id, r.guest_email FROM business_review_guest_link l
              JOIN business_review r ON r.id=l.review_id
              WHERE l.token_hash=$1 AND l.token_expires_at > now() AND r.guest_confirmed_at IS NULL
              FOR UPDATE OF l, r`,
-            [reviewTokenHash(value)],
+            [hash],
           )
         ).rows[0];
         if (!link) fail(410, "LINK_EXPIRED");
+        if (await memberReviewed(client, link.business_id, link.guest_email))
+          fail(409, "REVIEW_EXISTS");
         await client.query(
           `UPDATE business_review SET guest_confirmed_at=now(), version=version+1, updated_at=now()
            WHERE id=$1`,
