@@ -3,14 +3,14 @@ import { contactBlocked } from "./account-blocks";
 import { AccountAccessError } from "./auth/accounts";
 import { countAttempt } from "./auth/attempt-limit";
 
-/** New requests of one member in an hour, and her unanswered ones at one business. */
+/** New requests of one member in an hour, and the unanswered ones at one business. */
 export const requestLimits = { perHour: 20, waitingAtBusiness: 5 };
 
 /**
  * What a member's new request for an appointment, a stay or a vehicle must pass; the three kinds
- * count together. Called in the request's own transaction, after its replay was looked up and
- * with her row locked: a repeat is never refused, two requests at once cannot both take the last
- * place, and one refused further on is not counted. The owner's own entries never come here.
+ * count together. Called in the request's own transaction, after its replay was looked up and with
+ * the member's row locked: a repeat is never refused, two requests at once cannot both take the
+ * last place, and one refused further on is not counted. The owner's own entries never come here.
  */
 export async function admitRequest(
   client: Pick<PoolClient, "query">,

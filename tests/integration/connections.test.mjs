@@ -1372,7 +1372,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             name: "Same public name",
             open: false,
           });
-          // Others and guests see the profile as before, and the one who blocked still opens hers.
+          // Others and guests see the profile as before, and the one who blocked still opens the other.
           assert.deepEqual(await open(businessPerson, bob.headers), shown);
           assert.deepEqual(await open(businessPerson, {}), shown);
           assert.deepEqual(await found(bob.user.id), [3, true]);
@@ -1389,7 +1389,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             true,
           );
 
-          // The other way round: whom alice blocked she still finds and opens.
+          // The other way round: alice still finds and opens whoever alice blocked.
           await block(businessPerson, alice.user.id, false);
           await block(alice.user.id, businessPerson, true);
           assert.deepEqual(await open(businessPerson, alice.headers), shown);
