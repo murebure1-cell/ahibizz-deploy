@@ -68,7 +68,8 @@ test("Sunday's night runs into Monday, and whole days are not nights", () => {
     weekSpans(always).map((day) => day.length),
     [1, 1, 1, 1, 1, 1, 1],
   );
-  assert.equal(spanLabel(span(0, 1440)), "00:00–00:00");
+  assert.equal(spanLabel(span(0, 1440)), "00:00–24:00");
+  assert.equal(spanLabel(span(1080, 1440)), "18:00–00:00");
   // An evening to midnight followed by a long morning is two days' work, not one night.
   const morning = weekSpans(hours([[1200, 1440]], [[0, 1300]]));
   assert.deepEqual(morning[0], [span(1200, 1440)]);

@@ -64,9 +64,10 @@ export function weekWindows(week: readonly (readonly HoursSpan[])[]): BusinessHo
   }));
 }
 
-/** "08:00–22:00"; midnight at the end reads "00:00". */
+/** "08:00–22:00"; midnight at the end reads "00:00", and a day round the clock "00:00–24:00". */
 export function spanLabel(span: HoursSpan): string {
-  return `${businessTimeLabel(span.startMinute)}–${businessTimeLabel(span.endMinute % 1440)}`;
+  const end = span.startMinute === 0 && span.endMinute === 1440 ? 1440 : span.endMinute % 1440;
+  return `${businessTimeLabel(span.startMinute)}–${businessTimeLabel(end)}`;
 }
 
 export type HoursNow = {

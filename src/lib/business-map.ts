@@ -113,22 +113,30 @@ function centre(pins: MapPin[]) {
   };
 }
 
+/** Two spellings of one town are one: "Bihac" is "Bihać", as for the directory's filter (`inCity`). */
 function cityKey(name: string) {
-  return name.toLocaleLowerCase("bs");
+  return name.toLocaleLowerCase("bs").replaceAll("đ", "dj").normalize("NFD").replace(/\p{M}/gu, "");
+}
+/** The spelling most of them use; of two used alike, the one with our letters. */
+function cityName(pins: MapPin[]) {
+  const used = new Map<string, number>();
+  for (const { city } of pins) if (city) used.set(city, (used.get(city) ?? 0) + 1);
+  const marked = (name: string) => Number(cityKey(name) !== name.toLocaleLowerCase("bs"));
+  return [...used].sort((a, b) => b[1] - a[1] || marked(b[0]) - marked(a[0]))[0]?.[0] ?? "";
 }
 
 /** Cities with their business count and the average point, for "fly to city" buttons. */
 export function mapCities(pins: MapPin[]): MapCity[] {
-  const groups = new Map<string, { name: string; pins: MapPin[] }>();
+  const groups = new Map<string, MapPin[]>();
   for (const pin of pins) {
     if (!pin.city) continue;
     const key = cityKey(pin.city);
-    const group = groups.get(key) ?? { name: pin.city, pins: [] };
-    group.pins.push(pin);
-    groups.set(key, group);
+    const members = groups.get(key) ?? [];
+    members.push(pin);
+    groups.set(key, members);
   }
   return [...groups.values()]
-    .map(({ name, pins: members }) => ({ name, count: members.length, ...centre(members) }))
+    .map((members) => ({ name: cityName(members), count: members.length, ...centre(members) }))
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "bs"));
 }
 
