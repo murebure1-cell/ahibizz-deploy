@@ -188,7 +188,7 @@ export function BusinessToday({ accountId, active }: { accountId: string; active
                 )}
                 {group.total > group.entries.length && (
                   <Link href={href} prefetch={false}>
-                    Prikaži sve ({group.total})
+                    {t("Prikaži sve ({count})", { count: group.total })}
                   </Link>
                 )}
                 {group.pending > 0 && (
@@ -214,7 +214,7 @@ export function BusinessToday({ accountId, active }: { accountId: string; active
               href={businessInquiryPath(data.inquiries.threadId)}
               prefetch={false}
             >
-              <Icon name="message" /> Nepročitani poslovni upiti{" "}
+              <Icon name="message" /> {t("Nepročitani poslovni upiti")}{" "}
               <strong>{data.inquiries.count}</strong>
               <Icon name="chevron" />
             </Link>

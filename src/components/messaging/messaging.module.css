@@ -38,7 +38,7 @@
 
 .layout {
   display: grid;
-  grid-template-columns: clamp(280px, 36%, 380px) minmax(0, 1fr);
+  grid-template-columns: clamp(300px, 36%, 380px) minmax(0, 1fr);
   min-height: 410px;
   height: clamp(410px, 72dvh, 760px);
   border: 1px solid var(--line);
@@ -64,9 +64,10 @@
 }
 .inboxTitle {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: 0 var(--space-3);
   min-width: 0;
   padding-inline: var(--space-1);
 }
@@ -202,6 +203,12 @@
 /* Whose conversations: the shared segmented control (ui/rows.module.css .segment). */
 .pills.pills {
   margin: 0;
+}
+/* Its own small letters again: the rule for every button of this screen would cover them. */
+.pills.pills > button {
+  font-size: var(--fs-meta);
+  line-height: 18px;
+  font-weight: var(--fw-bold);
 }
 /* Unread customer messages wait under "Moje djelatnosti". */
 .waitingDot {

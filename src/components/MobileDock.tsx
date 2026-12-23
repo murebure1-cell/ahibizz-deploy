@@ -1,18 +1,21 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { type CSSProperties, useState, useSyncExternalStore } from "react";
 import { accountShortcuts } from "../lib/account-shortcuts";
 import { homePath } from "../lib/front-page";
-import { administrationAccountShown, subscribeAdministrationAccount } from "../lib/header-access";
+import { dockAccountShown, noDockAccount, subscribeDockAccount } from "../lib/header-access";
 import {
   dockDestinationsFor,
   headerCurrentDestination,
   navigation,
 } from "../lib/header-navigation";
+import { UnreadDot, UnreadThreads } from "./account/UnreadDot";
 import { logoSymbol } from "./brand/logo-paths";
-import { Icon } from "./Icon";
+import { dockIcons } from "./dock-icons";
+import { Icon, type IconName } from "./Icon";
 import { useT } from "./i18n/LocaleProvider";
 import styles from "./mobile-dock.module.css";
 
@@ -41,14 +44,48 @@ const sectionRoots = [
 ];
 const fullScreenFlows = ["/nalog/aplikacija"];
 
+/** An icon in the bar's line, 2 px on the screen whatever its size; its filled shape while open. */
+function DockIcon({ name, open }: { name: IconName; open: boolean }) {
+  const icon = dockIcons[name];
+  if (!icon) return <Icon name={name} width={25} height={25} strokeWidth={2} />;
+  return (
+    <svg
+      width={icon.size}
+      height={icon.size}
+      viewBox="0 0 256 256"
+      fill="currentColor"
+      stroke={open ? undefined : "currentColor"}
+      strokeWidth={open ? undefined : (2 * 256) / icon.size - 16}
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d={open ? icon.full : icon.line} />
+    </svg>
+  );
+}
+/** The person's own picture, and the icon while there is none or it does not arrive. */
+function OwnPicture({ src, open }: { src: string | null; open: boolean }) {
+  const [missing, setMissing] = useState<string | null>(null);
+  if (!src || src === missing) return <DockIcon name="user" open={open} />;
+  return (
+    <Image src={src} alt="" width={30} height={30} unoptimized onError={() => setMissing(src)} />
+  );
+}
+
+/**
+ * The phone's bar as on the owner's picture of 2026-12-23, the same as the app's: a full pill, an
+ * oval that slides behind the open place, line icons in one ink, the logo's symbol in the middle
+ * and the person's own picture for Moj profil, with a red dot while a notification is unread.
+ */
 export function MobileDock() {
   const t = useT();
   const pathname = usePathname();
   const search = useSearchParams();
-  const administration = useSyncExternalStore(
-    subscribeAdministrationAccount,
-    administrationAccountShown,
-    () => false,
+  const { administration, photo } = useSyncExternalStore(
+    subscribeDockAccount,
+    dockAccountShown,
+    () => noDockAccount,
   );
   const dockDestinations = dockDestinationsFor(administration);
   const query = new URLSearchParams(search?.toString());
@@ -86,54 +123,57 @@ export function MobileDock() {
                 ? navigation.search
                 : null;
   const activeIndex = dockDestinations.findIndex(({ href }) => href === active);
-  // Each move from one destination to another restarts the dot's stretch (mobile-dock.module.css);
-  // the first appearance and a fade out do not count as a move.
-  const [move, setMove] = useState({ index: activeIndex, count: 0 });
-  if (move.index !== activeIndex)
-    setMove({
-      index: activeIndex,
-      count: move.count + (move.index >= 0 && activeIndex >= 0 ? 1 : 0),
-    });
+  // While no place of the bar is open the oval fades where it last stood.
+  const [stood, setStood] = useState(Math.max(activeIndex, 0));
+  if (activeIndex >= 0 && stood !== activeIndex) setStood(activeIndex);
   if (hidden) return null;
   return (
     <nav className={styles.dock} aria-label={t("Glavna mobilna navigacija")} data-mobile-dock>
-      {dockDestinations.map(({ href, label, icon }) => (
-        <Link
-          href={href}
-          key={href}
-          prefetch={false}
-          aria-current={active === href ? "page" : undefined}
-          className={styles.link}
-          data-publish={href === navigation.publish || undefined}
-        >
-          <span className={styles.glyph}>
-            {/* In the middle the logo's symbol, as drawn on the dock. */}
-            {href === navigation.search && !administration ? (
-              <svg
-                className={styles.appIcon}
-                viewBox="218 248 132 132"
-                fill="currentColor"
-                aria-hidden="true"
-                focusable="false"
-              >
-                {logoSymbol.map((path) => (
-                  <path key={path.transform} transform={path.transform} d={path.d} />
-                ))}
-              </svg>
-            ) : (
-              <Icon name={icon} />
-            )}
-          </span>
-          <span>{t(label)}</span>
-        </Link>
-      ))}
       <span
         aria-hidden="true"
-        className={styles.dot}
+        className={styles.oval}
         data-visible={activeIndex >= 0 || undefined}
-        data-move={move.count > 0 ? move.count % 2 : undefined}
-        style={{ "--dock-index": Math.max(activeIndex, 0) } as CSSProperties}
+        style={{ "--dock-index": stood } as CSSProperties}
       />
+      {dockDestinations.map(({ href, label, icon }) => {
+        const open = active === href;
+        return (
+          <Link
+            href={href}
+            key={href}
+            prefetch={false}
+            aria-current={open ? "page" : undefined}
+            className={styles.link}
+          >
+            {/* The name stays for screen readers and voice control; the bar shows icons only. */}
+            <span className={styles.name}>{t(label)}</span>
+            <span className={styles.glyph}>
+              {href === navigation.search && !administration ? (
+                <svg
+                  width={27}
+                  height={27}
+                  viewBox="218 248 132 132"
+                  fill="currentColor"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  {logoSymbol.map((path) => (
+                    <path key={path.transform} transform={path.transform} d={path.d} />
+                  ))}
+                </svg>
+              ) : href === navigation.account ? (
+                <span className={styles.me}>
+                  <OwnPicture src={photo} open={open} />
+                  <UnreadDot placement="dock" />
+                </span>
+              ) : (
+                <DockIcon name={icon} open={open} />
+              )}
+              {href === navigation.messages && <UnreadThreads className={styles.count} />}
+            </span>
+          </Link>
+        );
+      })}
     </nav>
   );
 }

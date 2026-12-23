@@ -1,0 +1,371 @@
+/* "Kartica člana": the person, what was agreed, and everything that happened, newest first. */
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.person {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 18px;
+}
+.person h1 {
+  margin: 0;
+  font-size: 30px;
+  line-height: 35px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.person p {
+  margin: 3px 0 0;
+  color: var(--ui-muted);
+  font-size: 15px;
+  line-height: 21px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tiles {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 8px;
+}
+.tiles > :is(a, button) {
+  display: flex;
+  height: 64px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font: inherit;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.tiles svg {
+  color: var(--ui-accent);
+}
+
+/* One thing to decide or to remember: an icon, two lines, and what to do about it. */
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  border-radius: 20px;
+  background: var(--ui-surface);
+}
+.strip > svg {
+  color: var(--ui-warning);
+}
+.strip > button:not(.words) {
+  padding: 0 18px;
+  font-size: 15px;
+}
+.strip[data-tone="danger"] > svg {
+  color: var(--ui-danger);
+}
+.words {
+  display: flex;
+  flex: 1;
+  min-width: 200px;
+  flex-direction: column;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ui-text);
+  font: inherit;
+  text-align: start;
+}
+button.words {
+  cursor: pointer;
+}
+.words strong {
+  font-size: 15px;
+  line-height: 21px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.words span {
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+}
+.words span[data-due] {
+  color: var(--ui-warning);
+}
+
+.composer {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 6px 6px 18px;
+  border-radius: 20px;
+  background: var(--ui-surface);
+}
+.composer:focus-within {
+  box-shadow: 0 0 0 2px var(--ui-focus);
+}
+.composer textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 58px;
+  max-height: 40dvh;
+  padding: 12px 12px 4px 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ui-text);
+  field-sizing: content;
+  font: inherit;
+  font-size: 15px;
+  line-height: 21px;
+  font-weight: 500;
+  resize: none;
+}
+.composer textarea::placeholder {
+  color: var(--ui-subtle);
+  opacity: 1;
+}
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.days {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.days input {
+  box-sizing: border-box;
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-input);
+  color: var(--ui-text-secondary);
+  color-scheme: inherit;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.historyHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.historyHead h2 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.events {
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  border-radius: 20px;
+  background: var(--ui-surface);
+  list-style: none;
+}
+.event {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 13px 18px;
+  color: var(--ui-text);
+  text-decoration: none;
+}
+.events > li:not(:last-child) > .event {
+  border-block-end: 1px solid var(--ui-border);
+}
+.event > :first-child {
+  display: flex;
+  width: 28px;
+  height: 24px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  color: var(--ui-muted);
+}
+.event > [data-tone="danger"]:first-child {
+  color: var(--ui-danger);
+}
+.happened {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+.happened strong {
+  font-size: 15px;
+  line-height: 21px;
+  font-weight: 600;
+}
+.happened span {
+  color: var(--ui-text-secondary);
+  font-size: 14px;
+  line-height: 19px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.event time {
+  flex: none;
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 22px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.event > svg {
+  align-self: center;
+  color: var(--ui-border-strong);
+}
+@media (hover: hover) and (pointer: fine) {
+  a.event:hover {
+    background: var(--ui-hover);
+  }
+}
+:is(.tiles > :is(a, button), .words, .event):focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+a.event:focus-visible {
+  outline-offset: -3px;
+}
+
+/* The list of actions in the sheet stands on the sheet's own colour, one step lighter. */
+.menu > * {
+  background: var(--ui-surface-soft);
+}
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.confirm p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+@media (min-width: 901px) {
+  .top > button,
+  .tiles,
+  .event > svg {
+    display: none;
+  }
+}
+@media (max-width: 900px) {
+  .head {
+    justify-content: center;
+  }
+  .person {
+    flex-direction: column;
+    gap: 6px;
+    text-align: center;
+  }
+  .person h1 {
+    font-size: 26px;
+    line-height: 30px;
+  }
+  .person p {
+    margin: 6px 0 0;
+    font-size: 14px;
+    line-height: 19px;
+  }
+  /* The note opens with the fourth tile. */
+  .composer:not([data-open]) {
+    display: none;
+  }
+  .strip {
+    gap: 12px;
+    padding: 11px 16px;
+  }
+  .words {
+    min-width: 0;
+  }
+  /* On a phone the row itself moves the day, and what ends it is plain green text. */
+  .strip > .done:not(.words) {
+    padding: 0;
+    background: none;
+    color: var(--ui-accent-text);
+    font-size: 15px;
+  }
+  .words strong {
+    font-weight: 600;
+  }
+  .historyHead {
+    margin-block-end: -8px;
+    padding: 0 4px;
+  }
+  .historyHead h2 {
+    font-size: 18px;
+    line-height: 23px;
+  }
+  .event {
+    position: relative;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 16px;
+  }
+  /* As drawn for a phone, the line starts after the icon. */
+  .events > li:not(:last-child) > .event {
+    border: 0;
+  }
+  .events > li:not(:last-child) > .event::after {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline: 56px 0;
+    height: 1px;
+    background: var(--ui-border);
+    content: "";
+  }
+  .happened {
+    gap: 0;
+  }
+  .happened span {
+    color: var(--ui-muted);
+    font-size: 13px;
+    line-height: 18px;
+  }
+  .event time {
+    font-size: 14px;
+    line-height: 19px;
+  }
+}

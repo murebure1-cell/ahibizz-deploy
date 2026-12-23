@@ -15,7 +15,7 @@ import {
 import { createDodoClient } from "../../src/server/billing/dodo.ts";
 import { accountLapsed, startFreeTerm } from "../../src/server/billing/free-term.ts";
 import { createWebhookHandler } from "../../src/server/billing/http.ts";
-import { listInvoices } from "../../src/server/billing/invoices.ts";
+import { listCreditPurchases, listInvoices } from "../../src/server/billing/invoices.ts";
 import {
   cancelMembership,
   cancelScheduledMembershipChange,
@@ -3151,6 +3151,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           assert.equal(partial.row.user_id, "kr1");
           assert.equal(await balance("kr1"), 100);
           assert.equal((await creditRow(kr1.orderId)).status, "paid");
+          assert.equal((await listCreditPurchases(pool, "kr1", config)).length, 1);
           await send("refund.succeeded", refund(1, 511), { when: at(1) });
           assert.equal(await balance("kr1"), 100);
           // The rest would round to 101; only the 100 still held are taken.
@@ -3167,6 +3168,34 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
               ["refund", -100, "refund:ref_kr1_2"],
             ],
           );
+        },
+      );
+
+      await t.test(
+        "credits: the packs that stay paid are listed for their member alone",
+        async () => {
+          const bought = await one(
+            "SELECT order_id, created_at FROM credit_ledger WHERE user_id='kr2'",
+          );
+          assert.deepEqual(await listCreditPurchases(pool, "kr2", config), [
+            {
+              id: bought.order_id,
+              paidAt: bought.created_at.toISOString(),
+              credits: 200,
+              kmPrice: 20,
+            },
+          ]);
+          // Refunded in full, held, or bought in the other mode: no purchase that stands.
+          for (const [user, mode] of [
+            ["kr1", "test"],
+            ["kr3", "test"],
+            ["kr2", "live"],
+          ])
+            assert.deepEqual(
+              await listCreditPurchases(pool, user, { mode }),
+              [],
+              `${user} ${mode}`,
+            );
         },
       );
 

@@ -1,6 +1,5 @@
 import { homeFeaturedPath } from "./admin-navigation";
 import { readBannerBusiness } from "./home-banner";
-import { msg } from "./i18n/translate";
 
 export { homeFeaturedPath };
 
@@ -90,13 +89,13 @@ export function featuredAfter(
 
 /** What the page says after an action, by the word in the address. */
 export const homeFeaturedNotices = {
-  dodano: { text: msg("Djelatnost je dodana."), bad: false },
-  uklonjeno: { text: msg("Djelatnost je uklonjena s početne."), bad: false },
-  pomjereno: { text: msg("Redoslijed je sačuvan."), bad: false },
-  puno: { text: msg("Na početnoj mogu stajati najviše tri djelatnosti."), bad: true },
-  vec: { text: msg("Ta djelatnost je već istaknuta."), bad: true },
-  djelatnost: { text: msg("Ta djelatnost nije objavljena ili ne postoji."), bad: true },
-  provjeri: { text: msg("Izmjena nije sačuvana. Pokušaj ponovo."), bad: true },
+  dodano: { text: "Djelatnost je dodana.", bad: false },
+  uklonjeno: { text: "Djelatnost je uklonjena s početne.", bad: false },
+  pomjereno: { text: "Redoslijed je sačuvan.", bad: false },
+  puno: { text: "Na početnoj mogu stajati najviše tri djelatnosti.", bad: true },
+  vec: { text: "Ta djelatnost je već istaknuta.", bad: true },
+  djelatnost: { text: "Ta djelatnost nije objavljena ili ne postoji.", bad: true },
+  provjeri: { text: "Izmjena nije sačuvana. Pokušaj ponovo.", bad: true },
 } as const;
 export type HomeFeaturedNotice = keyof typeof homeFeaturedNotices;
 export function homeFeaturedNotice(value: unknown): HomeFeaturedNotice | null {

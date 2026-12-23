@@ -242,13 +242,15 @@ test("with billing off the administration asks nothing of billing", () => {
     read("src/app/(public)/administracija/page.tsx"),
     /billing=\{billingConfiguration\(\)\?\.mode \?\? null\}/,
   );
+  const dashboard = read("src/components/admin/AdminDashboard.tsx");
+  assert.match(dashboard, /<Memberships accountId=\{accountId\} billing=\{billing\} \/>/);
+  assert.match(dashboard, /<AdminPayments accountId=\{accountId\} billing=\{billing\} \/>/);
+  // No address, no request: null is what `useAdminResource` does not ask for.
   assert.match(
-    read("src/components/admin/AdminDashboard.tsx"),
-    /<Memberships accountId=\{initial\.id\} billing=\{billing\} \/>/,
+    read("src/components/admin/AdminPayments.tsx"),
+    /useAdminResource\(\s*accountId,[^;]*\bbilling && `\/api\/admin\/uplate/,
   );
-  const hook = read("src/components/admin/MembershipBilling.tsx");
-  assert.match(hook, /if \(!enabled\) return;\s+read\(\)/);
-  assert.match(read("src/components/admin/Memberships.tsx"), /billing: billingMode = null/);
+  assert.match(read("src/components/admin/admin-data.ts"), /if \(!path\) return;/);
 });
 
 test("more than five orders in ten minutes are refused, and the screen says so plainly", () => {
@@ -403,23 +405,28 @@ test("the frame's language follows the request, and no preference means Bosnian,
   assert.equal(billingFrameLanguage(locale({ "accept-language": "*" })), "hr");
 });
 
-test("the administration's overview follows the billing mode the server rendered with", () => {
-  const overview = read("src/components/admin/AdminOverview.tsx");
-  assert.match(
-    overview,
-    /billing \? `Naplata uključena · Dodo \(\$\{billing\}\)` : "Naplata isključena"/,
-  );
-  assert.match(
-    overview,
-    /Rok članarine i besplatne godine: bez podataka\. Čeka odluku od kada teče članarina\./,
-  );
-  assert.match(overview, /Rok članarine i besplatne godine je u „Članarine”, kolona „Naplata”\./);
-  assert.match(read("src/components/admin/AdminDashboard.tsx"), /billing=\{billing\}\s+\/>/);
-  // The membership screen words itself by the mode it was given, not by what has loaded.
+test("the administration's screens word themselves by the mode the server rendered with", () => {
+  // The mode given, not what has loaded: the words are right before the first answer.
   const memberships = read("src/components/admin/Memberships.tsx");
-  assert.match(memberships, /const mode = billingMode \?\? billing\?\.mode \?\? null;/);
-  assert.match(memberships, /\{!mode && \(/);
-  assert.doesNotMatch(memberships, /\{!billing && \(/);
+  assert.match(memberships, /\{billing !== "live" && \(/);
+  assert.match(
+    memberships,
+    /Naplata je isključena\. Članarina se mijenja ručno, na kartici člana\./,
+  );
+  assert.match(memberships, /\.\.\.\(billing\s+\? \[/);
+  const payments = read("src/components/admin/AdminPayments.tsx");
+  assert.match(payments, /if \(!billing\)\s+return/);
+  assert.match(payments, /\{billing === "test" && \(/);
+  for (const screen of [memberships, payments])
+    assert.match(screen, /Naplata radi u probnom načinu: uplate ovdje nisu pravi novac\./);
+});
+
+test("resolving a held payment is a note, and the screen never says that it releases anything", () => {
+  const sheet = read("src/components/admin/MembershipBilling.tsx");
+  assert.match(sheet, /"\/api\/checkout\/admin\/resolve"/);
+  assert.match(sheet, /disabled=\{saving \|\| !note\.trim\(\)\}/);
+  assert.match(sheet, /Ovim se samo bilježi šta je utvrđeno\. Ništa se ne uključuje/);
+  assert.doesNotMatch(sheet, /oslobo|pust|odobri/i);
 });
 
 // What the second probe (a full-access test key, 2026-12-06) left to fix.

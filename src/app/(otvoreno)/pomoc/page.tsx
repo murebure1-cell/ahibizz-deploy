@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { HelpDesk } from "../../../components/content-hub/HelpDesk";
 import styles from "../../../components/content-hub/help-desk.module.css";
 import { Row, rowStyles, ScreenBar } from "../../../components/ui/Rows";
+import { ownQuestionsPath } from "../../../lib/activity";
 import { helpTopic, reportHelpPath } from "../../../lib/help-center";
 import { msg } from "../../../lib/i18n/translate";
 import { getAccountService } from "../../../server/auth/accounts";
@@ -48,6 +49,9 @@ export default async function HelpPage({
       />
       <nav className={rowStyles.group} aria-label={t("Dodatni izvori pomoći")}>
         <div className={rowStyles.card}>
+          {account && !closed && (
+            <Row href={ownQuestionsPath} icon="message" title={t("Moja pitanja")} />
+          )}
           {!closed && <Row href="/blog" icon="book" title={t("Vodiči na blogu")} />}
           <Row href="/pravila-zajednice" icon="doc" title={t("Pravila zajednice")} />
           <Row href="/privatnost" icon="lock" title={t("Privatnost")} />

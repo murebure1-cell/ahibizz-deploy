@@ -51,21 +51,13 @@ export type InvestmentAmountId = (typeof investmentAmounts)[number]["id"];
 
 /** Where an application stands for the administration. A new one is "new". */
 export const investorStatuses = [
-  { id: "new", label: msg("Nova") },
-  { id: "contacted", label: msg("Kontaktirana") },
-  { id: "accepted", label: msg("Prihvaćena") },
-  { id: "declined", label: msg("Odbijena") },
+  { id: "new", label: "Nova" },
+  { id: "contacted", label: "Kontaktirana" },
+  { id: "accepted", label: "Prihvaćena" },
+  { id: "declined", label: "Odbijena" },
 ] as const;
 
 export type InvestorStatus = (typeof investorStatuses)[number]["id"];
-
-/** The mark a state gets at the end of a row (ui/Rows): waiting, done or neither. */
-export const investorStatusPill: Record<InvestorStatus, "ok" | "wait" | "off"> = {
-  new: "wait",
-  contacted: "off",
-  accepted: "ok",
-  declined: "off",
-};
 
 export function investorStatus(value: unknown): InvestorStatus | null {
   return investorStatuses.find((status) => status.id === value)?.id ?? null;

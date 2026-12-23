@@ -60,16 +60,27 @@ test("a send key is a stable, valid UUID apart from the request id", () => {
   assert.notEqual(key, sendKey("2b4e28ba-2fa1-41d2-883f-0016d3cca427"));
 });
 
-test("a message request has exactly a business, a text and a request id", () => {
+test("a message request has exactly one recipient, a text and a request id", () => {
   const valid = {
     businessId: "1b4e28ba-2fa1-41d2-883f-0016d3cca427",
     body: "  Trenutno si najposjećeniji profil. ",
     requestId: "2b4e28ba-2fa1-41d2-883f-0016d3cca427",
   };
+  const { businessId, requestId } = valid;
   assert.deepEqual(readAdminMessageInput(valid), {
-    ...valid,
+    target: { kind: "business", targetId: businessId },
     body: "Trenutno si najposjećeniji profil.",
+    requestId,
   });
+  // A member who has no business yet is written to as a person; one of the two, never both.
+  const person = { memberId: "user_1", body: "Treba li ti pomoć?", requestId };
+  assert.deepEqual(readAdminMessageInput(person), {
+    target: { kind: "person", targetId: "user_1" },
+    body: person.body,
+    requestId,
+  });
+  assert.equal(readAdminMessageInput({ ...person, businessId }), null);
+  assert.equal(readAdminMessageInput({ ...person, memberId: "../nalog" }), null);
   assert.equal(readAdminMessageInput({ ...valid, extra: true }), null);
   assert.equal(readAdminMessageInput({ ...valid, body: "" }), null);
   assert.equal(readAdminMessageInput({ ...valid, body: "x".repeat(2001) }), null);
@@ -122,7 +133,7 @@ test("only an owner may send, only to a published business, and nothing is writt
   assert.deepEqual(calls, []);
 
   const allowed = createAdminMessageHandler({
-    accounts: { adminMessageTarget: async () => ({ ownerName: "Vlasnik" }) },
+    accounts: { adminMessageTarget: async () => {} },
     messaging,
     baseURL: base,
   });

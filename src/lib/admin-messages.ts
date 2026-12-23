@@ -1,3 +1,5 @@
+import type { PositiveItem } from "./admin-overview";
+
 /**
  * Prepared messages the administration may send to a business owner. Nothing here is ever sent
  * by itself: the administrator opens the message, may change it, and presses Pošalji. It goes as
@@ -75,6 +77,31 @@ export function fillTemplate(id: MessageTemplateId, values: Record<string, strin
     if (!value) throw new Error(`missing_template_value:${name}`);
     return value;
   });
+}
+
+/** What deserves a word of praise: the line that says why, and the message prepared for it. */
+export function praise(item: PositiveItem): {
+  detail: string;
+  template: MessageTemplateId;
+  values: Record<string, string>;
+} {
+  if (item.kind === "termini")
+    return {
+      detail: `Najviše termina ove sedmice: ${item.value}`,
+      template: "termini",
+      values: { n: String(item.value) },
+    };
+  if (item.kind === "rast")
+    return {
+      detail: `Pregledi +${item.percent} % za 30 dana`,
+      template: "rast",
+      values: { p: String(item.percent ?? 0) },
+    };
+  return {
+    detail: `Najposjećeniji: ${item.category}${item.city ? `, ${item.city}` : ""} · ${item.value} pregleda za 7 dana`,
+    template: item.city ? "najposjeceniji" : "najposjeceniji-kategorija",
+    values: { kategorija: item.category, ...(item.city ? { grad: item.city } : {}) },
+  };
 }
 
 /** The longest message the administration may send, the same bound as the messaging service. */

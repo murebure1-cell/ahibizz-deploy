@@ -8,6 +8,7 @@ import { loadMigrations, runMigrations } from "../../scripts/migrate.mjs";
 import { sendBookingMail } from "../../src/server/booking-mail.ts";
 import { readNextAppointment } from "../../src/server/customer-next-appointment.ts";
 import { migrationVersions } from "../migration-versions.mjs";
+import { testAccountHome } from "./account-home-cases.mjs";
 import { testBusinessToday } from "./business-today-cases.mjs";
 import { integrationConfiguration } from "./postgres.test.mjs";
 import { testVehicleRentals } from "./rental-cases.mjs";
@@ -2509,6 +2510,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       );
 
       await testBusinessToday(t, { pool, accounts, operator, customer, business, baseURL });
+      await testAccountHome(t, { pool, accounts, operator, customer, baseURL });
       await testAccommodation(t, {
         pool,
         auth,

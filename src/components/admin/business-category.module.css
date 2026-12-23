@@ -1,82 +1,28 @@
-/* "Kategorije djelatnosti" (administration). Tokens only. */
-.search {
-  display: flex;
-  gap: 8px;
-  margin-block: 12px 8px;
-}
-.search input {
+/* "Kategorije": a business, its category and subcategory in one row; on a phone one under another. */
+.row {
+  display: grid;
   flex: 1;
-  min-width: 0;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-surface);
-  color: var(--ui-text);
-}
-.check {
-  display: flex;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) 80px;
   align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  color: var(--ui-muted);
-  font-size: 14px;
+  gap: 12px;
+  min-width: 0;
 }
-.error {
-  color: var(--ui-danger);
-}
-.list {
-  display: grid;
-  gap: 10px;
-  padding: 0;
-  list-style: none;
-}
-.list > li {
-  display: grid;
-  gap: 6px;
-  padding: 14px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-surface);
-  overflow-wrap: anywhere;
-}
-.city,
 .state {
   color: var(--ui-muted);
   font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
 }
-.state:empty {
-  display: none;
-}
-.selects {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.selects select {
-  flex: 1 1 220px;
-  min-width: 0;
-  min-height: 44px;
-  padding: 0 10px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-surface);
-  color: var(--ui-text);
-}
-/* The screen itself has no side padding; its own parts carry it, like the lead text. */
-.search,
-.check,
-.error,
-.list {
-  margin-inline: 16px;
-}
-
-/* In the table (drawing "Računar"): the two choices share the wider middle column. */
-.selects,
-.selectsHead {
-  flex: 1.6;
-  flex-direction: row;
-}
-ul .state:empty {
-  display: block;
+@media (max-width: 900px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+  }
+  .row > :first-child,
+  .state {
+    grid-column: 1 / -1;
+  }
+  .state:empty {
+    display: none;
+  }
 }

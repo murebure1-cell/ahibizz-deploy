@@ -81,15 +81,19 @@ na `ahibizz.com`.
 
 **Administracija, `/administracija` — rad s ljudima i djelatnostima [važi]**
 
-- Danas (šta čeka odluku), odobrenja naloga, pregled djelatnosti prije objave, nalozi,
-  djelatnosti, recenzije, zahtjevi i prijave, moderacija Reelsa, verifikacija profila,
-  poslani emailovi, uvoz prijava, lokacije.
+- Danas (šta čeka odluku), članovi, djelatnosti, prijave i pravila, članarine i brojke, sistem.
+  Raspored je u §8, a izvor svakog broja u `docs/ADMIN.md`.
+- **Kartica člana `/administracija/clanovi/[id]` (crtež od 23. 12. 2026.):** na jednom mjestu ko je
+  član, bilješke s podsjetnikom, šta je bilo s njim (historija), članarina i uplate, krediti,
+  djelatnosti i nalog. Odatle ide poruka, produženje članarine i verifikacija. Bilješke vidi samo
+  administracija; brišu se s nalogom.
+- **Odgovor na pitanje iz Pomoći** piše se u „Prijave i pravila”: „Pošalji i zatvori” šalje ga
+  članu na email i u obavijesti, a on ga čita na `/nalog/pitanja`.
 - **Pretprijave `/administracija/pretprijave` (odluka vlasnika od 29. 11. 2026.):** uvoz
   pripremljene datoteke kojim svaka ranije pretprijavljena osoba dobija nalog i svoju djelatnost
   kao nacrt, zatim odvojeno slanje jednog emaila tim osobama, te brisanje jedne pretprijave na
   zahtjev. Tri koraka, svaki na vlastiti pritisak i uz potvrdu na stranici; ništa se ne
-  pokreće samo. Do ekrana vodi red „Pretprijave” na početnoj administracije i link uz „Uvezi
-  prijave” među djelatnostima. Stariji „uvoz prijava” (`/administracija/uvoz-prijava`) ostaje:
+  pokreće samo. Ekran stoji pod Članovi. Stariji „uvoz prijava” (`/administracija/uvoz-prijava`) ostaje:
   on pravi samo djelatnosti pod administratorom i objavljuje ih.
 - **Tačke na mapi `/administracija/tacke-na-mapi` (odluka vlasnika od 5. 12. 2026.):** objavljene
   djelatnosti koje imaju adresu, a nemaju tačku na mapi, traže se jedna po jedna u Googleovom geokoderu.
@@ -103,10 +107,15 @@ na `ahibizz.com`.
 
 **Sadržaj (CMS), `/sadrzaj` — ono što posjetilac čita [važi]**
 
-- Pregled `/sadrzaj`, članci `/sadrzaj/clanci`, izgled početne `/sadrzaj/izgled`, kategorije
-  `/sadrzaj/kategorije`. Stare adrese (`/administracija/blog`, `/administracija/izgled`,
+- Sve je na jednom ekranu, „Sadržaj” u meniju administracije: web stranica (uređivač), izgled
+  početne `/sadrzaj/izgled`, baneri, blog `/sadrzaj/clanci`, pitanja i odgovori iz Pomoći
+  `/sadrzaj/pitanja`, prijevodi `/sadrzaj/prijevodi`, Reels, recenzije, akcije `/sadrzaj/akcije`,
+  Instagram i Facebook, emailovi. Kategorije `/sadrzaj/kategorije` stoje uz Djelatnosti. Stare
+  adrese (`/administracija/blog`, `/administracija/izgled`,
   `/administracija?odjeljak=kategorije`) preusmjeravaju ovamo.
-- Tekstovi centra za pomoć su još u kodu i nemaju uređivač.
+- Svaki tekst web stranice može se promijeniti i prevesti bez izdanja (tabela `content_text`,
+  migracija 0135; kako radi, piše u `docs/I18N.md`). Pravila zajednice se tu ne mijenjaju, jer ih
+  članovi prihvataju po verziji. Telefonska aplikacija i emailovi imaju svoje tekstove.
 
 Odluka o poddomenama, 25. 11. 2026.: ostajemo na putanjama. `admin.ahibizz.com` i
 `cms.ahibizz.com` su bili planirani, ali hosting kroz svoj panel služi samo cijele domene, a
@@ -197,7 +206,7 @@ Nova cjelina dobija isti raspored: `src/lib/<ime>.ts` (tipovi i putanje),
 - **Nadzor (od 23. 12. 2026., migracija 0132):** server jednom u minuti provjeri svaki pozadinski
   posao, slanje emaila i obavijesti i svoje odgovore. Kad nešto stane ili kad uplata bude zadržana,
   administracija dobije zvonce, push i email, jednom dnevno po kvaru. Šta radi, šta ne radi i greške
-  u zadnjih 30 dana piše na `/administracija/stanje` (Alati → Stanje sistema). Ekran koji pukne u
+  u zadnjih 30 dana piše na `/administracija/stanje` (Sistem). Ekran koji pukne u
   pregledniku ili u aplikaciji sam se javi serveru, bez podatka ko ga je gledao. Email koji se ne
   može poslati pokušava se oko sedam dana, a ne više 20 sati.
 - **Jezici:** bosanski je izvor; engleski, njemački, arapski (zdesna nalijevo) i turski su prevodi u
@@ -292,15 +301,15 @@ postoji na jednom mjestu; ako je u donjoj traci, nije i u listi. Adrese se ne mi
   svoju traku: Početna · Djelatnosti · Administracija · Sadržaj · Postavke. Pretraga djelatnosti
   se svuda zove „Djelatnosti” (traka, zaglavlje, ekrani).
 - **Zaglavlje na telefonu:** član vidi logo i zvono (obavijesti), bez ☰. Gost i nalog
-  administracije imaju ☰ koji otvara `/meni`. Na ekranima administracije zaglavlje ne ponavlja
-  ni ☰ ni zvono: administracija ima svoj „Meni” i svoje zvono upozorenja.
-- **Moj profil (`/nalog`) je jedino središte člana**, redom: kartica članarine (uredi profil,
-  kartica) → sljedeći termin (ako ga ima) → Moje djelatnosti (djelatnosti, „Objavi”, kartica
+  administracije imaju ☰ koji otvara `/meni`. Ekrani administracije nemaju ni zaglavlje ni
+  podnožje stranice, nego svoj meni.
+- **Moj profil (`/nalog`) je na telefonu jedino središte člana**, redom: kartica članarine (uredi
+  profil, kartica) → sljedeći termin (ako ga ima) → Moje djelatnosti (djelatnosti, „Objavi”, kartica
   „Danas u mojoj djelatnosti”; bez djelatnosti samo „Objavi djelatnost”, uz „Besplatno 12 mjeseci
   uz Basic” samo kad nalog ima taj besplatni rok) → Moj AhiBizz (Termini, Sačuvano, Prijatelji,
   Obavijesti, Bedževi) → Poslovanje, samo s djelatnošću (Moji reels, Analitika, Marketing,
   Sponzorisano) → Članarina (Moja članarina, Ahi krediti) → Uloge, samo ako ih nalog ima
-  (Inspekcija, Administracija ili Ulaz u administraciju, Odvojena administracija) → AhiBizz
+  (Inspekcija, Administracija ili Ulaz u administraciju, Ko vodi administraciju) → AhiBizz
   (Mapa svijeta, Reels, Blog, AHI zajednica, AHI Investment) → Pomoć i pravila (Pomoć i kontakt,
   O AhiBizzu, Pravila zajednice, Privatnost, Instaliraj aplikaciju, Doniraj) → Nalog (Postavke,
   Prebaci nalog) → Odjava. Poruke su u traci; brisanje naloga je u Postavkama. Brojevi na
@@ -308,14 +317,35 @@ postoji na jednom mjestu; ako je u donjoj traci, nije i u listi. Adrese se ne mi
 - **Postavke** drže samo postavke naloga, nikad mjesta: Nalog (Podaci naloga, Lozinka, Google
   nalog, Aktivne prijave) → Verifikacija → Jezik i izgled → Obavijesti → Privatnost (Vidljivost,
   Pogodnosti za sestre, Ko ti može pisati, Blokirani korisnici, Preuzmi svoje podatke) → Brisanje
-  naloga, samo i crveno na dnu. Odjava je na dnu Mog profila, ne u Postavkama.
+  naloga, samo i crveno na dnu. Odjava je na dnu Mog profila (na računaru u meniju naloga), ne u
+  Postavkama.
 - **`/meni` je samo za gosta i nalog administracije.** Gost: „Prijavi se” na vrhu → AhiBizz →
   Pomoć i pravila → Jezik i izgled. Nalog administracije: nalog, Prebaci nalog, AhiBizz, Pomoć i
   pravila, Jezik, Odjava (Administracija, Sadržaj i Postavke su u njegovoj traci). Prijavljenog
   člana server s `/meni` šalje na `/nalog` (vrata otvaranja ostaju prvi korak).
-- **Računar:** u zaglavlju Početna · Djelatnosti · Mapa · Reels, a član još Poruke i Moji termini.
-  Padajući meni naloga počinje s „Moj profil” (pregled `/nalog`, ne uređivanje), zatim iste
-  stavke i isti nazivi kao na telefonu, pa AhiBizz i Pomoć i pravila. Bez donje trake.
+- **Zaglavlje na računaru** (od 1000 px, crtež od 23. 12. 2026.): logo · Početna · Djelatnosti ·
+  Mapa · Reels, isto za gosta i člana. Desno član ima „Objavi djelatnost”, zvono s oznakom
+  nepročitanog i svoje inicijale, a gost izbor mjesta (od 1400 px), „Prijava”, „Napravi nalog”,
+  temu i ☰. Inicijali otvaraju meni naloga: Pregled, Moje djelatnosti, Poruke (s brojem
+  nepročitanih), Termini, Sačuvano, Inspekcija ako je nalog ima, Obavijesti, Postavke, Ulaz u
+  administraciju za osnivača, Prebaci nalog, Dodaj djelatnost, Novi reel, zatim Istraži AhiBizz,
+  Pomoć i pravila, Jezik, Izgled i Odjavi se. Bez donje trake.
+- **Nalog člana na računaru:** uz svaku njegovu stranicu stoji isti bočni meni. Pregled · Poruke ·
+  Termini i rezervacije; Posao: Moje djelatnosti · Istakni se · Statistika · Članarina i krediti;
+  Lično: Moj profil · Sačuvano · Prijatelji · Postavke. Koja stranica pripada kojoj stavci piše na
+  jednom mjestu (`src/lib/account-navigation.ts`). „Posao” vidi i ko nema djelatnost, jer je tu
+  objavljuje; stavka čiju stranicu nalog ne može otvoriti ne stoji u meniju.
+- **Pregled (`/nalog` na računaru):** brojevi ove sedmice, „Čeka tebe” (najnovija nepročitana
+  poruka, zahtjevi za termin, nove recenzije bez odgovora) i djelatnosti sa svojim stanjem. Bez
+  djelatnosti nema brojeva, samo poruke, termini, sačuvano i „Objavi djelatnost”. Članska kartica
+  i Bedževi su u Mom profilu; Najam i smještaj, „Danas u mojoj djelatnosti” i sljedeći termin u
+  Terminima i rezervacijama.
+- **Moje djelatnosti (na računaru):** Objavljene · Nacrti (tu su i one na pregledu i suspendovane) ·
+  Arhivirane, svaka sa stanjem i pregledima ove sedmice. „Uredi” otvara uređivanje, a sve ostalo za
+  tu djelatnost stoji iza „…” u njenom redu. Ispod je ono što vrijedi za sve djelatnosti.
+- **Članarina i krediti (na računaru):** isti naslov nad tri dijela: Članarina (`/naplata`), Ahi
+  krediti (`/naplata/krediti`) i Računi (`/naplata?odjeljak=racuni`). Na telefonu ostaju „Moja
+  članarina”, s računima na istom ekranu, i „Ahi krediti”.
 - **Stranica djelatnosti na telefonu:** bez zaglavlja; preko fotografije su nazad, podijeli,
   sačuvaj i opcije. Na računaru zaglavlje ostaje.
 - **Web početna (`/`, `/ekosistem`, `/zajednica`, `/investment`) ima svoj meni**, urađeno
@@ -323,12 +353,15 @@ postoji na jednom mjestu; ako je u donjoj traci, nije i u listi. Adrese se ne mi
   početne) · AHI ekosistem · AHI zajednica · AHI Investment, te „Prijava” i „Uđi u AhiBizz”. Na telefonu se meni otvara dugmetom.
   Dok je aplikacija zatvorena do otvaranja, umjesto „Uđi u AhiBizz” stoji „Registruj se”.
   Zaglavlje, donja traka i podnožje aplikacije se tu ne prikazuju.
-- **Administracija** (`src/lib/admin-navigation.ts`), redom: Danas → Članovi (Članovi, Članarine
-  i brojke) → Djelatnosti (Djelatnosti, Kategorije djelatnosti, Tačke na mapi, Lokacije, Uvoz
-  djelatnosti, Pretprijave) → Prijave i pravila (Nalazi i prijave, Prijavljene recenzije,
-  Inspektori, Zahtjevi i prijave) → Sadržaj (svaka stavka jednom) → Alati (Email poruke, Email o
-  otvaranju, Prijave investitora, Odvojena administracija). Svaki ekran vodi nazad u skupinu iz
-  koje se otvara. CMS (`/sadrzaj`) ima svoj bočni meni i link nazad na javnu stranicu.
+- **Administracija i sadržaj imaju jedan okvir i jedan meni** (`src/lib/admin-navigation.ts`,
+  crteži od 23. 12. 2026.): Danas · Članovi (Svi članovi, Pretprijave, Investitori) · Djelatnosti
+  (Spisak, Kategorije, Mapa i lokacije, Istaknuto na početnoj, Uvoz) · Prijave i pravila (Čeka,
+  Opomene, Recenzije, Inspektori, Dnevnik odluka) · Članarine i brojke (Članarine, Krediti i
+  uplate, Plaćena mjesta, Statistika) · Sadržaj · Sistem. Uz stavku stoji broj onoga što čeka
+  odluku. Na računaru je meni sa strane; na telefonu je traka Danas · Članovi · Djelatnosti ·
+  Prijave · Više, a „Više” drži ostale tri stavke, Pretprijave, Investitore, izlaz na AhiBizz i
+  Prebaci nalog. Dijelovi stavke su dugmad ispod naslova; stranica ispod njih vodi nazad na spisak
+  kako je ostavljen (isti filter, pretraga i strana). Stare adrese i dalje otvaraju svoje mjesto.
 
 ## 9. Izdanje [važi]
 

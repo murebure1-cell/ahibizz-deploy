@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath, updateTag } from "next/cache";
 import { headers } from "next/headers";
+import { landingEditorPath } from "../../lib/landing-editor";
 import { AccountAccessError } from "../../server/auth/accounts";
 import {
   landingEditableImages,
@@ -44,6 +45,8 @@ async function run(
       updateTag(landingEditorTag);
       revalidatePath("/");
     }
+    // The browser's way back would otherwise show the editor as it was first opened.
+    revalidatePath(landingEditorPath);
     return { ok: true, state };
   } catch (error) {
     const status = error instanceof AccountAccessError ? error.status : 503;

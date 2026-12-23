@@ -228,3 +228,15 @@
   text-decoration: none;
   cursor: pointer;
 }
+/* Which "Pregled" stands is the width's to say, before the browser has told the code as well. */
+.wide {
+  display: none;
+}
+@media (min-width: 1000px) {
+  .wide {
+    display: block;
+  }
+  .narrow {
+    display: none;
+  }
+}

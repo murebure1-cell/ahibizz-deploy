@@ -1,71 +1,33 @@
-/* The file picker of the administration's imports, in look B: a soft pill button and the name. */
+/* The file picker of the administration's imports: a button and the name of the chosen file. */
 .picker {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: 12px;
   min-width: 0;
-  min-height: 50px;
-  padding: 7px 14px 7px 7px;
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-surface);
-  box-shadow: var(--ui-list-lift);
 }
-/* Hidden from sight only; the screens' own panel rules for inputs must not draw it again. */
-.picker > input[type="file"].input {
+/* Hidden from sight only: the keyboard and the screen reader keep it. */
+.input {
   position: absolute;
   width: 1px;
   height: 1px;
-  min-height: 0;
-  margin: 0;
-  padding: 0;
   overflow: hidden;
-  border: 0;
   clip-path: inset(50%);
-  white-space: nowrap;
 }
-.picker > .button {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  height: 36px;
-  padding: 0 14px;
-  border-radius: var(--ui-radius-pill);
-  background: var(--ui-meko);
-  color: var(--ui-accent-text);
-  font-size: var(--fs-meta);
-  line-height: 18px;
-  font-weight: var(--fw-bold);
-  cursor: pointer;
-  transition:
-    scale var(--motion-press) var(--ease-out),
-    background-color var(--motion-fast) var(--ease-out);
-}
-.picker > .button:hover {
-  background: var(--ui-meko-jace);
-}
-.picker > .button:active {
-  scale: 0.96;
-}
-.input:focus-visible + .button {
+.input:focus-visible + label {
   outline: 2px solid var(--ui-focus);
   outline-offset: 2px;
 }
-.input:disabled + .button {
-  opacity: 0.55;
+.input:disabled + label {
+  opacity: 0.5;
   cursor: default;
 }
 .name {
   min-width: 0;
   overflow: hidden;
   color: var(--ui-muted);
-  font-size: var(--fs-body);
+  font-size: 14px;
   line-height: 20px;
-  font-weight: var(--fw-medium);
+  font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-@media (prefers-reduced-motion: reduce) {
-  .picker > .button {
-    transition: none;
-  }
 }

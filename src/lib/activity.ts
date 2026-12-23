@@ -8,6 +8,8 @@ import { marketingPath } from "./social-posts";
 export const activityInboxPath = "/nalog/obavijesti";
 export const deviceNotificationSettingsPath = "/nalog?odjeljak=postavke&prikaz=obavijesti";
 export const friendsPath = "/nalog?odjeljak=prijatelji";
+/** What the person asked through Pomoć and what the administration answered (0134). */
+export const ownQuestionsPath = "/nalog/pitanja";
 export type ActivityKind =
   | "message"
   | "service"
@@ -28,7 +30,9 @@ export type ActivityKind =
   /** Bedževi djelatnosti (0114): a level the business newly reached. */
   | "badge"
   /** Recenzije: the owner's first answer to the member's review (0119), a new review to the owner (0130). */
-  | "review";
+  | "review"
+  /** Pomoć: the administration answered the person's question (0134). */
+  | "support";
 /** The filters of the notification list (`?group=`), each a set of kinds. */
 export const activityGroups = {
   bookings: ["service", "rental", "stay"],
@@ -144,6 +148,7 @@ export function activityLabel({ kind, action }: Pick<ActivityRow, "kind" | "acti
     return msg("Saradnja je potvrđena");
   }
   if (kind === "badge") return msg("Novi bedž djelatnosti");
+  if (kind === "support") return msg("Stigao je odgovor podrške");
   if (kind === "review")
     return action === "review" ? msg("Nova recenzija") : msg("Odgovor na recenziju");
   if (kind === "reel")
@@ -172,9 +177,11 @@ export function activityText(row: ActivityRow, t: Translate, locale: Locale = "b
       ? t("Tvoj zahtjev za prijateljstvo je prihvaćen.")
       : t("Neko želi da te doda u prijatelje.");
   if (row.kind === "social_post") return t("Pregledaj objavu, pa je odobri ili vrati.");
+  // Never its words: this sentence also goes through Google and shows on a locked screen.
+  if (row.kind === "support") return t("Otvori svoje pitanje i pročitaj odgovor.");
   if (row.action === "problem") return t("Otvori Stanje sistema i vidi šta ne radi i otkad.");
   if (row.action === "payment")
-    return t("Otvori Članarine i provjeri je: član možda nema ono što je platio.");
+    return t("Otvori Kredite i uplate i provjeri je: član možda nema ono što je platio.");
   if (!business) return titled;
   if (row.kind === "business")
     return row.action === "published"
@@ -224,7 +231,7 @@ export function adminActivityPath(action: ActivityAction | string): string {
   if (action === "reel") return "/administracija/reels";
   if (action === "review") return "/administracija?odjeljak=recenzije";
   if (action === "problem") return "/administracija/stanje";
-  if (action === "payment") return "/administracija?odjeljak=clanarine";
+  if (action === "payment") return "/administracija?odjeljak=uplate";
   return "/administracija?odjeljak=pregled";
 }
 
@@ -242,6 +249,7 @@ export function activityTarget(row: ActivityRow) {
   if (row.kind === "job" || row.kind === "partnership" || row.kind === "badge")
     return activityInboxPath;
   if (!businessUuid(row.subjectId)) return activityInboxPath;
+  if (row.kind === "support") return `${ownQuestionsPath}#${row.subjectId}`;
   if (row.kind === "message") {
     if (row.personId && /^[A-Za-z0-9_-]{1,128}$/.test(row.personId))
       return messageLink({ kind: "person", targetId: row.personId });

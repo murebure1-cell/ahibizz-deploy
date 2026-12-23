@@ -59,7 +59,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
     return null;
   });
   const icon = (kind: string) =>
-    kind === "message"
+    kind === "message" || kind === "support"
       ? "message"
       : kind === "reel"
         ? "play"

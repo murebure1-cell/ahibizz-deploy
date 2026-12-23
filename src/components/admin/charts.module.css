@@ -1,0 +1,270 @@
+/*
+ * The charts of "Statistika": one hue in steps, on a card of either theme. The steps were checked
+ * against both cards: each is told from the next and from the card, colour-blind eyes included.
+ */
+.steps {
+  --step-1: color-mix(in srgb, var(--ui-accent) 45%, var(--ui-surface));
+  --step-2: color-mix(in srgb, var(--ui-accent) 70%, var(--ui-surface));
+  --step-3: var(--ui-accent);
+}
+/* What a chart counts, under its title. */
+.caption {
+  margin: 2px 0 0;
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+}
+/* The charts of the period before stay while the new ones load. */
+.charts {
+  display: contents;
+}
+.charts[aria-busy="true"] > * {
+  opacity: 0.6;
+}
+.chart {
+  min-width: 0;
+  margin: 0;
+}
+.daily {
+  display: block;
+  width: 100%;
+  height: 200px;
+  overflow: visible;
+}
+.dailyBar {
+  fill: var(--step-1);
+}
+.dailyDay {
+  fill: transparent;
+}
+.dailyLine {
+  fill: none;
+  stroke: var(--step-3);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.axis,
+.legend {
+  display: flex;
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+}
+.axis {
+  justify-content: space-between;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--ui-border);
+}
+.legend {
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin-top: 10px;
+}
+.legend [data-mark]::before {
+  display: inline-block;
+  width: 12px;
+  height: 10px;
+  margin-inline-end: 7px;
+  border-radius: 3px;
+  background: var(--step-1);
+  content: "";
+}
+.legend [data-mark="line"]::before {
+  height: 2px;
+  vertical-align: middle;
+  background: var(--step-3);
+}
+
+/* Bars whose length can be compared: every row shares the columns of the list. */
+.bars {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(60px, 1fr) auto auto;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bars[data-numbered] {
+  grid-template-columns: auto minmax(0, 1.3fr) minmax(60px, 1fr) auto auto;
+}
+.bars li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+.place,
+.barValue {
+  color: var(--ui-text);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.place {
+  color: var(--ui-muted);
+}
+.barText {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+.barLabel {
+  color: var(--ui-text);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.barText small,
+.barNote {
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+}
+.barNote {
+  text-align: end;
+}
+.barTrack {
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-fill);
+}
+.barTrack span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--step-3);
+}
+.barNote [data-trend="up"] {
+  color: var(--ui-success);
+}
+.barNote [data-trend="down"] {
+  color: var(--ui-danger);
+}
+
+.ringWrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px;
+}
+.ring {
+  flex: none;
+  width: 150px;
+  height: 150px;
+}
+.ring circle {
+  fill: none;
+  stroke: var(--ui-fill);
+  stroke-width: 5;
+}
+.ring [data-part="0"] {
+  stroke: var(--step-1);
+}
+.ring [data-part="1"] {
+  stroke: var(--step-2);
+}
+.ring [data-part="2"] {
+  stroke: var(--step-3);
+}
+.ringTotal {
+  fill: var(--ui-text);
+  font-size: 7px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+.ringLegend {
+  display: flex;
+  flex: 1;
+  min-width: 190px;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ringLegend li {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr) auto 44px;
+  align-items: center;
+  gap: 10px;
+  color: var(--ui-text);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.ringLegend li::before {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--step-1);
+  content: "";
+}
+.ringLegend li[data-part="1"]::before {
+  background: var(--step-2);
+}
+.ringLegend li[data-part="2"]::before {
+  background: var(--step-3);
+}
+.ringLegend small {
+  color: var(--ui-muted);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: end;
+}
+
+.heat {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  overflow-x: auto;
+}
+.heatRow,
+.heatHours {
+  display: grid;
+  grid-template-columns: 36px repeat(24, minmax(10px, 1fr));
+  gap: 3px;
+  min-width: 360px;
+}
+.heatRow span,
+.heatHours span {
+  color: var(--ui-muted);
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 500;
+}
+.heatRow i {
+  height: 18px;
+  border-radius: 4px;
+  background: var(--step-3);
+}
+.heatRow i[data-empty] {
+  background: var(--ui-surface-soft);
+}
+
+@media (max-width: 600px) {
+  /* The label and its number on one line, the bar under them. */
+  .bars,
+  .bars[data-numbered] {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .bars li {
+    row-gap: 6px;
+  }
+  .place {
+    display: none;
+  }
+  .barTrack {
+    grid-column: 1 / -1;
+    order: 1;
+  }
+}

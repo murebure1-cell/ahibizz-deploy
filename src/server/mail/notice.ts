@@ -35,6 +35,9 @@ export type SupportReceivedEmail = Common &
     /** The person's own question, only for a help request; never a report's details. */
     question: string | null;
   }>;
+/** The administration's answer to a question sent through Pomoć (0134). */
+export type SupportAnsweredEmail = Common &
+  Readonly<{ kind: "support-answered"; question: string; answer: string }>;
 export type ProfileDeletedEmail = Common & Readonly<{ kind: "profile-deleted"; at: string }>;
 export type PasswordChangedEmail = Common &
   Readonly<{ kind: "password-changed"; at: string; device: string | null }>;
@@ -78,6 +81,7 @@ export type NoticeEmail =
   | VerificationResultEmail
   | AccountRejectedEmail
   | SupportReceivedEmail
+  | SupportAnsweredEmail
   | ProfileDeletedEmail
   | PasswordChangedEmail
   | NewSignInEmail
@@ -93,6 +97,7 @@ export const noticeEmailKinds = [
   "verification-result",
   "account-rejected",
   "support-received",
+  "support-answered",
   "profile-deleted",
   "password-changed",
   "new-sign-in",
@@ -269,6 +274,19 @@ export function noticeMailContent(message: NoticeEmail) {
         actionLabel: "Česta pitanja",
         url: message.url,
       });
+    case "support-answered": {
+      const [first = "", ...rest] = message.answer.split(/\n+/);
+      return renderAhiEmail({
+        subject: "Odgovor na tvoje pitanje — AhiBizz",
+        title: "Odgovor na tvoje pitanje",
+        intro: first,
+        paragraphs: rest,
+        details: [{ label: "Tvoje pitanje", value: message.question }],
+        actionLabel: "Moja pitanja",
+        url: message.url,
+        note: `Treba ti još nešto? Piši na ${supportEmail}.`,
+      });
+    }
     case "profile-deleted":
       // No button into the app: the account is gone. The site's address stays in the footer.
       return renderAhiEmail({

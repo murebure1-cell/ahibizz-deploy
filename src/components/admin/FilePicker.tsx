@@ -1,11 +1,11 @@
 "use client";
 
 import type { ChangeEvent, Ref } from "react";
-import { useT } from "../i18n/LocaleProvider";
+import { panel } from "../ui/Panel";
 import styles from "./file-picker.module.css";
 
 /**
- * A file input in look B: a button and the chosen file's name. The real input stays in the page,
+ * A file input: a button and the chosen file's name. The real input stays in the page,
  * hidden only from sight, so the keyboard, the screen reader and the screen's own label keep it.
  */
 export function FilePicker({
@@ -24,7 +24,6 @@ export function FilePicker({
   inputRef?: Ref<HTMLInputElement>;
   onChange: (event: ChangeEvent<HTMLInputElement>) => void;
 }) {
-  const t = useT();
   return (
     <div className={styles.picker}>
       <input
@@ -36,11 +35,11 @@ export function FilePicker({
         disabled={disabled}
         onChange={onChange}
       />
-      <label htmlFor={id} className={styles.button} aria-hidden="true">
-        {t("Izaberi datoteku")}
+      <label htmlFor={id} className={panel.quiet} aria-hidden="true">
+        Izaberi datoteku
       </label>
       <span className={styles.name} dir="auto">
-        {fileName || t("Nije odabrana datoteka")}
+        {fileName || "Nije odabrana datoteka"}
       </span>
     </div>
   );

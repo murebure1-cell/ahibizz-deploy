@@ -118,6 +118,21 @@
   --space-8: 32px;
   --space-10: 40px;
   --tap: 44px;
+  /* The administration and the account's pages (drawings of 2026-12-23): the menu's ground, the
+     track and the thumb of a segment, a quiet button on the page, a face of initials. */
+  --ui-side: #f4f6f8;
+  --ui-track: #d9dfe6;
+  --ui-thumb: #ffffff;
+  --ui-fill: #d7dde4;
+  --ui-fill-strong: #cbd3db;
+  --ui-face: #cfd8e1;
+  /* The phone's bar (the owner's picture of 2026-12-23): its ground, the oval behind the open
+     place, and the red of an unread mark and of a number. */
+  --ui-dock: #ffffff;
+  --ui-dock-on: #e6e9ed;
+  --ui-dock-shadow: 0 0 0 0.5px rgb(14 18 24 / 0.12), 0 6px 18px rgb(14 18 24 / 0.12);
+  --ui-dock-mark: #ea4748;
+  --ui-dock-count: #dc3437;
   --ui-meko: #f0f2f5;
   --ui-meko-jace: #e4e8ed;
   --ui-hover: rgb(14 18 24 / 0.045);
@@ -400,6 +415,15 @@
   --ui-list-lift: none;
   --ui-bar: rgb(22 26 32 / 0.66);
   --ui-bar-line: rgb(255 255 255 / 0.1);
+  --ui-side: #101318;
+  --ui-track: #1b2027;
+  --ui-thumb: #39424e;
+  --ui-fill: #232a33;
+  --ui-fill-strong: #2d3641;
+  --ui-face: #2b3440;
+  --ui-dock: #1a1c1f;
+  --ui-dock-on: #25292e;
+  --ui-dock-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
   --ui-meko: rgb(255 255 255 / 0.08);
   --ui-meko-jace: rgb(255 255 255 / 0.13);
   --ui-hover: rgb(255 255 255 / 0.06);
@@ -618,11 +642,9 @@ a {
     display: none;
   }
 }
-/* On a computer the administration draws its own top bar (AdminShell) in place of the site's. */
-@media (min-width: 901px) {
-  body:has([data-admin-shell]) :is(.site-header, .site-footer) {
-    display: none;
-  }
+/* The administration has its own frame (AdminShell): the site's header and footer are not in it. */
+body:has([data-admin-shell]) :is(.site-header, .site-footer) {
+  display: none;
 }
 /* The world map covers the whole screen with its own close button: the page's header and footer
    under it are out of sight, so they leave the Tab order too. */
@@ -761,25 +783,17 @@ body:has([data-design="home-hero"]) .site-header {
   border-color: var(--ui-accent-border);
 }
 /*
- * The web top menu (from 1000px, drawing Početna 2026-12-01): words for the dock's destinations,
- * then place, publishing, the bell and the account. Below 1000px none of it shows and the bar
- * keeps its phone and tablet form.
+ * The web bar (from 1000px, drawing of 2026-12-23): the open places as words, then for a member
+ * publishing, the bell and her initials, for a guest signing in. Below 1000px none of it shows
+ * and the bar keeps its phone and tablet form.
  */
 .header-nav,
 .header-place,
 .header-publish,
 .header-web-access,
+.header-bell-wide,
 .menu-avatar {
   display: none;
-}
-.header-hidden-text {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 /* A bell kept from the last read (the window was in the background) belongs to the web bar. */
 .header-bell[data-kept] {
@@ -795,158 +809,135 @@ body:has([data-design="home-hero"]) .site-header {
   }
 }
 @media (min-width: 1000px) {
-  .header-inner {
-    gap: 24px;
-  }
-  /* On the web home the bar lines up with the home's centred column. */
-  body:has([data-design="home-web"]) .header-inner {
-    width: var(--home-web-width);
-  }
-  /* On the web the home starts below a plain bar instead of lying under it. */
+  .site-header,
   body:has([data-design="home-hero"]) .site-header {
     position: relative;
-    border-bottom: 1px solid var(--line);
-    background: var(--ui-glass);
-    -webkit-backdrop-filter: blur(20px);
-    backdrop-filter: blur(20px);
+    border-bottom: 0;
+    background: var(--ui-side);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .header-inner {
+    --header-row-height: 68px;
+    box-sizing: border-box;
+    width: auto;
+    gap: 28px;
+    padding-inline: 32px;
   }
   .brand svg {
-    width: 140px;
+    width: 101px;
   }
   .header-nav {
     display: flex;
     flex: 0 1 auto;
     align-items: center;
-    gap: 2px;
+    gap: 24px;
     min-width: 0;
     overflow-x: auto;
     scrollbar-width: none;
   }
   .header-nav-link {
-    display: inline-flex;
     flex: none;
-    align-items: center;
-    gap: 6px;
-    height: 40px;
-    padding-inline: 10px;
-    border-radius: var(--ui-radius-sm);
-    color: var(--ui-muted);
-    font-size: 14px;
+    color: var(--ui-text-secondary);
+    font-size: 15px;
+    line-height: 44px;
     font-weight: 600;
     white-space: nowrap;
-    transition:
-      background-color var(--motion-fast) var(--ease-out),
-      color var(--motion-fast) var(--ease-out);
+    transition: color var(--motion-fast) var(--ease-out);
   }
   .header-nav-link:hover {
     color: var(--ui-text);
-    background: var(--ui-surface-hover);
   }
   .header-nav-link[aria-current="page"] {
     color: var(--ui-text);
-    background: var(--ui-surface-soft);
-    box-shadow: inset 0 0 0 1px var(--line);
-    font-weight: 800;
+    font-weight: 700;
   }
   .header-nav-link:focus-visible {
     outline-offset: -2px;
   }
-  .header-nav-badge {
-    display: inline-grid;
-    place-items: center;
-    min-width: 18px;
-    height: 18px;
-    padding-inline: 5px;
-    border-radius: var(--ui-radius-pill);
-    background: var(--ui-accent);
-    color: var(--ui-on-accent);
-    font-size: 11px;
-    font-weight: 800;
-  }
   .header-actions {
     align-items: center;
+    gap: 12px;
   }
-  .header-action {
-    width: 42px;
-    height: 42px;
+  .header-actions:has(> .header-publish) {
+    gap: 28px;
+  }
+  .header-action,
+  .header-actions .header-theme {
+    border: 0;
+    background: var(--ui-fill);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .header-action:hover,
+  .header-actions .header-theme:hover {
+    background: var(--ui-fill-strong);
+  }
+  /* A member's look is under her initials (AccountQuickMenu). */
+  .header-actions .header-theme-member {
+    display: none;
+  }
+  .header-bell > svg {
+    display: none;
+  }
+  .header-bell > .header-bell-wide {
+    display: block;
+    width: 22px;
+    height: 22px;
   }
   .header-bell > [data-placement="corner"] {
-    top: 9px;
-    inset-inline-end: 10px;
+    top: 10px;
+    inset-inline-end: 11px;
+    box-shadow: 0 0 0 2px var(--ui-fill);
   }
   .header-bell[data-kept] {
     display: inline-grid;
   }
-  .header-publish {
-    display: inline-grid;
+  .header-publish,
+  .header-web-access a {
+    display: inline-flex;
     flex: none;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    border-radius: var(--ui-radius-pill);
-    background: var(--ui-accent);
-    color: var(--ui-on-accent);
-    font-size: 14px;
-    font-weight: 800;
+    align-items: center;
+    height: 44px;
+    padding-inline: 18px;
+    border-radius: 14px;
+    font-size: 15px;
+    font-weight: 700;
     white-space: nowrap;
-    transition: scale var(--motion-press) var(--ease-out);
-  }
-  .header-publish:hover {
-    background: var(--ui-accent-hover);
-  }
-  .header-publish:active {
-    scale: 0.97;
-  }
-  .header-publish svg {
-    width: 16px;
-    height: 16px;
-    stroke-width: 2.2;
-  }
-  /* Below 1200px the button keeps its words for screen readers only. */
-  .header-publish-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+    transition:
+      background-color var(--motion-fast) var(--ease-out),
+      scale var(--motion-press) var(--ease-out);
   }
   .header-web-access {
     display: flex;
     align-items: center;
-    gap: 8px;
   }
   .header-web-access a {
-    display: inline-flex;
-    align-items: center;
-    height: 40px;
-    padding-inline: 14px;
-    border-radius: var(--ui-radius-pill);
     color: var(--ui-text);
-    font-size: 14px;
-    font-weight: 700;
-    white-space: nowrap;
   }
+  .header-publish,
   .header-web-access a:last-child {
     background: var(--ui-accent);
     color: var(--ui-on-accent);
-    font-weight: 800;
   }
+  .header-publish:hover,
   .header-web-access a:last-child:hover {
     background: var(--ui-accent-hover);
+  }
+  :is(.header-publish, .header-web-access a):active {
+    scale: 0.97;
   }
   .header-place {
     align-items: center;
     gap: 6px;
     max-width: 180px;
-    height: 40px;
-    padding-inline: 12px;
-    border: 1px solid var(--line);
+    height: 44px;
+    padding-inline: 14px;
     border-radius: var(--ui-radius-pill);
+    background: var(--ui-fill);
     color: var(--ui-text);
-    font-size: 13px;
-    font-weight: 700;
+    font-size: 14px;
+    font-weight: 600;
     white-space: nowrap;
   }
   .header-place span {
@@ -955,87 +946,39 @@ body:has([data-design="home-hero"]) .site-header {
   }
   .header-place svg {
     flex: none;
-    width: 15px;
-    height: 15px;
+    width: 16px;
+    height: 16px;
   }
   .header-place:hover {
-    background: var(--ui-surface-hover);
+    background: var(--ui-fill-strong);
   }
-  /* A signed-in account opens the same menu from its initials. */
+  /* A signed-in account opens the same menu from its initials: a circle of 40 in a target of 44. */
   .header-action.menu-toggle[data-account] {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    width: auto;
-    padding-block: 0;
-    padding-inline: 4px 10px;
-    border-radius: var(--ui-radius-pill);
+    margin-inline: -2px;
+    background: none;
   }
   .menu-toggle[data-account] .menu-toggle-icon {
     display: none;
   }
-  .menu-toggle[data-account] .menu-avatar {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .menu-avatar-initials {
+  .menu-avatar {
     display: grid;
     place-items: center;
-    width: 34px;
-    height: 34px;
-    border-radius: 50%;
-    background: var(--ui-inverse);
-    color: var(--ui-on-inverse);
-    font-size: 12px;
-    font-weight: 800;
-  }
-  .header-action .menu-avatar-chevron {
-    width: 14px;
-    height: 14px;
-    transform: rotate(90deg);
-    transition: transform var(--motion-fast) var(--ease-out);
-  }
-  .menu-toggle[aria-expanded="true"] .menu-avatar-chevron {
-    transform: rotate(-90deg);
-  }
-  /* The theme button stays, a little smaller (keeping it on the web is the owner's call). */
-  .header-actions .header-theme {
     width: 40px;
     height: 40px;
+    border-radius: 50%;
+    background: var(--ui-face);
+    color: var(--ui-text);
+    font-size: 14px;
+    font-weight: 700;
   }
-  .header-actions .header-theme svg {
-    width: 18px;
-    height: 18px;
+  /* The drop-down hangs under the initials and leaves out what the bar already shows. */
+  .header-menu {
+    right: auto;
+    inset-inline-end: 32px;
+    width: 375px;
   }
-  /* The drop-down leaves out what the bar already shows. */
   .header-menu [data-web-menu] {
     display: none;
-  }
-}
-@media (min-width: 1200px) {
-  .header-inner {
-    gap: 28px;
-  }
-  .brand svg {
-    width: 160px;
-  }
-  .header-nav-link {
-    padding-inline: 14px;
-  }
-  .header-publish {
-    display: inline-flex;
-    gap: 8px;
-    width: auto;
-    padding-inline: 16px;
-  }
-  .header-publish-label {
-    position: static;
-    width: auto;
-    height: auto;
-    margin: 0;
-    overflow: visible;
-    clip-path: none;
   }
 }
 @media (min-width: 1400px) {
@@ -1193,7 +1136,7 @@ body:has([data-design="home-hero"]) .site-header {
 }
 @media (max-width: 760px) {
   :root:has([data-mobile-dock]) {
-    --mobile-dock-space: calc(76px + max(16px, env(safe-area-inset-bottom, 0px)));
+    --mobile-dock-space: calc(64px + max(16px, env(safe-area-inset-bottom, 0px)));
     scroll-padding-bottom: var(--mobile-dock-space);
   }
   :root:has([data-mobile-dock]) body {
@@ -1290,10 +1233,6 @@ body:has([data-design="home-hero"]) .site-header {
   .header-action.menu-toggle[data-pending],
   .header-action.menu-link[data-member],
   .header-action.menu-link[data-pending] {
-    display: none;
-  }
-  /* The administration has its own "Meni" and its own bell; the header does not repeat them. */
-  body:has([data-admin-shell]) .site-header :is(.menu-link, .header-bell) {
     display: none;
   }
 }

@@ -97,6 +97,7 @@ test("every kind and action has a title and a whole sentence of its own, in each
     partnership: ["request", "confirm", "hidden"],
     badge: ["earned"],
     review: ["reply"],
+    support: ["reply"],
   };
   const fallback = "Promjena termina";
   for (const [kind, list] of Object.entries(actions))

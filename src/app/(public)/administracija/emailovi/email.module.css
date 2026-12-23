@@ -1,247 +1,172 @@
-.page {
-  width: min(920px, calc(100% - 32px));
-  margin: 0 auto;
-  padding: clamp(24px, 4vw, 48px) 0 64px;
-  color: var(--ui-text);
-}
-.page h1 {
-  margin: 16px 0 24px;
-  font-size: clamp(1.75rem, 4vw, 2.25rem);
-  line-height: 1.15;
-}
+/* "Pregled emailova": every mail in a list beside its preview; a phone has one choice above it. */
 .picker {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-  margin-bottom: 24px;
-  font-weight: 700;
-}
-.controls {
   display: flex;
-  min-width: 0;
   gap: 8px;
 }
-.controls select,
-.controls button {
-  min-height: 44px;
-  border: 1px solid var(--ui-border-strong);
-  border-radius: var(--ui-radius-sm);
-  padding: 0 14px;
-  font: inherit;
-}
-.controls select {
+.picker select {
   flex: 1;
   min-width: 0;
+  height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
   background: var(--ui-input);
   color: var(--ui-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
   text-overflow: ellipsis;
 }
-.controls button {
-  background: var(--ui-accent);
-  border-color: var(--ui-accent);
-  color: var(--ui-on-accent);
-  cursor: pointer;
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
 }
-.preview {
+.name {
+  flex: 1;
   min-width: 0;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-lg);
-  background: var(--ui-surface-raised);
-  overflow: hidden;
+  font-size: 15px;
+  line-height: 21px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.preview {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 14px;
+  padding-block: 18px;
+  border-radius: 20px;
+  background: var(--ui-surface);
+}
+.preview > :not(iframe) {
+  margin-inline: 20px;
 }
 .subject {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px 16px;
-  margin: 20px;
+  gap: 8px 16px;
+  color: var(--ui-muted);
+  font-size: 14px;
+  line-height: 19px;
+  font-weight: 500;
+}
+.subject > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+.subject > div > span {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
 }
 .subject h2 {
-  margin: 4px 0 0;
-  font-size: clamp(1.15rem, 2.5vw, 1.4rem);
-  line-height: 1.3;
+  margin: 0;
+  color: var(--ui-text);
+  font-size: 18px;
+  line-height: 23px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
   overflow-wrap: anywhere;
 }
-.label {
-  font-size: 0.875rem;
-  color: var(--ui-text-secondary);
-}
-.active,
-.draft {
-  display: inline-block;
-  border-radius: 99px;
-  padding: 5px 10px;
-  font-size: 0.8125rem;
-  font-weight: 700;
-}
-.active {
-  background: var(--ui-success-soft);
-  color: var(--ui-success);
-}
-.draft {
-  background: var(--ui-surface-soft);
-  color: var(--ui-text-secondary);
-}
+/* The segment of the drawings, over two radio buttons: it needs no script. */
 .devices {
   display: flex;
-  gap: 4px;
-  width: fit-content;
-  margin: 0 20px 16px;
+  align-self: flex-start;
+  gap: 2px;
+  margin-block: 0;
   padding: 3px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-sm);
-}
-.hidden,
-.devices input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+  border: 0;
+  border-radius: 14px;
+  background: var(--ui-track);
 }
 .devices label {
+  position: relative;
+  cursor: pointer;
+}
+.devices input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
   cursor: pointer;
 }
 .devices span {
-  display: block;
-  padding: 7px 12px;
-  border-radius: 7px;
-  font-size: 0.9375rem;
-  font-weight: 600;
+  display: flex;
+  align-items: center;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 11px;
   color: var(--ui-muted);
+  font-size: 14px;
+  font-weight: 600;
+  transition: background-color var(--motion-fast) var(--ease-out);
 }
 .devices input:checked + span {
-  background: var(--ui-surface-soft);
+  background: var(--ui-thumb);
   color: var(--ui-text);
+  font-weight: 700;
 }
-.devices input:focus-visible + span,
-.controls :focus-visible,
-.plain summary:focus-visible {
-  outline: 2px solid var(--ui-focus);
-  outline-offset: 2px;
-}
-.canvas {
-  display: grid;
-  justify-items: center;
-  background: var(--ui-surface-soft);
-  border-block: 1px solid var(--ui-border);
-}
-.canvas iframe {
+.preview iframe {
+  align-self: center;
   width: 100%;
-  min-width: 0;
   height: clamp(535px, 72vh, 800px);
   border: 0;
-  background: var(--ui-surface);
+  background: var(--ui-surface-soft);
 }
 .preview:has(input[value="phone"]:checked) iframe {
   max-width: 390px;
-  outline: 1px solid var(--ui-border);
-}
-.plain {
-  padding: 16px 20px;
 }
 .plain summary {
   width: fit-content;
-  cursor: pointer;
+  color: var(--ui-text-secondary);
+  font-size: 15px;
+  line-height: 44px;
   font-weight: 600;
+  cursor: pointer;
 }
 .plain pre {
-  margin: 12px 0 0;
+  margin: 0;
   color: var(--ui-text-secondary);
   font: inherit;
-  line-height: 1.5;
+  font-size: 14px;
+  line-height: 21px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+:is(.picker select, .plain summary):focus-visible,
+.devices input:focus-visible + span {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+
 @media (max-width: 440px) {
   .devices {
     display: none;
   }
-  .subject {
-    margin: 16px;
-  }
-  .plain {
-    padding: 14px 16px;
-  }
-}
-
-/*
- * As drawn on "Računar" (2026-12-16): on a computer every mail stands in a list, each with
- * "Pregled", beside the preview; the phone keeps the one choice above the preview.
- */
-.list {
-  display: none;
 }
 @media (min-width: 901px) {
-  .page {
-    width: 100%;
-    padding-top: 12px;
-  }
-  .picker {
-    display: none;
-  }
   .split {
     display: grid;
-    grid-template-columns: minmax(260px, 0.8fr) minmax(0, 1.4fr);
+    grid-template-columns: minmax(280px, 0.8fr) minmax(0, 1.4fr);
     align-items: start;
-    gap: 18px;
+    gap: 28px;
   }
-  .list {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    padding: 14px;
-    border: 1px solid var(--ui-border);
-    border-radius: 18px;
-    background: var(--ui-surface);
+  /* The preview stays in sight beside the long list. */
+  .preview {
+    position: sticky;
+    top: 34px;
+    max-height: calc(100dvh - 68px);
+    box-sizing: border-box;
+    overflow-y: auto;
   }
-  .list h2 {
-    margin: 0 0 4px;
-    padding-inline: 6px;
-    color: var(--ui-muted);
-    font-size: 12px;
-    font-weight: 800;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+  .preview iframe {
+    flex: none;
+    height: clamp(420px, 100dvh - 290px, 800px);
   }
-  .list ul {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .list a {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    min-height: 44px;
-    padding: 4px 6px;
-    border-radius: 12px;
-    color: var(--ui-text);
-    font-size: 14px;
-    font-weight: 650;
-    text-decoration: none;
-  }
-  .list a:hover {
-    background: var(--ui-surface-hover);
-  }
-  .list a[aria-current="page"] {
-    background: var(--ui-accent-soft);
-    color: var(--ui-accent-text);
-  }
-  .list a:focus-visible {
-    outline: 2px solid var(--ui-focus);
-    outline-offset: 2px;
-  }
-}
-.look {
-  flex: none;
-  padding: 6px 12px;
-  border: 1px solid var(--ui-border);
-  border-radius: 999px;
-  background: var(--ui-surface-soft);
-  font-size: 12px;
-  font-weight: 800;
 }

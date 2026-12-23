@@ -3,15 +3,17 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { SponsoredBannersAdmin } from "../../../../components/admin/SponsoredBannersAdmin";
 import { sponsoredBannersPath } from "../../../../lib/admin-navigation";
-import { AccountAccessError } from "../../../../server/auth/accounts";
-import { titled } from "../../../../server/i18n";
+import { type ActivePlace, readActivePlaces } from "../../../../server/admin/places";
+import { sendAway } from "../../../../server/administrator";
+import { AccountAccessError, getAccountService } from "../../../../server/auth/accounts";
 import { boundToOperator } from "../../../../server/investment/applications";
 import { requireOpen } from "../../../../server/opening-gate";
 import type { PendingBanner } from "../../../../server/promotions/sponsored";
 import { getSponsoredAdmin } from "../../../../server/promotions/sponsored-http";
+import { logUnavailable } from "../../../../server/system-log";
 
 export const dynamic = "force-dynamic";
-export const generateMetadata = titled("Sponzorisani baneri");
+export const metadata = { title: "Plaćena mjesta" };
 
 async function decide(form: FormData, approve: boolean) {
   let notice = approve ? "odobreno" : "odbijeno";
@@ -42,25 +44,29 @@ async function reject(form: FormData) {
 }
 
 /**
- * Banners bought with Ahi credits that wait for the administration: approved, a banner stands on
- * the home page in its city for the days paid, from now; rejected, its credits go back to the
- * owner. For the administration only: the store asks for the administrator's account itself.
+ * "Plaćena mjesta": banners bought with Ahi credits that wait for a decision (approved, a banner
+ * stands for the days paid, from now; rejected, its credits go back), and every place that
+ * stands now. Both reads ask for the administrator's account themselves.
  */
-export default async function SponsoredBannersPage({
+export default async function PaidPlacesPage({
   searchParams,
 }: {
   searchParams: Promise<{ poruka?: string }>;
 }) {
   await requireOpen();
   const { poruka } = await searchParams;
-  let data: { operatorId: string; banners: PendingBanner[] } | null = null;
-  try {
-    data = (await getSponsoredAdmin()?.list(await headers())) ?? null;
-  } catch (error) {
-    if (error instanceof AccountAccessError && error.status === 401)
-      redirect(`/prijava?nastavi=${encodeURIComponent(sponsoredBannersPath)}`);
-    if (error instanceof AccountAccessError && error.status === 403) redirect("/nalog");
-  }
+  const admin = getSponsoredAdmin(),
+    service = getAccountService();
+  let data: { operatorId: string; banners: PendingBanner[]; places: ActivePlace[] } | null = null;
+  if (admin && service)
+    try {
+      const given = await headers();
+      const places = await service.adminRead(given, readActivePlaces, false);
+      data = { ...(await admin.list(given)), places };
+    } catch (error) {
+      sendAway(error, sponsoredBannersPath);
+      logUnavailable("Paid places", error);
+    }
   return (
     <SponsoredBannersAdmin
       data={data}

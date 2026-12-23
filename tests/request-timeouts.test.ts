@@ -27,7 +27,7 @@ test("screens that once spun forever give up in time and offer a new try", () =>
   const inspectors = read("components/moderation/Inspectors.tsx");
   assert.match(inspectors, /const requestTimeoutMs = 15_000;/);
   assert.equal(inspectors.match(/withRequestTimeout\(requestTimeoutMs,/g)?.length, 2);
-  assert.match(inspectors, /saveFailed\s*\?\s*t\("Pokušaj ponovo"\)/);
+  assert.match(inspectors, /saveFailed\s*\?\s*"Pokušaj ponovo"/);
 });
 
 test("an inspector save times out when the headers arrive but the response body stalls", async () => {
@@ -63,9 +63,7 @@ test("a saved review is never reported as failed when only the new view is missi
 });
 
 test("animated numbers are read once, as the final value", () => {
-  for (const file of ["components/admin/admin-motion.tsx", "components/ui/CountUp.tsx"]) {
-    const source = read(file);
-    assert.match(source, /aria-hidden="true"/, file);
-    assert.match(source, /className=\{styles\.(srOnly|hidden)\}/, file);
-  }
+  const source = read("components/ui/CountUp.tsx");
+  assert.match(source, /aria-hidden="true"/);
+  assert.match(source, /className=\{styles\.(srOnly|hidden)\}/);
 });

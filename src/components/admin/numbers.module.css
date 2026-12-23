@@ -1,0 +1,55 @@
+/* "Članarine i brojke": the few things its tables and figures need beside the shared panel. */
+
+/* A second line in a cell. */
+.under {
+  display: block;
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+/* The name over a figure opens the list of those it counts; the press is as large as the figure. */
+.pick {
+  position: relative;
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+.pick::after {
+  position: absolute;
+  inset: -20px -20px -76px;
+  content: "";
+}
+.pick:focus-visible {
+  outline: 0;
+}
+.pick:focus-visible::after {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: -4px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .pick:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+/* The list of one member: whose it is, and the way back to all of them. */
+.only {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+  margin: 0;
+  padding: 0 4px;
+  color: var(--ui-text-secondary);
+  font-size: 15px;
+  line-height: 21px;
+  font-weight: 500;
+}
+.only a {
+  text-decoration: none;
+}
+/* The facts of a held payment, a card inside the sheet. */
+.facts > div {
+  background: var(--ui-surface-soft);
+}

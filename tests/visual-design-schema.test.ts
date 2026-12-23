@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { isScreen } from "../src/components/design/simulator";
 import {
   defaultVisualDesign,
   designCss,
@@ -175,7 +176,7 @@ test("the homepage uses only registered photos and retains its original cover fo
   const saved = defaultVisualDesign();
   delete saved.heroImage;
   assert.equal(parseVisualDesign(saved).heroImage, "community");
-  for (const id of Object.keys(homeCoverPhotos)) {
+  for (const id of homeCoverPhotos) {
     assert.equal(parseVisualDesign({ ...saved, heroImage: id }).heroImage, id);
   }
   for (const value of [
@@ -211,7 +212,7 @@ test("glass, typography, image alignment and spacing use curated CSS values in t
   model.rules["directory-card"] = {
     base: { "background-color": "#ffffffbc", "border-width": "2px", gap: "10px" },
   };
-  model.rules["home-photo"] = {
+  model.rules["directory-photo"] = {
     mobileDark: { "object-position": "top right", "object-fit": "contain" },
   };
   model.rules["home-title"] = {
@@ -274,4 +275,9 @@ test("global content styles share the registered selectors and retain device and
       ':root :is([data-design="home-title"],body main:not([hidden]) [data-design="home-title"]){color:#123456}',
     ),
   );
+});
+
+test("every element stands in the editor's list: on its screen or among those on all screens", () => {
+  const nowhere = designTargets.filter((t) => t.screen !== "global" && !isScreen(t.screen));
+  assert.deepEqual(nowhere, []);
 });

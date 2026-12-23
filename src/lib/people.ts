@@ -95,6 +95,11 @@ export type PersonalProfile = PersonalProfileFields &
     canCustomizeCover: boolean;
   };
 export type ProfileImageKind = "photo" | "cover";
+/** The address of the signed-in person's own picture in one of its versions; null while there is none. */
+export const ownImageUrl = (accountId: string, kind: ProfileImageKind, version: number | null) =>
+  version === null
+    ? null
+    : `/api/people/me/media/${kind}?v=${version}&accountId=${encodeURIComponent(accountId)}`;
 export function profileImageUrl(profile: PersonalProfile, kind: ProfileImageKind): string | null {
   const version =
     kind === "photo"
@@ -102,9 +107,7 @@ export function profileImageUrl(profile: PersonalProfile, kind: ProfileImageKind
       : profile.canCustomizeCover
         ? profile.coverVersion
         : null;
-  return version === null
-    ? null
-    : `/api/people/me/media/${kind}?v=${version}&accountId=${encodeURIComponent(profile.id)}`;
+  return ownImageUrl(profile.id, kind, version);
 }
 
 const countries = new Set(
@@ -114,4 +117,15 @@ const countries = new Set(
 );
 export function isProfileCountryCode(value: unknown): value is string {
   return typeof value === "string" && countries.has(value);
+}
+
+/** The initials shown where a person has no picture. */
+export function profileInitials(name: string): string {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((word) => [...word][0] ?? "")
+    .join("")
+    .toLocaleUpperCase("bs-BA");
 }

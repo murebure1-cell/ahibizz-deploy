@@ -1,17 +1,21 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import test from "node:test";
 import {
   type AdminSection,
   adminBusinessPath,
+  adminListPath,
+  adminMenu,
   adminMenuItem,
+  adminPlace,
   adminReturnPath,
   adminSection,
   adminSectionPath,
-  adminToolMenuItem,
   contentPaths,
+  memberCardPath,
   readAdminBusiness,
   readAdminNavigation,
+  reportPath,
   reviewReportsPath,
 } from "../src/lib/admin-navigation";
 
@@ -93,6 +97,9 @@ test("content pages have their own closed paths and the old ones are no destinat
     design: "/sadrzaj/izgled",
     designFrame: "/sadrzaj/izgled/pregled",
     categories: "/sadrzaj/kategorije",
+    questions: "/sadrzaj/pitanja",
+    translations: "/sadrzaj/prijevodi",
+    offers: "/sadrzaj/akcije",
   });
   for (const path of ["/sadrzaj", "/sadrzaj/clanci", "/sadrzaj/izgled", "/sadrzaj/kategorije"])
     assert.equal(adminReturnPath(path), path);
@@ -198,12 +205,13 @@ test("a pane selection produces a canonical address without old query values or 
 
 test("the wider administration's sections have their own values and old links keep their meaning", () => {
   const added = [
-    ["odluke", "decisions"],
     ["sadrzaj", "content"],
     ["clanarine", "memberships"],
+    ["uplate", "payments"],
     ["statistika", "statistics"],
-    ["upozorenja", "alerts"],
+    ["dnevnik", "log"],
     ["sistem", "system"],
+    ["vise", "more"],
   ] as const;
   for (const [query, section] of added) {
     const path = `/administracija?odjeljak=${query}`;
@@ -211,23 +219,26 @@ test("the wider administration's sections have their own values and old links ke
     assert.equal(adminSectionPath(section), path);
     assert.equal(adminReturnPath(path), path);
   }
+  // Odluke and Upozorenja became Danas on 2026-12-23; the links in mails already sent still open.
+  for (const query of ["odluke", "upozorenja"]) {
+    assert.equal(adminSection(query), "today");
+    assert.equal(
+      adminReturnPath(`/administracija?odjeljak=${query}`),
+      `/administracija?odjeljak=${query}`,
+    );
+  }
   // "pregled" was the business review queue before the new menu and stays so.
   assert.equal(adminSection("pregled"), "businessQueue");
-  // The six items of 2026-12-11: each old section lights up the item it now stands under.
+  // Each older section lights up the item it now stands under.
   assert.equal(adminMenuItem("businessQueue"), "businesses");
-  assert.equal(adminMenuItem("businesses"), "businesses");
   assert.equal(adminMenuItem("approvalQueue"), "members");
   assert.equal(adminMenuItem("accounts"), "members");
   assert.equal(adminMenuItem("reviews"), "content");
-  assert.equal(adminMenuItem("today"), "today");
-  assert.equal(adminMenuItem("decisions"), "today");
-  assert.equal(adminMenuItem("alerts"), "today");
-  assert.equal(adminMenuItem("memberships"), "numbers");
-  assert.equal(adminMenuItem("statistics"), "numbers");
-  assert.equal(adminMenuItem("system"), "system");
+  assert.equal(adminMenuItem("log"), "rules");
+  assert.equal(adminMenuItem("payments"), "numbers");
 });
 
-test("Otvori on a business in Odluke leads to that business in the review queue", () => {
+test("a business in Danas leads to that business in the review queue", () => {
   const id = "3f2b8c1e-4d5a-4b6c-8d7e-9f0a1b2c3d4e";
   const path = adminBusinessPath(id);
   assert.equal(path, `/administracija?odjeljak=pregled&djelatnost=${id}`);
@@ -246,121 +257,99 @@ test("Otvori on a business in Odluke leads to that business in the review queue"
     assert.equal(readAdminBusiness(new URLSearchParams(query)), null, query);
 });
 
-test("each card in Odluke opens its own screen; a business opens itself", async () => {
-  const { decisionHref } = await import("../src/components/admin/decision-actions");
+test("a filtered list, one member and one report are places to come back to after signing in", () => {
   const id = "3f2b8c1e-4d5a-4b6c-8d7e-9f0a1b2c3d4e";
-  const row = {
-    kind: "djelatnost",
-    id,
-    title: "Servis",
-    detail: "Nova djelatnost",
-    at: "2026-12-01T10:00:00.000Z",
-    column: "novo",
-    outcome: null,
-    reason: null,
-    readOnly: false,
-    businessId: id,
-    business: null,
-  } as const;
-  assert.equal(decisionHref(row), `/administracija?odjeljak=pregled&djelatnost=${id}`);
-  assert.equal(
-    decisionHref({ ...row, kind: "nalog", businessId: null }),
-    "/administracija?odjeljak=nalozi",
-  );
+  for (const path of [
+    adminListPath("accounts", "nacrt"),
+    adminListPath("businesses", "bez-tacke"),
+    `${adminSectionPath("log")}&prikaz=promjene`,
+    "/administracija?odjeljak=clanarine&prikaz=istice",
+    "/administracija?odjeljak=uplate&prikaz=provjera",
+    "/administracija?odjeljak=uplate&clan=user_ABC-123",
+    memberCardPath("user_1"),
+    reportPath(id),
+    contentPaths.questions,
+    contentPaths.translations,
+    contentPaths.offers,
+  ])
+    assert.equal(adminReturnPath(path), path, path);
+  for (const bad of [
+    "/administracija?odjeljak=sistem&prikaz=promjene",
+    "/administracija?odjeljak=nalozi&clan=user_ABC-123",
+    "/administracija?odjeljak=uplate&clan=../nalog",
+    "/administracija?odjeljak=nalozi&prikaz=//evil.invalid",
+    "/administracija/clanovi/a/b",
+    "/administracija/zahtjevi?zahtjev=nije-id",
+  ])
+    assert.equal(adminReturnPath(bad), null, bad);
 });
 
-test("the administration's menu follows the drawing and each screen goes back to its group", () => {
+test("the administration's menu follows the drawing, and its parts are the way to each page", () => {
+  assert.deepEqual(
+    adminMenu.map((item) => item.label),
+    [
+      "Danas",
+      "Članovi",
+      "Djelatnosti",
+      "Prijave i pravila",
+      "Članarine i brojke",
+      "Sadržaj",
+      "Sistem",
+    ],
+  );
+  assert.deepEqual(
+    Object.fromEntries(adminMenu.map((item) => [item.id, item.parts.map((part) => part.label)])),
+    {
+      today: [],
+      members: ["Svi članovi", "Pretprijave", "Investitori"],
+      businesses: ["Spisak", "Kategorije", "Mapa i lokacije", "Istaknuto na početnoj", "Uvoz"],
+      rules: ["Čeka", "Opomene", "Recenzije", "Inspektori", "Dnevnik odluka"],
+      numbers: ["Članarine", "Krediti i uplate", "Plaćena mjesta", "Statistika"],
+      content: [],
+      system: [],
+    },
+  );
+  // The older address of "Prijave i pravila" keeps its meaning; the screen has its own page.
   assert.equal(adminSection("pravila"), "rules");
-  assert.equal(adminSectionPath("rules"), "/administracija?odjeljak=pravila");
-  assert.equal(
-    adminReturnPath("/administracija?odjeljak=pravila"),
-    "/administracija?odjeljak=pravila",
-  );
-  assert.equal(adminMenuItem("rules"), "rules");
-  const read = (path: string) => readFileSync(`src/${path}`, "utf8");
-  const shell = read("components/admin/AdminShell.tsx");
-  const labels = [...shell.matchAll(/label: "([^"]+)"/g)].map((match) => match[1]);
-  assert.deepEqual(labels, [
-    "Danas",
-    "Članovi",
-    "Članarine i brojke",
-    "Djelatnosti",
-    "Prijave i pravila",
-    "Sadržaj",
-    "Alati",
-  ]);
-  const system = read("components/admin/AdminSystem.tsx");
-  const titles = (name: string) => {
-    const body = system.slice(system.indexOf(`export function ${name}`));
-    return [...body.slice(0, body.indexOf("\n}\n")).matchAll(/title="([^"]+)"/g)].map((m) => m[1]);
-  };
-  assert.deepEqual(titles("AdminRules"), [
-    "Nalazi i prijave",
-    "Prijavljene recenzije",
-    "Inspektori",
-    "Zahtjevi i prijave",
-  ]);
-  assert.deepEqual(titles("AdminSystem"), [
-    "Stanje sistema",
-    "Email poruke",
-    "Email o otvaranju",
-    "Prijave investitora",
-    "Odvojena administracija",
-    "Pretprijave",
-  ]);
-  const content = titles("AdminContent");
-  assert.ok(!content.includes("Sav sadržaj"));
-  assert.equal(content.filter((title) => title === "Kategorije").length, 1);
-  for (const file of [
-    "app/(public)/administracija/opomene/page.tsx",
-    "app/(public)/administracija/inspektori/page.tsx",
-    "app/(public)/administracija/prijavljene-recenzije/page.tsx",
-    "app/(public)/administracija/zahtjevi/page.tsx",
-    "components/moderation/ModerationQueue.tsx",
-    "components/moderation/Inspectors.tsx",
-    "components/reviews/ReviewReports.tsx",
-  ])
-    assert.match(read(file), /adminSectionPath\("rules"\)/, file);
-  for (const file of [
-    "app/(public)/administracija/kategorije-djelatnosti/page.tsx",
-    "app/(public)/administracija/tacke-na-mapi/page.tsx",
-    "components/admin/BusinessCategory.tsx",
-    "components/admin/MapPoints.tsx",
-  ])
-    assert.match(read(file), /adminSectionPath\("businesses"\)/, file);
-  for (const file of ["lokacije", "uvoz-prijava"])
-    assert.match(
-      read(`app/(public)/administracija/${file}/page.tsx`),
-      /const back = businessesBack;/,
-    );
-  // As drawn on "Računar": Pretprijave under Alati, Istaknute under Djelatnosti, Sponzorisano
-  // under Članarine i brojke, and each page goes back to that group.
-  assert.match(
-    read("app/(public)/administracija/pretprijave/page.tsx"),
-    /const back = systemBack;/,
-  );
-  assert.match(read("components/admin/HomeFeaturedAdmin.tsx"), /adminSectionPath\("businesses"\)/);
-  assert.match(
-    read("components/admin/SponsoredBannersAdmin.tsx"),
-    /adminSectionPath\("memberships"\)/,
-  );
+  assert.equal(adminSectionPath("rules"), "/administracija/zahtjevi");
+  // Each part leads to a page that lights up that very part, and signing in comes back to it.
+  for (const item of adminMenu) {
+    for (const { href } of item.parts.length ? item.parts : [item]) {
+      const { pathname, searchParams } = new URL(href, "https://ahibizz.invalid");
+      const place = adminPlace(pathname, searchParams);
+      assert.equal(place?.item, item.id, href);
+      if (item.parts.length) assert.equal(place?.part, href, href);
+      assert.equal(adminReturnPath(href), href);
+    }
+  }
 });
 
-test("tool pages light up their administration menu item; home and editors draw their own", () => {
-  assert.equal(adminToolMenuItem("/administracija"), null);
-  assert.equal(adminToolMenuItem("/administracija/naslovna"), null);
-  assert.equal(adminToolMenuItem("/sadrzaj/izgled"), null);
-  assert.equal(adminToolMenuItem("/sadrzaj/izgled/pregled"), null);
-  assert.equal(adminToolMenuItem("/administracija/opomene/nova"), "rules");
-  assert.equal(adminToolMenuItem("/administracija/inspektori/abc"), "rules");
-  assert.equal(adminToolMenuItem("/administracija/uvoz-prijava"), "businesses");
-  assert.equal(adminToolMenuItem("/administracija/otvaranje"), "system");
-  assert.equal(adminToolMenuItem("/administracija/baner"), "content");
-  assert.equal(adminToolMenuItem("/administracija/istaknute"), "businesses");
-  assert.equal(adminToolMenuItem("/administracija/sponzorisano"), "numbers");
-  assert.equal(adminToolMenuItem("/administracija/pretprijave"), "system");
-  assert.equal(adminToolMenuItem("/sadrzaj"), "content");
-  assert.equal(adminToolMenuItem("/sadrzaj/clanci"), "content");
-  assert.equal(adminToolMenuItem("/administracija/nesto-novo"), "today");
-  assert.equal(adminToolMenuItem("/nalog"), null);
+test("every page of the administration and of the content lights up its place in the menu", () => {
+  const place = (address: string) => {
+    const { pathname, searchParams } = new URL(address, "https://ahibizz.invalid");
+    return adminPlace(pathname, searchParams)?.item ?? null;
+  };
+  assert.equal(place("/administracija"), "today");
+  assert.equal(place("/administracija?odjeljak=odobrenja"), "members");
+  assert.equal(place("/administracija?odjeljak=pregled"), "businesses");
+  assert.equal(place("/administracija/clanovi/user_1"), "members");
+  assert.equal(place("/administracija/opomene/nova"), "rules");
+  assert.equal(place("/administracija/inspektori/abc"), "rules");
+  assert.equal(place("/administracija/lokacije"), "businesses");
+  assert.equal(place("/administracija/otvaranje"), "system");
+  assert.equal(place("/administracija/naslovna"), "content");
+  assert.equal(place("/sadrzaj/kategorije"), "businesses");
+  assert.equal(place("/sadrzaj/clanci"), "content");
+  assert.equal(place("/administracija/nesto-novo"), "today");
+  // The preview the home's editor draws in its frame has no menu around it.
+  assert.equal(place("/sadrzaj/izgled/pregled"), null);
+  assert.equal(place("/nalog"), null);
+  // No page falls to Danas because nobody named it.
+  const pages = ["administracija", "sadrzaj"].flatMap((folder) =>
+    readdirSync(`src/app/(public)/${folder}`, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => `/${folder}/${entry.name}`),
+  );
+  assert.ok(pages.length > 20);
+  for (const page of pages) assert.notEqual(place(page), "today", page);
 });

@@ -2,8 +2,7 @@
  * What the server watches about itself (docs/ADMIN.md, "Stanje sistema"). The facts are gathered
  * by src/server/system-log.ts; here are only the names and the rules that turn them into problems.
  */
-import { shortDate } from "./admin-alerts";
-import { clockTime } from "./display-date";
+import { clockTime, shortDate } from "./display-date";
 
 const minute = 60_000;
 const names = {
@@ -89,6 +88,32 @@ export function systemProblems(facts: SystemFacts, now: number): SystemProblem[]
       detail: `Greška ${facts.failedAnswers} puta u zadnjih pet minuta`,
     });
   return problems;
+}
+
+const faultSources: Record<string, string> = {
+  job: "Posao nije uspio",
+  web: "Greška u pregledniku",
+  app: "Greška u aplikaciji",
+};
+/** What a fault was and where, in plain words; its cause stands beside it on "Stanje sistema". */
+export function faultTitle({
+  source,
+  place,
+  cause,
+}: {
+  source: string;
+  place: string;
+  cause: string;
+}): string {
+  const what =
+    faultSources[source] ??
+    // The database gave up on a statement (57014) or a lock (55P03) that took too long.
+    (/57014|55P03|timeout/i.test(cause)
+      ? "Server je odgovorio presporo"
+      : cause.startsWith("HTTP ")
+        ? "Server je odgovorio greškom"
+        : "Greška na serveru");
+  return `${what}: ${watched[place as Watched]?.label ?? place}`;
 }
 
 /** Addresses under these first words name no person, business or article in their other words. */

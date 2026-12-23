@@ -12,7 +12,7 @@ import {
   type HeaderAccessRequest,
   type HeaderMenuAccount,
   headerMenuRequest,
-  shareAdministrationAccount,
+  shareDockAccount,
 } from "../lib/header-access";
 import {
   administrationPlaces,
@@ -26,13 +26,15 @@ import { msg } from "../lib/i18n/translate";
 import { timeoutSignal } from "../lib/timeout-signal";
 import { AccountMenuFooter, AccountQuickMenu } from "./account/AccountQuickMenu";
 import { UnreadDot } from "./account/UnreadDot";
+import { useUnreadThreadsWatch } from "./account/unread-threads";
 import { ThemeSwitch } from "./appearance/ThemeSwitch";
 import { AhiLogo } from "./brand/AhiLogo";
 import { Icon } from "./Icon";
 import { useT } from "./i18n/LocaleProvider";
 import { useNavigationPending } from "./NavigationProgress";
+import { phBell } from "./ph-icons";
 import { useOptionalAppPwa } from "./pwa/AppPwa";
-import { accountInitials, useUnreadThreads, WebPlaceChip, WebTopMenu } from "./WebTopMenu";
+import { accountInitials, WebPlaceChip, WebTopMenu } from "./WebTopMenu";
 
 const accessLinks = [
   { href: "/prijava", label: msg("Prijava") },
@@ -70,9 +72,8 @@ export function SiteHeader({
   // The separate administration account sees only the administration (owner, 2026-12-03): no
   // publishing, messages or appointments of its own. Presentation only.
   const administration = webAccount?.administration === true;
-  const unreadThreads = useUnreadThreads(
-    signedIn && webAccount && !administration ? webAccount.id : null,
-  );
+  const member = signedIn && !administration;
+  useUnreadThreadsWatch(member && webAccount ? webAccount.id : null);
   const webHrefs = new Set(webMenuDestinations(webAccess, administration).map(({ href }) => href));
   // A signed-in phone reaches the footer's links through the menu (globals.css hides it there).
   useEffect(() => {
@@ -80,9 +81,10 @@ export function SiteHeader({
     else delete document.documentElement.dataset.signedIn;
   }, [signedIn]);
   // The phone dock stands apart from the header and follows the account read here.
+  const photo = webAccount?.photo ?? null;
   useEffect(() => {
-    shareAdministrationAccount(administration);
-  }, [administration]);
+    shareDockAccount({ administration, photo });
+  }, [administration, photo]);
   const header = useRef<HTMLElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLElement>(null);
@@ -226,31 +228,24 @@ export function SiteHeader({
           <AhiLogo decorative loading={navigating} live />
         </Link>
         <Suspense
-          fallback={
-            <WebTopMenu
-              access={webAccess}
-              administration={administration}
-              unread={unreadThreads}
-              static
-            />
-          }
+          fallback={<WebTopMenu access={webAccess} administration={administration} static />}
         >
-          <WebTopMenu access={webAccess} administration={administration} unread={unreadThreads} />
+          <WebTopMenu access={webAccess} administration={administration} />
         </Suspense>
         <div className="header-actions">
-          <Suspense fallback={<WebPlaceChip static />}>
-            <WebPlaceChip />
-          </Suspense>
-          {signedIn && !administration && (
+          {member ? (
             <Link
               className="header-publish"
               href={navigation.publish}
               prefetch={false}
               onClick={closeMenu}
             >
-              <Icon name="plus" aria-hidden="true" />
-              <span className="header-publish-label">{t("Objavi djelatnost")}</span>
+              {t("Objavi djelatnost")}
             </Link>
+          ) : (
+            <Suspense fallback={<WebPlaceChip static />}>
+              <WebPlaceChip />
+            </Suspense>
           )}
           {known === "guest" && (
             <span className="header-web-access">
@@ -263,7 +258,7 @@ export function SiteHeader({
           )}
           <ThemeSwitch
             account={account !== null}
-            className={`header-theme${signedIn && !administration ? " header-theme-member" : ""}`}
+            className={`header-theme${member ? " header-theme-member" : ""}`}
           />
           {/* While a read is cleared in the background the bell stays on the web bar only. */}
           {(account || webAccount) && !administration && (
@@ -276,6 +271,15 @@ export function SiteHeader({
               onClick={closeMenu}
             >
               <Icon name="bell" />
+              <svg
+                className="header-bell-wide"
+                viewBox="0 0 256 256"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path d={phBell.soft} opacity="0.2" />
+                <path d={phBell.line} />
+              </svg>
               <UnreadDot placement="corner" />
             </Link>
           )}
@@ -310,11 +314,8 @@ export function SiteHeader({
           >
             <Icon name={open ? "close" : "menu"} className="menu-toggle-icon" />
             {webAccount && (
-              <span className="menu-avatar" aria-hidden="true">
-                <span className="menu-avatar-initials" dir="auto">
-                  {accountInitials(webAccount.name)}
-                </span>
-                <Icon name="chevron" className="menu-avatar-chevron" />
+              <span className="menu-avatar" aria-hidden="true" dir="auto">
+                {accountInitials(webAccount.name)}
               </span>
             )}
           </button>

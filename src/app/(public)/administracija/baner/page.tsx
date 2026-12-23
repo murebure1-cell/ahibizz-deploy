@@ -12,12 +12,11 @@ import {
 } from "../../../../lib/home-banner";
 import { AccountAccessError } from "../../../../server/auth/accounts";
 import { getHomeBannerStore } from "../../../../server/home-banner";
-import { titled } from "../../../../server/i18n";
 import { boundToOperator } from "../../../../server/investment/applications";
 import { requireOpen } from "../../../../server/opening-gate";
 
 export const dynamic = "force-dynamic";
-export const generateMetadata = titled("Reklamni baner");
+export const metadata = { title: "Baneri" };
 
 /** Back to the banner named in the form, or to the list when the form names none. */
 const back = (id: unknown) => {
@@ -109,8 +108,8 @@ async function remove(form: FormData) {
 }
 
 /**
- * "Reklamni baner", for the administration only: the store asks for the administrator's
- * account, as the other administration pages do; the address grants nothing.
+ * "Baneri", for the administration only: the store asks for the administrator's account, as the
+ * other administration pages do; the address grants nothing.
  */
 export default async function HomeBannerPage({
   searchParams,

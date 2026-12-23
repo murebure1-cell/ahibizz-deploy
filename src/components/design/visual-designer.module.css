@@ -1,420 +1,112 @@
-.editor {
-  --panel: var(--ui-surface);
-  --surface: var(--ui-surface-soft);
-  --line: var(--ui-border);
-  --ink: var(--ui-text);
-  --muted: var(--ui-text-secondary);
-  max-width: 1600px;
-  width: calc(100% - clamp(24px, 5vw, 88px));
-  margin-inline: auto;
-  padding: clamp(22px, 4vw, 48px) 0 64px;
-  color: var(--ink);
-}
-.head,
-.toolbar,
-.actions,
-.stageLabel,
-.confirm,
-.propertyValue,
-.segment,
-.alpha,
-.mobileNav {
+/*
+ * What only "Početna u aplikaciji" has; the frame it shares with "Web stranica" is
+ * landing-editor/editor-frame.module.css.
+ */
+.fields {
   display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.head {
-  justify-content: space-between;
+  min-width: 0;
+  flex-direction: column;
   gap: 16px;
-}
-.head h1 {
-  font-size: clamp(24px, 3.4vw, 42px);
-  line-height: 1.15;
-  letter-spacing: -0.04em;
-  margin: 0.3em 0 0;
-  font-weight: 750;
-}
-.head a {
-  font-size: 14px;
-  color: var(--muted);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.editor button,
-.editor select,
-.editor input,
-.editor textarea {
-  font: inherit;
-  color: inherit;
-  box-sizing: border-box;
-}
-.editor button,
-.editor select,
-.editor input,
-.editor textarea {
-  border: 1px solid var(--line);
-  background: var(--panel);
-  border-radius: var(--ui-radius-xs);
-}
-.editor button,
-.editor select {
-  min-height: 42px;
-}
-.editor button {
-  padding: 8px 13px;
-  font-weight: 650;
-  font-size: 14px;
-  cursor: pointer;
-}
-.editor button:disabled {
-  opacity: 0.48;
-  cursor: default;
-}
-.editor button:focus-visible,
-.editor select:focus-visible,
-.editor input:focus-visible,
-.editor textarea:focus-visible,
-.editor summary:focus-visible {
-  outline: 3px solid var(--ui-focus);
-  outline-offset: 2px;
-}
-.editor select,
-.editor input:not([type="color"]):not([type="range"]),
-.editor textarea {
-  padding: 9px 10px;
-  min-width: 0;
-  font-size: 15px;
-}
-.editor .primary {
-  background: var(--ui-accent);
-  color: var(--ui-on-accent);
-  border-color: var(--ui-accent);
-}
-.actions {
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
-.status {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  font-size: 14px;
-  color: var(--muted);
-  margin: 11px 0 16px;
-  min-height: 19px;
-}
-.confirm {
-  position: sticky;
-  top: 80px;
-  z-index: 12;
-  flex-wrap: wrap;
-  padding: 12px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  box-shadow: 0 4px 18px #0e12181a;
-  border-radius: var(--ui-radius-md);
-  margin-bottom: 10px;
-}
-.confirm p {
-  margin: 0 auto 0 0;
-  font-size: 15px;
-}
-.toolbar {
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 12px 16px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: var(--ui-radius-md);
-  margin-bottom: 14px;
-}
-.toolbar > label,
-.textField {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-  font-size: 13px;
-  font-weight: 650;
-  color: var(--muted);
-}
-/* The device names ("Računar 1280") stay whole on a narrow screen. */
-.toolbar select {
-  min-width: 8.5rem;
-}
-.toolbar select,
-.textField select,
-.textField textarea,
-.propertyValue input {
-  color: var(--ink);
-}
-.segment {
-  margin-inline-start: auto;
-  background: var(--surface);
-  border-radius: var(--ui-radius-sm);
-  padding: 3px;
-  gap: 2px;
-}
-.segment button,
-.mobileNav button {
-  background: transparent;
-  border-color: transparent;
-}
-.segment button[aria-pressed="true"],
-.mobileNav button[aria-pressed="true"] {
-  background: var(--panel);
-  border-color: var(--line);
-  box-shadow: 0 2px 5px #0e121812;
-}
-.workspace {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(250px, 310px);
-  align-items: start;
-  gap: 14px;
-}
-.stage,
-.inspector {
-  min-width: 0;
-  border-radius: var(--ui-radius-md);
-  border: 1px solid var(--line);
-}
-.stage {
-  background: var(--surface);
-  padding: clamp(7px, 1.3vw, 18px);
-}
-.stageLabel {
-  justify-content: space-between;
-  margin: 1px 5px 10px;
-  font-size: 13px;
-  font-weight: 650;
-  color: var(--muted);
-}
-.stage p {
-  font-size: 14px;
-  margin: 8px;
-}
-.canvas {
-  width: 100%;
-  min-width: 0;
-  overflow: hidden;
-}
-.device {
-  height: clamp(450px, 72dvh, 770px);
-  margin-inline: auto;
-  border: 1px solid var(--line);
-  background: var(--panel);
-  border-radius: var(--ui-radius-md);
-  box-shadow: 0 4px 16px #0e12180c;
-  overflow: hidden;
-  box-sizing: content-box;
-  max-width: 100%;
-}
-.device iframe {
-  display: block;
-  transform-origin: top left;
-  border: 0;
-  color-scheme: normal;
-}
-.inspector {
-  padding: 16px;
-  background: var(--panel);
-  display: grid;
-  gap: 12px;
-  position: sticky;
-  top: 88px;
-  max-height: calc(100dvh - 104px);
-  overflow: auto;
-  overscroll-behavior: contain;
-}
-.inspector h2 {
-  font-size: 18px;
-  letter-spacing: -0.025em;
-  margin: 0;
-}
-.inspector select,
-.inspector textarea {
-  width: 100%;
-}
-.inspector textarea {
-  resize: vertical;
-}
-.inspector fieldset {
-  border: 0;
   margin: 0;
   padding: 0;
-  min-width: 0;
+  border: 0;
 }
+.fields > button {
+  align-self: flex-start;
+}
+.fields > h3 {
+  margin: 8px 0 0;
+  font-size: 15px;
+  line-height: 21px;
+  font-weight: 700;
+}
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.tools nav > button {
+  padding: 0 12px;
+}
+
 .group {
-  border-top: 1px solid var(--line);
-  padding-block: 3px;
+  border-block-start: 1px solid var(--ui-border);
 }
 .group summary {
-  font-size: 15px;
-  font-weight: 700;
-  cursor: pointer;
-  padding: 10px 0;
-  line-height: 1.4;
-}
-.group summary::marker {
-  color: var(--muted);
-  font-size: 12px;
-}
-.fieldList {
-  display: grid;
-  gap: 10px;
-  padding: 3px 0 12px;
-}
-.fieldList h3 {
-  margin: 5px 0 0;
-  font-size: 14px;
-}
-.field {
-  display: grid;
-  grid-template-columns: minmax(90px, 1fr) minmax(72px, 0.95fr);
-  gap: 5px;
+  display: flex;
   align-items: center;
-  color: var(--muted);
-  font-size: 13px;
-}
-.propertyValue {
-  min-width: 0;
-  gap: 4px;
-}
-.propertyValue input,
-.propertyValue select {
-  min-width: 0;
-  width: 100%;
-  min-height: 32px;
-}
-.editor input[type="color"] {
-  padding: 2px 4px;
-  height: 32px;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 15px;
+  line-height: 21px;
+  font-weight: 700;
+  list-style: none;
   cursor: pointer;
 }
-.editor .clear {
-  min-height: 32px;
-  padding: 3px 5px;
-  font-size: 16px;
-}
-.alpha {
-  grid-column: 1 / -1;
-  gap: 6px;
-  color: var(--muted);
-  min-width: 0;
-  font-size: 12px;
-}
-.alpha input {
-  width: 40%;
-  flex: 1;
-  accent-color: var(--ui-accent);
-}
-.orderList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 7px;
-}
-.orderList li {
-  display: flex;
-  align-items: end;
-  gap: 6px;
-}
-.orderList label {
-  min-width: 0;
-  flex: 1;
-  display: grid;
-  gap: 3px;
-  font-size: 12px;
-  color: var(--muted);
-}
-.orderList input {
-  width: 100%;
-}
-.orderList li > div {
-  display: flex;
-  gap: 2px;
-}
-.orderList button {
-  padding: 0 8px;
-}
-.editor .reset {
-  color: var(--muted);
-  background: var(--surface);
-  margin-top: 6px;
-}
-.mobileNav {
+.group summary::-webkit-details-marker {
   display: none;
 }
-@media (max-width: 800px) {
-  .editor {
-    width: calc(100% - 20px);
-    padding-top: 18px;
-  }
-  .head {
-    align-items: flex-start;
-    flex-wrap: wrap;
-  }
-  .head h1 {
-    font-size: 27px;
-  }
-  .actions {
-    justify-content: start;
-  }
-  .toolbar {
-    gap: 8px;
-    padding: 10px;
-  }
-  .toolbar label {
-    flex: 1 0 96px;
-  }
-  .toolbar select {
-    max-width: 100%;
-  }
-  .segment {
-    margin: 2px 0 0;
-    flex: 1 1 auto;
-    justify-content: center;
-  }
-  .mobileNav {
-    display: flex;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    padding: 3px;
-    border-radius: var(--ui-radius-sm);
-    margin-bottom: 8px;
-  }
-  .mobileNav button {
-    flex: 1;
-  }
-  .workspace {
-    display: block;
-  }
-  .inspector {
-    position: static;
-    max-height: none;
-  }
-  .workspace[data-pane="preview"] .inspector,
-  .workspace[data-pane="edit"] .stage {
-    display: none;
-  }
-  .device {
-    height: min(72dvh, 710px);
-  }
-  .editor button {
-    min-height: 44px;
-  }
-  .field {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
+.group summary svg {
+  color: var(--ui-muted);
+  transition: rotate var(--motion-fast) var(--ease-out);
 }
-@media (max-width: 420px) {
-  .editor .actions button {
-    font-size: 13px;
-  }
-  .toolbar > label {
-    flex: 1 0 30%;
-  }
-  .toolbar select {
-    font-size: 13px;
+.group[open] summary svg {
+  rotate: 180deg;
+}
+.properties {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 14px 12px;
+  padding-block: 4px 16px;
+}
+/* A field and, once it has a value of its own, the way back to the theme's. */
+.property,
+.titled {
+  display: flex;
+  min-width: 0;
+  align-items: flex-end;
+  gap: 6px;
+}
+:is(.property, .titled) > label {
+  flex: 1;
+}
+.titled input {
+  text-overflow: ellipsis;
+}
+/* The words of a choice need the whole width. */
+.property:has(select),
+.alpha {
+  grid-column: 1 / -1;
+}
+.alpha > span {
+  display: flex;
+  justify-content: space-between;
+}
+.alpha input {
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--ui-accent);
+}
+
+.order {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.group summary:focus-visible,
+.alpha input:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .group summary svg {
+    transition: none;
   }
 }

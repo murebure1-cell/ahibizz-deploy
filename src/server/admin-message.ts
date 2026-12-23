@@ -16,36 +16,37 @@ export function sendKey(requestId: string): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-5${hex.slice(13, 16)}-${((Number.parseInt(hex[16] ?? "0", 16) & 3) | 8).toString(16)}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
-export type AdminMessageInput = { businessId: string; body: string; requestId: string };
+/** To a business, into the conversation with it, or to a member who has none published. */
+export type AdminMessageInput = {
+  target: { kind: "business" | "person"; targetId: string };
+  body: string;
+  requestId: string;
+};
 export function readAdminMessageInput(value: unknown): AdminMessageInput | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const row = value as Record<string, unknown>;
-  const keys = Object.keys(row);
-  if (keys.length !== 3 || !["businessId", "body", "requestId"].every((key) => keys.includes(key)))
+  const { businessId, memberId, requestId } = row;
+  if (Object.keys(row).length !== 3 || typeof requestId !== "string" || !uuid.test(requestId))
     return null;
-  if (
-    typeof row.businessId !== "string" ||
-    !uuid.test(row.businessId) ||
-    typeof row.requestId !== "string" ||
-    !uuid.test(row.requestId)
-  )
-    return null;
+  const target =
+    typeof businessId === "string" && uuid.test(businessId)
+      ? { kind: "business" as const, targetId: businessId.toLowerCase() }
+      : typeof memberId === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(memberId)
+        ? { kind: "person" as const, targetId: memberId }
+        : null;
+  if (!target) return null;
   try {
     const body = normalizeMessageBody(row.body);
     if (!body || body.length > adminMessageLimit) return null;
-    return {
-      businessId: row.businessId.toLowerCase(),
-      body,
-      requestId: row.requestId.toLowerCase(),
-    };
+    return { target, body, requestId: requestId.toLowerCase() };
   } catch {
     return null;
   }
 }
 
 type Accounts = {
-  /** Owner-only; refuses a business that is not published (or is removed). */
-  adminMessageTarget(headers: Headers, businessId: string): Promise<{ ownerName: string }>;
+  /** Owner-only; refuses a business that is not published and a member who is not there. */
+  adminMessageTarget(headers: Headers, target: AdminMessageInput["target"]): Promise<void>;
 };
 type Messaging = Pick<MessagingService, "open" | "send">;
 
@@ -59,8 +60,8 @@ function reply(body: unknown, status = 200) {
 /**
  * POST /api/admin/messages: one prepared message the administrator reviewed and chose to send.
  * It goes through the ordinary messaging service as the administration account, into the
- * conversation with the business, so blocks and contact rules apply and the owner gets the usual
- * entry in Obavijesti. Nothing is sent by e-mail and nothing is sent without this request.
+ * conversation with the business or the person, so blocks and contact rules apply and the owner
+ * gets the usual entry in Obavijesti. Nothing is sent by e-mail and nothing is sent without this request.
  */
 export function createAdminMessageHandler({
   accounts,
@@ -86,13 +87,9 @@ export function createAdminMessageHandler({
         return reply({ code: "INVALID_CONTENT_TYPE" }, 415);
       const input = readAdminMessageInput(await readAccountJson(request));
       if (!input) return reply({ code: "INVALID_MESSAGE" }, 400);
-      // The owner check and the published check come first; only then is anything written.
-      await accounts.adminMessageTarget(request.headers, input.businessId);
-      const opened = await messaging.open(
-        request.headers,
-        { kind: "business", targetId: input.businessId },
-        input.requestId,
-      );
+      // The owner check and the check of the target come first; only then is anything written.
+      await accounts.adminMessageTarget(request.headers, input.target);
+      const opened = await messaging.open(request.headers, input.target, input.requestId);
       const sent = await messaging.send(
         request.headers,
         opened.threadId,

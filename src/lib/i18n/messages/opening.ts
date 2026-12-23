@@ -1,9 +1,8 @@
 import type { Messages } from "./types";
 
-// The two e-mails of 2026-11-30 (migration 0069): "AhiBizz je otvoren", with the
-// administration's screen that sends it, and the note to the administration that accounts wait
-// for approval. The messages themselves go out in Bosnian, like the others the app sends; their
-// texts stand here so a translation is ready.
+// The two e-mails of 2026-11-30 (migration 0069): "AhiBizz je otvoren" and the note to the
+// administration that accounts wait for approval. They go out in Bosnian, like the others the app
+// sends; their texts stand here so a translation is ready.
 export const opening: Messages = {
   // "AhiBizz je otvoren"
   "AhiBizz je otvoren — AhiBizz": [
@@ -147,83 +146,5 @@ export const opening: Messages = {
     "Wir senden höchstens eine solche E-Mail alle 10 Minuten. Neue Konten folgen in der nächsten.",
     "نرسل رسالة واحدة كهذه كل 10 دقائق على الأكثر. تأتي الحسابات الجديدة في الرسالة التالية.",
     "Bu tür e-postayı en fazla 10 dakikada bir göndeririz. Yeni hesaplar bir sonrakinde gelir.",
-  ],
-
-  // The administration's screen
-  "Email o otvaranju": [
-    "Opening email",
-    "E-Mail zur Eröffnung",
-    "رسالة الافتتاح",
-    "Açılış e-postası",
-  ],
-  "Jedan email svima koji su tražili nalog: da je aplikacija otvorena i kako da uđu. Svaka osoba ga dobija jednom.":
-    [
-      "One email to everyone who asked for an account: that the app is open and how to get in. Each person gets it once.",
-      "Eine E-Mail an alle, die ein Konto beantragt haben: dass die App geöffnet ist und wie sie hineinkommen. Jede Person erhält sie einmal.",
-      "رسالة واحدة لكل من طلب حسابًا: أن التطبيق مفتوح وكيف يدخلون. يتلقاها كل شخص مرة واحدة.",
-      "Hesap isteyen herkese tek bir e-posta: uygulamanın açık olduğu ve nasıl girecekleri. Her kişi bunu bir kez alır.",
-    ],
-  "Prvo otvori aplikaciju. Dok je zatvorena, ovaj email se ne šalje.": [
-    "Open the app first. While it is closed, this email is not sent.",
-    "Öffne zuerst die App. Solange sie geschlossen ist, wird diese E-Mail nicht gesendet.",
-    "افتح التطبيق أولًا. ما دام مغلقًا، لا تُرسل هذه الرسالة.",
-    "Önce uygulamayı aç. Kapalıyken bu e-posta gönderilmez.",
-  ],
-  "Aplikacija je otvorena.": [
-    "The app is open.",
-    "Die App ist geöffnet.",
-    "التطبيق مفتوح.",
-    "Uygulama açık.",
-  ],
-  Primaoci: ["Recipients", "Empfänger", "المستلمون", "Alıcılar"],
-  "Sa lozinkom": ["With a password", "Mit Passwort", "مع كلمة مرور", "Şifreli"],
-  "Lozinka ili Google · dugme „Prijavi se“": [
-    "Password or Google · button “Sign in”",
-    "Passwort oder Google · Schaltfläche „Anmelden“",
-    "كلمة مرور أو Google · زر «تسجيل الدخول»",
-    "Şifre veya Google · “Giriş yap” düğmesi",
-  ],
-  "Dugme „Postavi lozinku“ s linkom za tu osobu": [
-    "Button “Set a password” with a link for that person",
-    "Schaltfläche „Passwort festlegen“ mit einem Link für diese Person",
-    "زر «عيّن كلمة مرور» مع رابط لهذا الشخص",
-    "O kişiye özel bağlantıyla “Şifre belirle” düğmesi",
-  ],
-  "Email nije potvrđen": [
-    "Email not confirmed",
-    "E-Mail nicht bestätigt",
-    "البريد الإلكتروني غير مؤكد",
-    "E-posta doğrulanmadı",
-  ],
-  "Dugme „Potvrdi email“": [
-    "Button “Confirm email”",
-    "Schaltfläche „E-Mail bestätigen“",
-    "زر «تأكيد البريد الإلكتروني»",
-    "“E-postayı doğrula” düğmesi",
-  ],
-  "Od toga čeka odobrenje": [
-    "Of these, awaiting approval",
-    "Davon warten auf Freigabe",
-    "منها بانتظار الموافقة",
-    "Bunlardan onay bekleyen",
-  ],
-  "Slanje emaila o otvaranju": [
-    "Sending the opening email",
-    "Versand der E-Mail zur Eröffnung",
-    "إرسال رسالة الافتتاح",
-    "Açılış e-postasının gönderimi",
-  ],
-  "Pošalji email o otvaranju": [
-    "Send the opening email",
-    "E-Mail zur Eröffnung senden",
-    "إرسال رسالة الافتتاح",
-    "Açılış e-postasını gönder",
-  ],
-  "Kome je poslano": ["Sent to", "Gesendet an", "أُرسلت إلى", "Gönderilenler"],
-  "Slanje je prekinuto. Poslano: {count}; ostale pošalji ponovo.": [
-    "Sending stopped. Sent: {count}; send the rest again.",
-    "Der Versand wurde unterbrochen. Gesendet: {count}; sende den Rest erneut.",
-    "توقف الإرسال. أُرسل: {count}؛ أرسل الباقي مرة أخرى.",
-    "Gönderim durdu. Gönderilen: {count}; kalanları yeniden gönder.",
   ],
 };

@@ -5,7 +5,7 @@ import { getAuthService } from "../../../server/auth/service";
 import { readCredits } from "../../../server/billing/credits";
 import { startFreeTerm } from "../../../server/billing/free-term";
 import { billingService } from "../../../server/billing/http";
-import { listInvoices } from "../../../server/billing/invoices";
+import { listCreditPurchases, listInvoices } from "../../../server/billing/invoices";
 import { type MembershipState, readMembershipStanding } from "../../../server/billing/standing";
 import { titled } from "../../../server/i18n";
 import { requireOpen } from "../../../server/opening-gate";
@@ -18,8 +18,13 @@ export const generateMetadata = titled("Moja članarina", {
 /**
  * "Moja članarina": the package the account holds, how it stands, and what can be done with it.
  * Absent while billing is off and in the Play edition, and for accounts that are never charged.
+ * `?odjeljak=racuni` opens the invoices alone on a computer; the phone has them on the same screen.
  */
-export default async function MembershipPage() {
+export default async function MembershipPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   await requireOpen();
   const service = billingService();
   if (service === "off" || !service) notFound();
@@ -36,7 +41,10 @@ export default async function MembershipPage() {
     state = null;
   }
   if (!state || state.standing === "exempt") notFound();
-  const invoices = await listInvoices(service.pool, userId, service.config).catch(() => []);
+  const [invoices, purchases] = await Promise.all([
+    listInvoices(service.pool, userId, service.config).catch(() => null),
+    listCreditPurchases(service.pool, userId, service.config).catch(() => null),
+  ]);
   // The row to "Ahi krediti", only while credits are offered; a balance that cannot be read now
   // leaves the row out.
   const credits = service.config.creditProducts
@@ -46,7 +54,14 @@ export default async function MembershipPage() {
     : undefined;
   return (
     <main id="glavni-sadrzaj">
-      <MembershipScreen accountId={userId} initial={state} invoices={invoices} credits={credits} />
+      <MembershipScreen
+        accountId={userId}
+        initial={state}
+        part={(await searchParams).odjeljak === "racuni" ? "invoices" : undefined}
+        invoices={invoices}
+        purchases={purchases}
+        credits={credits}
+      />
     </main>
   );
 }

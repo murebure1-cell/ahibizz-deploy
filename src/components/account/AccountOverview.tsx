@@ -2,7 +2,11 @@
 
 import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
-import { type AccountOverviewFacts, readOverview } from "../../lib/account-overview";
+import {
+  type AccountOverviewFacts,
+  overviewHomePath,
+  readOverview,
+} from "../../lib/account-overview";
 import { type AccountSection, accountNotificationsPath } from "../../lib/account-return";
 import { accountShortcuts } from "../../lib/account-shortcuts";
 import { placeGroups } from "../../lib/app-menu";
@@ -17,7 +21,7 @@ import {
   packageFullText,
   packageName,
 } from "../../lib/packages";
-import { type PersonalProfile, profileImageUrl } from "../../lib/people";
+import { type PersonalProfile, profileImageUrl, profileInitials } from "../../lib/people";
 import { readPersonalProfile } from "../../lib/people-client";
 import { marketingPath, socialPostsOffered } from "../../lib/social-posts";
 import { creditsPath, sponsoredPath } from "../../lib/sponsored";
@@ -25,16 +29,20 @@ import { getSupportConfig } from "../../lib/support";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import { ProfileTierCard } from "../membership/ProfileTierCard";
-import { personalProfileImage, profileInitials } from "../people/PersonalProfileCard";
+import { personalProfileImage } from "../people/PersonalProfileCard";
 import { useOptionalAppPwa } from "../pwa/AppPwa";
 import { CountUp } from "../ui/CountUp";
 import { Row, RowGroup, RowPill, rowStyles } from "../ui/Rows";
 import { Sheet } from "../ui/Sheet";
+import { AccountHome } from "./AccountHome";
 import { AccountSwitch } from "./AccountSwitch";
 import { BusinessToday } from "./BusinessToday";
 import { NextAppointmentCard } from "./NextAppointmentCard";
 import styles from "./overview.module.css";
 import { UnreadDot } from "./UnreadDot";
+import { useWide } from "./use-wide";
+
+const overviewPath = "/api/account/overview";
 
 function useAccountRead<T>(
   path: string,
@@ -122,10 +130,12 @@ export function AccountOverview({
   onProfile?: (profile: PersonalProfile) => void;
   onLogout?: () => void;
 }) {
+  // Until the browser has said its width, both are drawn and the css shows the right one.
+  const wide = useWide();
   const { result, error, retry } = useAccountRead(
-    "/api/account/overview",
+    wide ? overviewHomePath : overviewPath,
     accountId,
-    active,
+    active && wide !== null,
     readOverview,
   );
   const own = useAccountRead("/api/people/me", accountId, active && !profile, readOwnProfile);
@@ -133,22 +143,45 @@ export function AccountOverview({
   useEffect(() => {
     if (own.result) onProfile?.(own.result);
   }, [own.result]);
+  const failure = error ? <ReadError retry={retry} /> : null;
   return (
-    <AccountSummary
-      facts={result}
-      name={name}
-      administrator={administrator}
-      inspector={inspector && !administrator}
-      profile={profile ?? own.result}
-      onSection={onSection}
-      onAddBusiness={onAddBusiness}
-      onLogout={onLogout}
-      error={error ? <ReadError retry={retry} /> : null}
-    >
-      {result && result.businesses > 0 && (
-        <BusinessToday key={accountId} accountId={accountId} active={active} />
+    <>
+      {wide !== false && (
+        <div className={styles.wide}>
+          <AccountHome accountId={accountId} name={name} facts={result} error={failure} />
+        </div>
       )}
-    </AccountSummary>
+      {!wide && (
+        <div className={styles.narrow}>
+          <AccountSummary
+            facts={result}
+            name={name}
+            administrator={administrator}
+            inspector={inspector && !administrator}
+            profile={profile ?? own.result}
+            onSection={onSection}
+            onAddBusiness={onAddBusiness}
+            onLogout={onLogout}
+            error={failure}
+          >
+            {result && result.businesses > 0 && (
+              <BusinessToday key={accountId} accountId={accountId} active={active} />
+            )}
+          </AccountSummary>
+        </div>
+      )}
+    </>
+  );
+}
+
+/** On a computer the hub's cards about appointments stand in "Termini i rezervacije". */
+export function AppointmentsToday({ accountId, active }: { accountId: string; active: boolean }) {
+  const { result } = useAccountRead(overviewPath, accountId, active, readOverview);
+  return (
+    <>
+      <BusinessToday key={accountId} accountId={accountId} active={active} />
+      {result?.nextAppointment && <NextAppointmentCard row={result.nextAppointment} />}
+    </>
   );
 }
 
@@ -425,7 +458,7 @@ export function AccountSummary({
                 <Row icon="shield" title={t("Administracija")} href="/administracija" />
                 <Row
                   icon="swap"
-                  title={t("Odvojena administracija")}
+                  title={t("Ko vodi administraciju")}
                   href="/administracija/odvojena"
                 />
               </>

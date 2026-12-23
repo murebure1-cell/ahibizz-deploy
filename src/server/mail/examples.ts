@@ -1,4 +1,5 @@
 import { accountSectionPath } from "../../lib/account-return";
+import { ownQuestionsPath } from "../../lib/activity";
 import { adminSectionPath } from "../../lib/admin-navigation";
 import type { OpeningVariant } from "../../lib/opening-mail";
 import { emailContent } from "../auth/mail";
@@ -179,6 +180,7 @@ const noticeExamples: readonly MailExample[] = (
     ["badge-removed", "Oznaka provjere je povučena", "Verifikacija"],
     ["account-rejected", "Nalog nije odobren", "Nalog"],
     ["support-received", "Primili smo tvoj zahtjev", "Podrška"],
+    ["support-answered", "Odgovor na pitanje", "Podrška"],
     ["profile-deleted", "Nalog je obrisan", "Nalog"],
     ["password-changed", "Lozinka je promijenjena", "Sigurnost"],
     ["new-sign-in", "Prijava s novog uređaja", "Sigurnost"],
@@ -263,6 +265,14 @@ const noticeExamples: readonly MailExample[] = (
             url: url("/pomoc"),
             topic: "Djelatnost i objava",
             question: "Kako da dodam drugu djelatnost na isti nalog?",
+          });
+        case "support-answered":
+          return emailContent({
+            kind: id,
+            ...common,
+            url: url(ownQuestionsPath),
+            question: "Kako da dodam drugu djelatnost na isti nalog?",
+            answer: "Otvori Moje djelatnosti i izaberi Dodaj djelatnost.\nSvaka ima svoj profil.",
           });
         case "profile-deleted":
           return emailContent({ kind: id, ...common, url: url("/"), at });

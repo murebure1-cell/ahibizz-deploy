@@ -43,19 +43,21 @@ export const installOfferPauseMs = 7 * 24 * 60 * 60 * 1000;
 
 /**
  * Whether "Instaliraj AhiBizz" comes up by itself on entering (the owner, 2026-12-06): in a
- * browser tab only, never in the installed app or the Play edition, not where nothing can be
- * installed (Firefox on a computer), not on the install page itself, and at most once in
- * `installOfferPauseMs`. An unreadable or future time counts as never offered.
+ * browser tab only, never in the installed app or the Play edition, nor in the preview of an
+ * editor, not where nothing can be installed (Firefox on a computer), not on the install page
+ * itself, and at most once in `installOfferPauseMs`. An unreadable or future time counts as
+ * never offered.
  */
 export function offersInstall(input: {
   installed: boolean;
   playEdition: boolean;
+  framed: boolean;
   way: InstallWay;
   pathname: string;
   lastOffered: string | null;
   now: number;
 }): boolean {
-  if (input.installed || input.playEdition || input.way === "firefox") return false;
+  if (input.installed || input.playEdition || input.framed || input.way === "firefox") return false;
   // Never over the install page itself, nor over the intro (/uvod), a screen of its own.
   if (input.pathname === "/instaliraj" || input.pathname === "/uvod") return false;
   const last = Number(input.lastOffered);

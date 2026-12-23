@@ -68,6 +68,7 @@ test("unknown routes, untrusted origins and injected roles never reach the auth 
   assert.equal((await post("delete-user", baseURL, {})).status, 404);
   assert.equal((await post("sign-out", "https://other.invalid", {})).status, 403);
   assert.equal((await post("sign-up/email", baseURL, { role: "owner" })).status, 400);
+  assert.equal((await post("sign-up/email", baseURL, { name: "  " })).status, 400);
   assert.equal(called, 0);
 });
 

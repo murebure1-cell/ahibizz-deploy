@@ -1,0 +1,911 @@
+/*
+ * The pieces of the administration and of the account's pages on the web (drawings approved on
+ * 2026-12-23): a large title with its controls, a segment, chips, a search field, figures,
+ * tables, and grouped lists whose icons stand plain, without a tile behind them.
+ */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+/* The older grouped lists (Rows.tsx) bring their own space above and at the sides; directly on
+   this page its gap does that, and deeper inside they keep theirs. */
+.page {
+  --rows-inset: 0px;
+}
+.page > * {
+  --rows-gap: 0px;
+}
+.page > * > * {
+  --rows-gap: initial;
+}
+/* A list left for a moment keeps its filters under the open one (AdminDashboard). */
+.page[hidden] {
+  display: none;
+}
+.ph {
+  display: block;
+  flex: none;
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* The screen's name and its controls. */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.headText {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+.title {
+  margin: 0;
+  color: var(--ui-text);
+  font-size: 34px;
+  line-height: 39px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.title[data-size="md"] {
+  font-size: 28px;
+  line-height: 32px;
+}
+.lead {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 15px;
+  line-height: 21px;
+  font-weight: 500;
+}
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.crumb {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 4px;
+  min-height: 44px;
+  margin: -10px 0;
+  color: var(--ui-accent-text);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.crumb:dir(rtl) svg {
+  scale: -1 1;
+}
+
+/* Buttons: the one that finishes the work, the quiet ones, and the one that takes away. */
+.main,
+.quiet,
+.danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 14px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast) var(--ease-out),
+    scale var(--motion-press) var(--ease-out);
+}
+.main {
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+}
+.quiet {
+  background: var(--ui-fill);
+  color: var(--ui-text);
+}
+.danger {
+  background: var(--ui-surface-soft);
+  color: var(--ui-danger);
+}
+.small {
+  height: 40px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+.round {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: var(--ui-fill);
+  color: var(--ui-text);
+  cursor: pointer;
+}
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ui-accent-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.link[data-quiet] {
+  color: var(--ui-text-secondary);
+}
+/* A name that leads somewhere, inside a line of text or a row of facts. */
+.inline {
+  color: var(--ui-accent-text);
+  font-weight: 600;
+}
+:is(.main, .quiet, .danger, .round):active:not(:disabled) {
+  scale: 0.97;
+}
+:is(.main, .quiet, .danger, .round, .link):disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+@media (hover: hover) and (pointer: fine) {
+  .main:hover:not(:disabled) {
+    background: var(--ui-accent-hover);
+  }
+  :is(.quiet, .round):hover:not(:disabled) {
+    background: var(--ui-fill-strong);
+  }
+  .danger:hover:not(:disabled) {
+    background: var(--ui-surface-hover);
+  }
+  :is(.link, .crumb):hover:not(:disabled) {
+    color: var(--ui-accent-hover);
+  }
+}
+
+/* The parts of one screen. */
+.segment {
+  display: flex;
+  flex-wrap: wrap;
+  align-self: flex-start;
+  gap: 2px;
+  max-width: 100%;
+  padding: 3px;
+  border-radius: 14px;
+  background: var(--ui-track);
+}
+.segment > :is(a, button) {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--ui-muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-out);
+}
+.segment > :is([aria-current="page"], [aria-pressed="true"]) {
+  background: var(--ui-thumb);
+  color: var(--ui-text);
+  font-weight: 700;
+}
+.segment span {
+  color: inherit;
+  font-weight: 600;
+}
+.segment > :is([aria-current="page"], [aria-pressed="true"]) span {
+  color: var(--ui-text-secondary);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.chips > :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-input);
+  color: var(--ui-text-secondary);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-out);
+}
+.chips > :is([aria-current="page"], [aria-pressed="true"]) {
+  background: var(--ui-text);
+  color: var(--ui-page);
+}
+.chips span {
+  margin-inline-start: 5px;
+  opacity: 0.7;
+}
+@media (hover: hover) and (pointer: fine) {
+  .chips > :is(a, button):not([aria-current="page"], [aria-pressed="true"]):hover {
+    background: var(--ui-fill);
+  }
+  .segment > :is(a, button):not([aria-current="page"], [aria-pressed="true"]):hover {
+    color: var(--ui-text);
+  }
+}
+
+/* Fields: over the page (search) and inside a card. */
+.search {
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 14px;
+  background: var(--ui-input);
+  color: var(--ui-muted);
+  cursor: text;
+}
+.search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ui-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+}
+.search input::-webkit-search-cancel-button {
+  display: none;
+}
+.field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+.field > span {
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+}
+/* The fields of one form, one under another, inside a fieldset that locks them together. */
+.fields {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 11px 14px;
+  border: 0;
+  outline: 0;
+  border-radius: 12px;
+  background: var(--ui-surface-soft);
+  color: var(--ui-text);
+  font: inherit;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+}
+textarea.input {
+  resize: vertical;
+}
+.input::file-selector-button {
+  margin-inline-end: 12px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--ui-fill);
+  color: var(--ui-text);
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 700;
+  cursor: pointer;
+}
+:is(.search input, .input)::placeholder {
+  color: var(--ui-subtle);
+  opacity: 1;
+}
+.search:focus-within,
+.input:focus-visible {
+  box-shadow: 0 0 0 2px var(--ui-focus);
+}
+
+/* Figures. */
+.figures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  row-gap: 14px;
+  margin: 0;
+  padding: 18px 0;
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--ui-surface);
+}
+/* The hairline stands at the start of every figure and the card cuts the first one off, so a
+   figure that falls to a new row never begins with a stray line. */
+.figures > div {
+  display: flex;
+  flex: 1 1 150px;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+  margin-inline-start: -1px;
+  padding: 2px 20px;
+  border-inline-start: 1px solid var(--ui-border);
+}
+.figures dt {
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+}
+.figures dd {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+}
+.figures strong {
+  font-size: 26px;
+  line-height: 36px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.figures dd span {
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+}
+
+/* Two columns: the work, and what stands beside it. */
+.columns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 28px;
+}
+.columns > :first-child {
+  display: flex;
+  flex: 999 1 520px;
+  min-width: 0;
+  flex-direction: column;
+  gap: 18px;
+}
+.columns > :last-child {
+  display: flex;
+  flex: 1 1 330px;
+  min-width: 0;
+  flex-direction: column;
+  gap: 24px;
+}
+.halves {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 28px;
+}
+.halves > * {
+  display: flex;
+  flex: 1 1 440px;
+  min-width: 0;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* Sections, groups and their lists. */
+.section {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 10px;
+}
+.sectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 0 4px;
+}
+.section h2,
+.cardTitle {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  color: var(--ui-text);
+  font-size: 18px;
+  line-height: 23px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.section h2 span {
+  color: var(--ui-muted);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.group {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+}
+.group > h2 {
+  margin: 0;
+  padding: 0 16px;
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+}
+.list {
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--ui-surface);
+}
+.item {
+  position: relative;
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 66px;
+  padding: 11px 16px;
+  border: 0;
+  background: transparent;
+  color: var(--ui-text);
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+}
+:is(a, button).item {
+  cursor: pointer;
+}
+/* A row's own closed sheet may stand after it: that row is still the last one. */
+.item:not(:last-child, :has(+ dialog:last-child))::after {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline: 16px 0;
+  height: 1px;
+  background: var(--ui-border);
+  content: "";
+}
+.item[data-icon]:not(:last-child, :has(+ dialog:last-child))::after {
+  inset-inline-start: 56px;
+}
+.item[aria-current="true"] {
+  background: var(--ui-surface-hover);
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(a, button).item:hover {
+    background: var(--ui-hover);
+  }
+}
+.itemIcon {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  width: 28px;
+  color: var(--ui-text-secondary);
+}
+.item[aria-current="true"] .itemIcon {
+  color: var(--ui-accent);
+}
+.itemText {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+}
+.itemTitle,
+.itemSub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.itemTitle {
+  font-size: 15px;
+  line-height: 21px;
+  font-weight: 600;
+}
+.itemTitle[data-plain] {
+  font-weight: 500;
+}
+.itemSub {
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+}
+/* A second line that is read to its end instead of being cut. */
+.wrap {
+  white-space: normal;
+}
+.itemEnd {
+  flex: none;
+  color: var(--ui-muted);
+  font-size: 14px;
+  line-height: 19px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.chevron {
+  color: var(--ui-border-strong);
+}
+.chevron:dir(rtl) {
+  scale: -1 1;
+}
+.fact {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 45px;
+  padding: 6px 16px;
+  box-sizing: border-box;
+  font-size: 14px;
+  line-height: 19px;
+}
+.fact:not(:last-child)::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
+  background: var(--ui-border);
+  content: "";
+}
+.fact > span {
+  color: var(--ui-muted);
+  font-weight: 500;
+}
+.fact > strong {
+  min-width: 0;
+  font-weight: 600;
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+.light {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.light[data-first] {
+  flex-direction: row-reverse;
+}
+.light i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* The arrow of "up", turned for "down". */
+.down {
+  rotate: 180deg;
+}
+
+/* Colours that mean something: broken, waiting, the reader's own turn, the word Business. */
+:is(.tone, .itemIcon, .fact > strong, .light > i)[data-tone="danger"] {
+  color: var(--ui-danger);
+}
+:is(.tone, .itemIcon, .fact > strong, .light > i)[data-tone="warn"] {
+  color: var(--ui-warning);
+}
+:is(.tone, .itemIcon, .fact > strong)[data-tone="accent"] {
+  color: var(--ui-accent-text);
+}
+.light > i[data-tone="accent"] {
+  color: var(--ui-accent);
+}
+:is(.tone, .fact > strong)[data-tone="gold"] {
+  color: var(--landing-gold-text);
+}
+.tone {
+  font-weight: 600;
+}
+
+.face {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--ui-face);
+  color: var(--ui-text);
+  font-weight: 700;
+}
+
+/* A card of free content. */
+.card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 18px;
+  padding: 22px 24px 24px;
+  border-radius: 20px;
+  background: var(--ui-surface);
+}
+.note {
+  margin: 0;
+  padding: 0 16px;
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 19px;
+  font-weight: 500;
+}
+.empty {
+  margin: 0;
+  padding: 22px 18px;
+  color: var(--ui-muted);
+  font-size: 15px;
+  line-height: 21px;
+  font-weight: 500;
+}
+.error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--ui-danger-soft);
+  color: var(--ui-text);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+}
+.done {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--ui-accent-soft);
+  color: var(--ui-text);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+}
+.error > :is(a, button) {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* A plain table: one card, hairlines between the rows. */
+.scroll {
+  overflow-x: auto;
+  border-radius: 20px;
+  background: var(--ui-surface);
+}
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.table :is(th, td) {
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--ui-border);
+  color: var(--ui-text-secondary);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  text-align: start;
+  vertical-align: middle;
+}
+.table thead th {
+  padding-block: 13px;
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.table :is(th, td):first-child {
+  padding-inline-start: 18px;
+}
+.table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+.who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  color: var(--ui-text);
+  text-decoration: none;
+}
+.two {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+.two > :first-child {
+  color: var(--ui-text);
+  font-size: 15px;
+  line-height: 21px;
+  font-weight: 600;
+}
+.two > :nth-child(2) {
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.acts {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 4px;
+  color: var(--ui-muted);
+  font-size: 14px;
+  line-height: 19px;
+  font-weight: 500;
+}
+.pager > span:last-child {
+  display: flex;
+  gap: 8px;
+}
+
+:is(.main, .quiet, .danger, .round, .link, .crumb, .item, .who):focus-visible,
+.segment > :is(a, button):focus-visible,
+.chips > :is(a, button):focus-visible,
+.error > :is(a, button):focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+.item:focus-visible {
+  outline-offset: -3px;
+}
+
+@media (max-width: 900px) {
+  .page {
+    gap: 16px;
+  }
+  .title {
+    font-size: 32px;
+    line-height: 37px;
+  }
+  .title[data-size="md"] {
+    font-size: 26px;
+    line-height: 30px;
+  }
+  .search {
+    flex: 1 1 100%;
+  }
+  .head .tools:not(:has(> .round)) {
+    flex: 1 1 100%;
+  }
+  /* The parts and the filters slide sideways in one row instead of filling the screen. */
+  .segment,
+  .chips {
+    flex-wrap: nowrap;
+    align-self: stretch;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .chips {
+    margin-inline: -16px;
+    padding-inline: 16px;
+  }
+  .segment > :is(a, button) {
+    flex: none;
+  }
+  .round {
+    border-radius: 50%;
+  }
+  /* The columns are measured for a computer; here the first takes what the others leave. */
+  .table th {
+    /* biome-ignore lint/complexity/noImportantStyles: Must outrank the width a column names itself. */
+    width: auto !important;
+  }
+  .table th:first-child {
+    /* biome-ignore lint/complexity/noImportantStyles: Must outrank the width a column names itself. */
+    width: 100% !important;
+  }
+  .columns,
+  .halves {
+    gap: 20px;
+  }
+  .columns > :is(:first-child, :last-child),
+  .halves > * {
+    flex-basis: 100%;
+  }
+  /* A phone shows the first column and what matters most; the rest is on the opened screen. The
+     doubled name holds against a screen's own display, whichever sheet the build loads last. */
+  .wide.wide,
+  .table [data-wide],
+  .list[data-short] > .item:nth-child(n + 5):not(:last-child) {
+    display: none;
+  }
+}
+@media (min-width: 901px) {
+  .narrow,
+  .list[data-short] > .item:last-child,
+  .list[data-short] > .item:nth-last-child(2)::after {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.main, .quiet, .danger, .round):active:not(:disabled) {
+    scale: none;
+  }
+}

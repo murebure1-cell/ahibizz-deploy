@@ -9,7 +9,7 @@ import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
 import styles from "./overview.module.css";
 
-export function NextAppointmentCard({ row, open }: { row: NextAppointment; open: () => void }) {
+export function NextAppointmentCard({ row, open }: { row: NextAppointment; open?: () => void }) {
   const t = useT();
   const stay = row.kind === "stay";
 
@@ -57,12 +57,14 @@ export function NextAppointmentCard({ row, open }: { row: NextAppointment; open:
           </div>
         </dl>
         <div className={styles.appointmentActions}>
-          <button type="button" className={styles.manage} onClick={open}>
-            {t("Moji termini")} <Icon name="chevron" />
-          </button>
+          {open && (
+            <button type="button" className={styles.manage} onClick={open}>
+              {t("Moji termini")} <Icon name="chevron" />
+            </button>
+          )}
           {row.status === "confirmed" && (
             <button type="button" className={styles.manage} onClick={download}>
-              <Icon name="calendar" /> Dodaj u kalendar
+              <Icon name="calendar" /> {t("Dodaj u kalendar")}
             </button>
           )}
         </div>

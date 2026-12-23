@@ -232,11 +232,17 @@ export function AuthForm({
       setError(t("Lozinke se ne podudaraju."));
       return;
     }
+    const name = String(fields.get("name") || "").trim();
+    // The field itself takes spaces for a name.
+    if (mode === "sign-up" && !name) {
+      setError(t("Upiši ime i prezime."));
+      return;
+    }
     let body: Record<string, unknown> = { email };
     if (mode === "sign-in") body = { email, password, rememberMe: fields.get("remember") === "on" };
     if (mode === "sign-up")
       body = {
-        name: String(fields.get("name") || "").trim(),
+        name,
         email,
         password,
         callbackURL: links.verification,

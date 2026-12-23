@@ -2,8 +2,8 @@
 import Link from "next/link";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { reviewReportsPath } from "../../lib/admin-navigation";
-import { localDate } from "../../lib/display-date";
+import { adminBusinessPath, contentBack, reviewReportsPath } from "../../lib/admin-navigation";
+import { accountDate } from "../../lib/display-date";
 import {
   createReviewsAdminApi,
   type ReviewModerationItem,
@@ -13,9 +13,11 @@ import {
   type ReviewVersionInput,
   reviewProofPath,
 } from "../../lib/reviews";
+import { AdminHead, AdminState } from "../admin/AdminScreen";
+import { CaseHead, caseStyles } from "../admin/CaseCard";
+import styles from "../admin/content-admin.module.css";
 import { ConfirmButton } from "../ConfirmButton";
-import { useI18n } from "../i18n/LocaleProvider";
-import styles from "./business-reviews.module.css";
+import { panel } from "../ui/Panel";
 
 type Command = { id: string; input: ReviewVersionInput & { hidden: boolean; reason: string } };
 type PrivateReason = { accountId: string; reviewId: string; version: number; reason: string };
@@ -28,7 +30,6 @@ export function ReviewsAdmin({
   expectedAccountId: string;
   active?: boolean;
 }) {
-  const { t, locale } = useI18n();
   const api = useMemo(() => provided ?? createReviewsAdminApi(), [provided]),
     [data, setData] = useState<ReviewModerationPage | null>(null),
     [busy, setBusy] = useState(false),
@@ -299,108 +300,111 @@ export function ReviewsAdmin({
   }
   if (!active) return null;
   const visible = data?.accountId === expectedAccountId ? data : null;
+  const locked = busy || pending !== null;
+  const reload = () => void load(visible?.page ?? 1);
   return (
-    <section className={styles.section}>
-      <header className={styles.heading}>
-        <h2>Recenzije</h2>
-        <Link href={reviewReportsPath} className={styles.secondary}>
-          {t("Prijavljene recenzije")}
+    <>
+      <AdminHead title="Recenzije" back={contentBack}>
+        <Link href={reviewReportsPath} prefetch={false} className={panel.quiet}>
+          Prijavljene recenzije
         </Link>
-        <button
-          type="button"
-          disabled={busy}
-          className={styles.secondary}
-          onClick={() => void load(visible?.page ?? 1)}
-        >
+        <button type="button" disabled={busy} className={panel.quiet} onClick={reload}>
           Osvježi
         </button>
-      </header>
-      {error && (
-        <p role="alert" className={styles.error}>
-          {error}
-        </p>
+      </AdminHead>
+      {!visible ? (
+        <AdminState of={{ data: null, error, loading: busy, reload }} rows={4} />
+      ) : (
+        error && (
+          <p role="alert" className={panel.error}>
+            {error}
+          </p>
+        )
       )}
-      {visible?.items.length === 0 && <p className={styles.empty}>Nema recenzija.</p>}
-      <div className={styles.list}>
+      {visible?.items.length === 0 && (
+        <div className={panel.list}>
+          <p className={panel.empty}>Nema recenzija.</p>
+        </div>
+      )}
+      <div className={styles.cards}>
         {visible?.items.map((item) => (
-          <article className={styles.review} key={item.id}>
-            <header className={styles.author}>
-              <Link href={`/djelatnosti/${item.businessId}`}>{item.businessTitle}</Link>
-              <span className={styles.stars}>{item.rating} / 5</span>
-            </header>
-            <p>{item.text}</p>
-            <p>
-              {item.author.name}
-              {item.guest
-                ? ` · ${item.guest.confirmed ? t("gost, email potvrđen") : t("gost, čeka potvrdu emaila")}`
-                : ""}
-              {item.visitDate
-                ? ` · ${t("Posjeta {date}", { date: localDate(`${item.visitDate}T12:00:00Z`, locale) })}`
-                : ""}
-              {item.hidden ? " · Skrivena" : ""}
-              {item.withdrawn ? " · Povučena" : ""}
+          <article className={panel.card} key={item.id}>
+            <CaseHead
+              title={item.businessTitle}
+              sub={
+                <>
+                  <span role="img" aria-label={`${item.rating} od 5`}>
+                    {"★".repeat(item.rating)}
+                    {"☆".repeat(5 - item.rating)}
+                  </span>{" "}
+                  <bdi>{item.author.name}</bdi>
+                  {item.guest &&
+                    `, ${item.guest.confirmed ? "gost, email potvrđen" : "gost, čeka potvrdu emaila"}`}
+                  {item.visitDate && ` · Posjeta ${accountDate(`${item.visitDate}T12:00:00Z`)}`}
+                  {item.hidden && (
+                    <>
+                      {" · "}
+                      <span className={panel.tone} data-tone="warn">
+                        Skrivena
+                      </span>
+                    </>
+                  )}
+                  {item.withdrawn && " · Povučena"}
+                </>
+              }
+              href={adminBusinessPath(item.businessId)}
+              link="Otvori djelatnost"
+            />
+            <p className={styles.words} dir="auto">
+              {item.text}
             </p>
+            {item.reply && (
+              <blockquote className={caseStyles.quote}>
+                <p>Odgovor vlasnika</p>
+                <p dir="auto">{item.reply}</p>
+              </blockquote>
+            )}
             {item.proof && (
-              <div className={styles.replyActions}>
-                <a href={reviewProofPath(item.id)} target="_blank" rel="noopener">
+              <div className={styles.actions}>
+                <a
+                  className={panel.link}
+                  href={reviewProofPath(item.id)}
+                  target="_blank"
+                  rel="noopener"
+                >
                   {item.proof.decision === "accepted"
-                    ? t("Uz dokaz")
+                    ? "Uz dokaz"
                     : item.proof.decision === "rejected"
-                      ? t("Dokaz odbijen")
-                      : t("Dokaz čeka odluku")}
+                      ? "Dokaz odbijen"
+                      : "Dokaz čeka odluku"}
                 </a>
                 {item.proof.decision === null && (
                   <>
                     <button
                       type="button"
-                      disabled={busy || pending !== null}
-                      className={styles.secondary}
+                      disabled={locked}
+                      className={panel.quiet}
                       onClick={() =>
                         void act(() => api.decideProof(item.id, true, expectedAccountId))
                       }
                     >
-                      {t("Prihvati dokaz")}
+                      Prihvati dokaz
                     </button>
                     <button
                       type="button"
-                      disabled={busy || pending !== null}
-                      className={styles.secondary}
+                      disabled={locked}
+                      className={panel.quiet}
                       onClick={() =>
                         void act(() => api.decideProof(item.id, false, expectedAccountId))
                       }
                     >
-                      {t("Odbij dokaz")}
+                      Odbij dokaz
                     </button>
                   </>
                 )}
               </div>
             )}
-            {item.guest && (
-              <ConfirmButton
-                className={styles.secondary}
-                disabled={busy || pending !== null}
-                title={t("Obriši recenziju gosta?")}
-                description={t(
-                  "Briše se zauvijek, s dokazom, odgovorom vlasnika i prijavama. Radi se samo na zahtjev gosta.",
-                )}
-                confirmLabel={t("Obriši recenziju")}
-                onConfirm={() => void act(() => api.deleteGuest(item.id, expectedAccountId))}
-              >
-                {t("Obriši na zahtjev")}
-              </ConfirmButton>
-            )}
-            <button
-              type="button"
-              disabled={busy || pending !== null}
-              className={styles.secondary}
-              onClick={() => {
-                setSelected(item);
-                setReason("");
-              }}
-            >
-              {item.hidden ? "Vrati recenziju" : "Sakrij recenziju"}
-            </button>
-            {selected?.id === item.id && (
+            {selected?.id === item.id ? (
               <form
                 className={styles.form}
                 onSubmit={(e) => {
@@ -408,57 +412,91 @@ export function ReviewsAdmin({
                   void moderate();
                 }}
               >
-                <label className={styles.text}>
-                  Razlog
+                <label className={panel.field}>
+                  <span>
+                    {item.hidden ? "Zašto se recenzija vraća" : "Zašto se recenzija skriva"}
+                  </span>
                   <textarea
+                    className={panel.input}
                     required
                     maxLength={500}
                     value={reason}
-                    disabled={busy || pending !== null}
+                    disabled={locked}
                     onChange={(e) => setReason(e.target.value)}
                     rows={2}
                   />
                 </label>
-                <button type="submit" disabled={busy || !reason.trim()} className={styles.primary}>
-                  {pending ? "Pokušaj ponovo" : "Potvrdi"}
-                </button>
+                <div className={styles.actions}>
+                  <button type="submit" disabled={busy || !reason.trim()} className={panel.main}>
+                    {pending
+                      ? "Pokušaj ponovo"
+                      : item.hidden
+                        ? "Vrati recenziju"
+                        : "Sakrij recenziju"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={locked}
+                    className={panel.quiet}
+                    onClick={() => setSelected(null)}
+                  >
+                    Odustani
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <div className={styles.actions}>
                 <button
                   type="button"
-                  disabled={busy || pending !== null}
-                  className={styles.secondary}
-                  onClick={() => setSelected(null)}
+                  disabled={locked}
+                  className={panel.quiet}
+                  onClick={() => {
+                    setSelected(item);
+                    setReason("");
+                  }}
                 >
-                  Odustani
+                  {item.hidden ? "Vrati recenziju" : "Sakrij recenziju"}
                 </button>
-              </form>
+                {item.guest && (
+                  <ConfirmButton
+                    className={panel.danger}
+                    disabled={locked}
+                    title="Obriši recenziju gosta?"
+                    description="Briše se zauvijek, s dokazom, odgovorom vlasnika i prijavama. Radi se samo na zahtjev gosta."
+                    confirmLabel="Obriši recenziju"
+                    onConfirm={() => void act(() => api.deleteGuest(item.id, expectedAccountId))}
+                  >
+                    Obriši na zahtjev
+                  </ConfirmButton>
+                )}
+              </div>
             )}
           </article>
         ))}
       </div>
-      {visible && (
-        <nav aria-label="Stranice recenzija" className={styles.form}>
-          {visible.page > 1 && (
+      {visible && (visible.page > 1 || visible.hasMore) && (
+        <nav aria-label="Stranice recenzija" className={panel.pager}>
+          <span>Strana {visible.page}</span>
+          <span>
             <button
               type="button"
-              className={styles.secondary}
-              disabled={busy}
+              className={panel.quiet}
+              disabled={busy || visible.page === 1}
               onClick={() => void load(visible.page - 1)}
             >
               Prethodna
             </button>
-          )}
-          {visible.hasMore && (
             <button
               type="button"
-              className={styles.secondary}
-              disabled={busy}
+              className={panel.quiet}
+              disabled={busy || !visible.hasMore}
               onClick={() => void load(visible.page + 1)}
             >
               Sljedeća
             </button>
-          )}
+          </span>
         </nav>
       )}
-    </section>
+    </>
   );
 }

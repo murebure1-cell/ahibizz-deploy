@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
 import {
+  type OwnQuestion,
   type SupportSubject,
+  supportAnswerLimit,
   supportTarget,
   type VerificationRequestState,
 } from "../lib/support-requests";
@@ -12,6 +14,7 @@ import { publicReelForViewer, reportableReelComment } from "./reels/service";
 import { reviewBusinessEligibility, reviewVisibility } from "./reviews/projection";
 
 const reportUuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
+const requestUuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const reportTargetQueries = {
   person: `SELECT 1 FROM auth_user a JOIN personal_profile p ON p.user_id=a.id
     WHERE a.id=$1 AND p.is_public AND a.approval='approved' AND a."emailVerified"=true
@@ -58,8 +61,14 @@ export type OpenSupportRequest = {
   subject: SupportSubject;
   reference: string;
   details: string;
+  /** Who asks or reports: the account, its e-mail and name, and since when it exists. */
+  actorId: string;
   email: string;
   name: string;
+  registeredAt: Date;
+  createdAt: Date;
+  /** What a report is about when it has a name of its own: the person, the business, the other side. */
+  about: { id: string; name: string } | null;
   /** For a warning: the business title and the warning number, shown instead of its id. */
   warning: { title: string; sequence: number } | null;
   /** For a reported review: its business, stars and text, shown instead of its id. */
@@ -209,12 +218,23 @@ export function createSupportRequests(auth: AuthService, pool: Pool) {
         await queueNotice(client, "support-received", actor.id, { supportRequestId: requestId });
       });
     },
-    async pending(headers: Headers, page: number) {
+    /** The open requests, newest first, 30 a page; with `id` only that one, while it is open. */
+    async pending(headers: Headers, page: number, id: string | null = null) {
       const current = await access.session(headers);
       return accountTransaction(pool, async (client) => {
         const operator = await access.authority(client, current, true, "read");
         const result = await client.query<OpenSupportRequest>(
-          `SELECT r.id,r.subject,r.reference,r.details,u.name,u.email,
+          `SELECT r.id,r.subject,r.reference,r.details,r.created_at AS "createdAt",
+             u.id AS "actorId",u.name,u.email,u."createdAt" AS "registeredAt",
+             CASE WHEN r.subject IN ('person','job_profile') THEN
+               (SELECT json_build_object('id',p.id,'name',p.name) FROM auth_user p WHERE p.id=r.reference)
+             WHEN r.subject='business' THEN
+               (SELECT json_build_object('id',b.id,'name',b.title)
+                FROM directory_business b WHERE b.id::text=lower(r.reference))
+             WHEN r.subject='conversation' THEN
+               (SELECT json_build_object('id',p.id,'name',p.name) FROM message_thread t JOIN auth_user p
+                  ON p.id=CASE WHEN t.left_user_id=r.actor_id THEN t.right_user_id ELSE t.left_user_id END
+                WHERE t.id::text=lower(r.reference)) END AS about,
              (SELECT json_build_object('title',b.title,'sequence',w.sequence)
               FROM business_warning w JOIN directory_business b ON b.id=w.business_id
               WHERE r.subject='warning' AND w.id::text=r.reference) AS warning,
@@ -243,8 +263,9 @@ export function createSupportRequests(auth: AuthService, pool: Pool) {
               JOIN directory_business b ON b.id=rl.business_id
               WHERE r.subject='reel_comment' AND c.id::text=r.reference) AS "reelComment"
            FROM support_request r JOIN auth_user u ON u.id=r.actor_id
-           WHERE r.resolved_at IS NULL ORDER BY r.created_at,r.id LIMIT 31 OFFSET $1`,
-          [page * 30],
+           WHERE r.resolved_at IS NULL AND ($2::uuid IS NULL OR r.id=$2)
+           ORDER BY r.created_at DESC,r.id LIMIT 31 OFFSET $1`,
+          [page * 30, id],
         );
         return {
           requests: result.rows.slice(0, 30),
@@ -253,9 +274,55 @@ export function createSupportRequests(auth: AuthService, pool: Pool) {
         };
       });
     },
-    async resolve(headers: Headers, id: string) {
-      if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id))
+    /**
+     * "Pošalji i zatvori": the administration's words to a question sent through Pomoć. They stay
+     * with it and go to the person by e-mail and among the notifications (migration 0134).
+     */
+    async answer(headers: Headers, id: string, words: unknown) {
+      const text = typeof words === "string" ? words.replace(/\r\n?/g, "\n").trim() : "";
+      if (!requestUuid.test(id) || !text || text.length > supportAnswerLimit || text.includes("\0"))
         throw new AccountAccessError(400, "INVALID_REQUEST");
+      const current = await access.session(headers);
+      return accountTransaction(pool, async (client) => {
+        const operator = await access.authority(client, current, true);
+        const answered = await client.query<{ actor: string }>(
+          `UPDATE support_request SET answer=$3,resolved_at=now(),resolved_by=$1
+           WHERE id=$2 AND subject='help' AND resolved_at IS NULL RETURNING actor_id AS actor`,
+          [operator.id, id, text],
+        );
+        const recipient = answered.rows[0]?.actor;
+        if (!recipient) {
+          // The same answer sent again after a lost reply is already with the person.
+          const sent = await client.query(
+            "SELECT 1 FROM support_request WHERE id=$1 AND answer=$2",
+            [id, text],
+          );
+          if (!sent.rowCount) throw new AccountAccessError(409, "REQUEST_CHANGED");
+          return;
+        }
+        await client.query(
+          "INSERT INTO account_activity(recipient_id,kind,subject_id,version,action) VALUES($1,'support',$2,1,'reply')",
+          [recipient, id],
+        );
+        await queueNotice(client, "support-answered", recipient, { supportRequestId: id });
+      });
+    },
+    /** "Moja pitanja": what the signed-in person asked through Pomoć and what came back. */
+    async own(headers: Headers): Promise<OwnQuestion[]> {
+      const current = await access.session(headers);
+      return accountTransaction(pool, async (client) => {
+        const actor = await access.authority(client, current, false, "read");
+        const { rows } = await client.query<OwnQuestion>(
+          `SELECT id,reference,details,answer,created_at AS "askedAt",resolved_at AS "closedAt"
+           FROM support_request WHERE actor_id=$1 AND subject='help'
+           ORDER BY created_at DESC,id LIMIT 100`,
+          [actor.id],
+        );
+        return rows;
+      });
+    },
+    async resolve(headers: Headers, id: string) {
+      if (!requestUuid.test(id)) throw new AccountAccessError(400, "INVALID_REQUEST");
       const current = await access.session(headers);
       return accountTransaction(pool, async (client) => {
         const actor = await access.authority(client, current, true);

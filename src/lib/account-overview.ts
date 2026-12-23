@@ -1,3 +1,4 @@
+import { type AccountHome, isAccountHome } from "./account-home";
 import { isNextAppointment, type NextAppointment } from "./next-appointment";
 import { isPackageId, type PackageId, packageBusinessLimit } from "./packages";
 
@@ -58,7 +59,11 @@ export type AccountOverviewFacts = {
   pendingRequests?: number;
   /** Count and sum of the visible reviews of his published businesses. */
   businessRating?: { count: number; sum: number };
+  /** Only in the answer to `overviewHomePath`. */
+  home?: AccountHome;
 };
+/** The overview with what "Pregled" on a computer adds; the plain address stays the cheap read. */
+export const overviewHomePath = "/api/account/overview?pregled=1";
 
 function rating(value: unknown): boolean {
   if (!value || typeof value !== "object") return false;
@@ -121,6 +126,7 @@ export function readOverview(value: unknown, expectedId: string): AccountOvervie
     (overview.founder !== undefined && typeof overview.founder !== "boolean") ||
     (overview.administration !== undefined && typeof overview.administration !== "boolean") ||
     (overview.businessRating !== undefined && !rating(overview.businessRating)) ||
+    (overview.home !== undefined && !isAccountHome(overview.home)) ||
     [
       overview.memberNumber,
       overview.friends,

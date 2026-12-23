@@ -563,21 +563,22 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           assert.deepEqual(
             queue.map((row) => [row.subject, row.job]),
             [
-              [
-                "job_ad",
-                {
-                  title: `Pekara Zrno · ${input.title}`,
-                  text: input.description,
-                  adId: shown,
-                  hidden: false,
-                },
-              ],
+              // The newest first.
               [
                 "job_profile",
                 {
                   title: "Pekarica · Tuzla",
                   text: "Radila sam tri godine.",
                   adId: null,
+                  hidden: false,
+                },
+              ],
+              [
+                "job_ad",
+                {
+                  title: `Pekara Zrno · ${input.title}`,
+                  text: input.description,
+                  adId: shown,
                   hidden: false,
                 },
               ],

@@ -88,28 +88,9 @@
   margin-block: 0.5rem;
   white-space: pre-line;
 }
-.dialog form,
-.note {
+.dialog form {
   display: grid;
   gap: 0.65rem;
-}
-.note {
-  font-size: 0.9375rem;
-  font-weight: 600;
-}
-.note textarea {
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  resize: vertical;
-  padding: 0.75rem;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-xs);
-  background: var(--ui-input);
-  color: var(--ui-text);
-  font: inherit;
-  font-size: 1rem;
-  font-weight: 400;
 }
 .confirm {
   display: flex;
