@@ -12,6 +12,7 @@ import { PageTransitions } from "../PageTransitions";
 import { PullToRefresh } from "../PullToRefresh";
 import { AppPwaProvider } from "../pwa/AppPwa";
 import { ToastProvider } from "../ui/Toast";
+import { VisitTrail } from "../ViewBeacon";
 import { ImageArrival } from "./ImageArrival";
 
 export const designerFramePath = contentPaths.designFrame;
@@ -24,6 +25,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
         <NavigationProgress />
       </Suspense>
       <ImageArrival />
+      <VisitTrail />
       <PageTransitions />
       <DeviceLocationProvider>
         <AppPwaProvider>

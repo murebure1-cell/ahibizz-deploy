@@ -7,11 +7,23 @@ import { publicBusinessWhere } from "./directory/public-rule";
  * each page once per session (ViewBeacon).
  */
 export type ViewKind = "person" | "business";
-/** Where a business visitor came from (migration 0063; "reels" since 0123), read from the page they left. */
-export const viewSources = ["search", "category", "map", "reels", "other"] as const;
+/** Where a business visitor came from (migration 0063; "reels" since 0123, "sponsored" since 0138), read from the page they left. */
+export const viewSources = ["search", "category", "map", "reels", "sponsored", "other"] as const;
 export type ViewSource = (typeof viewSources)[number];
-export const touchKinds = ["call", "message", "map"] as const;
+export const touchKinds = ["call", "message", "map", "web"] as const;
 export type TouchKind = (typeof touchKinds)[number];
+/** The parts of a business a visitor opens (migration 0138), for "Šta najviše gledaju". */
+export const businessParts = [
+  "gallery",
+  "menu",
+  "products",
+  "services",
+  "vehicles",
+  "rooms",
+  "meat",
+  "reviews",
+] as const;
+export type BusinessPart = (typeof businessParts)[number];
 type Query = {
   query(text: string, values?: unknown[]): Promise<{ rowCount?: number | null }>;
 };
@@ -98,7 +110,7 @@ export async function recordView(
   return counted;
 }
 
-/** Counts a tap on call, message or map of a published business; an owner's own is not. */
+/** Counts a tap on call, message, map or web page of a published business; an owner's own is not. */
 export async function recordTouch(
   database: Query,
   id: string,
@@ -112,6 +124,24 @@ export async function recordTouch(
        AND ($3::text IS NULL OR b.owner_user_id<>$3)
      ON CONFLICT (business_id, day, kind) DO UPDATE SET touches = business_touch_day.touches + 1`,
     [id, kind, viewerId],
+  );
+  return (result.rowCount ?? 0) > 0;
+}
+
+/** Counts one open of a part of a published business; an owner's own is not. */
+export async function recordPart(
+  database: Query,
+  id: string,
+  part: BusinessPart,
+  viewerId: string | null,
+): Promise<boolean> {
+  const result = await database.query(
+    `INSERT INTO business_part_day (business_id, day, part, views)
+     SELECT b.id, ${today}, $2, 1 FROM directory_business b
+     WHERE b.id=$1 AND b.deleted_at IS NULL AND b.status='published'
+       AND ($3::text IS NULL OR b.owner_user_id<>$3)
+     ON CONFLICT (business_id, day, part) DO UPDATE SET views = business_part_day.views + 1`,
+    [id, part, viewerId],
   );
   return (result.rowCount ?? 0) > 0;
 }

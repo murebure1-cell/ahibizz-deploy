@@ -23,7 +23,7 @@ import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import { BusinessReviews } from "../reviews/BusinessReviews";
 import { VerificationBadge } from "../VerificationBadge";
-import { sendTouch } from "../ViewBeacon";
+import { PartWatch, sendTouch } from "../ViewBeacon";
 import { BusinessAmenities, BusinessHours, BusinessHoursSheet } from "./BusinessDetails";
 import { BusinessGallery } from "./BusinessGallery";
 import { BusinessLogo } from "./BusinessLogo";
@@ -322,6 +322,7 @@ export function PublicBusinessProfile({
                 aria-label={t("Web stranica")}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={preview ? undefined : () => sendTouch(business.id, "web")}
               >
                 <Icon name="external" />
                 Web
@@ -493,6 +494,7 @@ export function PublicBusinessProfile({
               </div>
             </section>
           )}
+          {!preview && <PartWatch id={business.id} />}
           {!preview && <BusinessReviews key={business.id} businessId={business.id} />}
         </div>
 
@@ -507,7 +509,11 @@ export function PublicBusinessProfile({
             </div>
             <div className={styles.card}>
               {links.phone && (
-                <a className={styles.contactRow} href={links.phone}>
+                <a
+                  className={styles.contactRow}
+                  href={links.phone}
+                  onClick={preview ? undefined : () => sendTouch(business.id, "call")}
+                >
                   <Icon name="phone" />
                   <span>
                     <small>{t("Telefon")}</small>
@@ -532,6 +538,7 @@ export function PublicBusinessProfile({
                   href={links.website}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={preview ? undefined : () => sendTouch(business.id, "web")}
                 >
                   <Icon name="external" />
                   <span>
@@ -542,7 +549,11 @@ export function PublicBusinessProfile({
                 </a>
               )}
               {!links.phone && !links.email && !links.website && contactMessage && (
-                <Link className={styles.contactRow} href={contactMessage}>
+                <Link
+                  className={styles.contactRow}
+                  href={contactMessage}
+                  onClick={preview ? undefined : () => sendTouch(business.id, "message")}
+                >
                   <Icon name="message" />
                   <span>{t("Pošalji poruku djelatnosti")}</span>
                   <Icon name="chevron" />

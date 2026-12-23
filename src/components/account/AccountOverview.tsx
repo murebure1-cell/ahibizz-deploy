@@ -38,6 +38,7 @@ import { AccountHome } from "./AccountHome";
 import { AccountSwitch } from "./AccountSwitch";
 import { BusinessToday } from "./BusinessToday";
 import { NextAppointmentCard } from "./NextAppointmentCard";
+import { OwnerProfile } from "./OwnerProfile";
 import styles from "./overview.module.css";
 import { UnreadDot } from "./UnreadDot";
 import { useWide } from "./use-wide";
@@ -110,6 +111,7 @@ export function AccountOverview({
   name,
   administrator = false,
   inspector = false,
+  owner = false,
   profile,
   active,
   onSection,
@@ -122,6 +124,8 @@ export function AccountOverview({
   administrator?: boolean;
   /** The mark "Inspektor", read by the server with the account. */
   inspector?: boolean;
+  /** The account has a business, read by the server: its profile is drawn at the first paint. */
+  owner?: boolean;
   /** The profile the account area already holds, for example after an edit in its own pane. */
   profile?: PersonalProfile | null;
   active: boolean;
@@ -144,6 +148,22 @@ export function AccountOverview({
     if (own.result) onProfile?.(own.result);
   }, [own.result]);
   const failure = error ? <ReadError retry={retry} /> : null;
+  if (result ? result.businesses > 0 : owner)
+    return (
+      <OwnerProfile
+        accountId={accountId}
+        name={name}
+        facts={result}
+        profile={profile ?? own.result}
+        administrator={administrator}
+        inspector={inspector && !administrator}
+        active={active}
+        error={failure}
+        onSection={onSection}
+        onAddBusiness={onAddBusiness}
+        onLogout={onLogout}
+      />
+    );
   return (
     <>
       {wide !== false && (
@@ -163,11 +183,7 @@ export function AccountOverview({
             onAddBusiness={onAddBusiness}
             onLogout={onLogout}
             error={failure}
-          >
-            {result && result.businesses > 0 && (
-              <BusinessToday key={accountId} accountId={accountId} active={active} />
-            )}
-          </AccountSummary>
+          />
         </div>
       )}
     </>

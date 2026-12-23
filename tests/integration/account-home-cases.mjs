@@ -192,7 +192,7 @@ export async function testAccountHome(t, { pool, accounts, operator, customer, b
         const sent = await thread("business", guest, owner, avlija, owner, "Vidimo se.", 10);
 
         const home = await read();
-        assert.deepEqual(home.week, { views: 35, contacts: null, bookings: 4 });
+        assert.deepEqual(home.week, { views: 35, contacts: 7, bookings: 4 });
         assert.equal(home.requests, 4);
         assert.deepEqual(
           home.businesses.map(({ id: _id, ...row }) => row),
@@ -257,12 +257,6 @@ export async function testAccountHome(t, { pool, accounts, operator, customer, b
           [newReview.kind, newReview.business, newReview.rating, newReview.href],
           ["review", "Most", 4, `/djelatnosti/${most}#recenzije`],
         );
-
-        // Calls and messages come with the memberships whose "Statistika" counts them.
-        await q("INSERT INTO account_package(user_id,package,version) VALUES($1,'startup',1)", [
-          owner,
-        ]);
-        assert.equal((await read()).week.contacts, 7);
 
         // The guest reads her own: the answer in her conversation with "Avlija", as its customer.
         const other = await read(guest);

@@ -53,6 +53,7 @@ export function HomeCompactCard({
           <span className={styles.name}>
             <Link
               href={`/djelatnosti/${business.id}`}
+              data-sponsored={business.sponsored || undefined}
               className={styles.stretched}
               aria-label={t("Otvori {title}", { title: business.title })}
             >

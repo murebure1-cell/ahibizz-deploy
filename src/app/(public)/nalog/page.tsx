@@ -100,7 +100,7 @@ export default async function AccountPage({
     Object.keys(query).length === 0 ? "overview" : accountSection(query.odjeljak);
   // The separate administration account sees only the administration (owner, 2026-12-03): of
   // its own account only the settings (password, sign-ins, language and look) stay here.
-  const { profile, kind, inspector } = account;
+  const { profile, kind, inspector, business } = account;
   const administration = kind === "administration";
   if (administration && initialSection !== "settings") redirect("/administracija");
   return (
@@ -109,6 +109,7 @@ export default async function AccountPage({
       initial={profile}
       administration={administration}
       inspector={inspector && !administration}
+      owner={business}
       messageTarget={messageTarget}
       invalidMessageTarget={invalidMessageTarget}
       initialSection={initialSection}

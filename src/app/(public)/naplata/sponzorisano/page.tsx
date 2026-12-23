@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { SponsoredScreen } from "../../../../components/billing/SponsoredScreen";
-import { sponsoredPath } from "../../../../lib/sponsored";
+import { readSponsoredChoice, sponsoredPath } from "../../../../lib/sponsored";
 import { getAuthService } from "../../../../server/auth/service";
 import { billingService } from "../../../../server/billing/http";
 import { creditsExempt, readPurchaseFacts } from "../../../../server/billing/orders";
@@ -23,7 +23,7 @@ export const generateMetadata = titled("Sponzorisano", {
 export default async function SponsoredPage({
   searchParams,
 }: {
-  searchParams: Promise<{ djelatnost?: string | string[] }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   await requireOpen();
   const service = billingService();
@@ -32,7 +32,8 @@ export default async function SponsoredPage({
   const session = auth ? await auth.api.getSession({ headers: await headers() }) : null;
   if (!session?.user?.id) redirect(`/prijava?nastavi=${encodeURIComponent(sponsoredPath)}`);
   const userId = session.user.id;
-  const asked = (await searchParams).djelatnost;
+  const query = await searchParams;
+  const asked = query.djelatnost;
   let state: SponsoredState | null = null;
   try {
     const facts = await readPurchaseFacts(service.pool, userId, service.config);
@@ -60,7 +61,12 @@ export default async function SponsoredPage({
         : { href: from && path?.startsWith("/nalog") ? from : "/nalog", label: t("Moj profil") };
   return (
     <main id="glavni-sadrzaj">
-      <SponsoredScreen accountId={userId} initial={state} back={back} />
+      <SponsoredScreen
+        accountId={userId}
+        initial={state}
+        start={readSponsoredChoice(query)}
+        back={back}
+      />
     </main>
   );
 }
