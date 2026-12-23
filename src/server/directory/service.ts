@@ -305,7 +305,10 @@ async function audit(
     | "owner-update"
     | "approve-changes"
     | "reject-changes"
-    | "side-update",
+    | "side-update"
+    | "archive"
+    | "recover"
+    | "remove",
   reason: string | null = null,
 ) {
   await client.query(
@@ -326,6 +329,30 @@ async function audit(
 
 /** The note on the audit row of a point the administration set from the stated address. */
 export const mapPointAuditReason = "Tačka na mapi postavljena iz navedene adrese.";
+
+/** Hiding, restoring or deleting somebody else's business: written down, and its owner is told. */
+async function recordForOwner(
+  client: PoolClient,
+  actorId: string,
+  before: DirectoryBusiness,
+  after: Pick<DirectoryBusiness, "status" | "version">,
+  action: "archive" | "recover" | "remove",
+) {
+  if (before.ownerId === actorId) return;
+  // A deleted row loses its title, so the record keeps it.
+  await audit(
+    client,
+    actorId,
+    before,
+    { ...before, ...after },
+    action,
+    action === "remove" ? before.title : null,
+  );
+  await queueNotice(client, "business-by-administration", before.ownerId, {
+    businessId: before.id,
+    businessVersion: after.version,
+  });
+}
 
 export function createDirectoryService({ auth, pool }: { auth: AuthService; pool: Pool }) {
   const access = createAccountAccess(auth);
@@ -356,8 +383,7 @@ export function createDirectoryService({ auth, pool }: { auth: AuthService; pool
       );
       if (result.rowCount !== 1) fail(409, "VERSION_CONFLICT");
       const after = await business(client, key);
-      // The audit table has no archived status.
-      if (before.ownerId !== currentActor.id && before.status !== "archived")
+      if (before.ownerId !== currentActor.id)
         await audit(
           client,
           currentActor.id,
@@ -811,10 +837,12 @@ export function createDirectoryService({ auth, pool }: { auth: AuthService; pool
         signed = await session(headers),
         key = uuid(id);
       return transaction(pool, async (client) => {
-        const { before } = await lockedBusiness(client, signed, key);
+        const { actor: currentActor, before } = await lockedBusiness(client, signed, key);
         current(before, expected);
         if (before.status === "archived") return before;
-        return save(client, before, fields(before), "archived");
+        const after = await save(client, before, fields(before), "archived");
+        await recordForOwner(client, currentActor.id, before, after, "archive");
+        return after;
       });
     },
     async remove(headers: Headers, id: string, input: unknown) {
@@ -841,6 +869,8 @@ export function createDirectoryService({ auth, pool }: { auth: AuthService; pool
         if (!obligations) fail(503, "DIRECTORY_UNAVAILABLE");
         if (obligations.bookings) fail(409, "BUSINESS_HAS_BOOKINGS");
         await removeBusinessRow(client, key, currentActor.id);
+        const after = { status: "archived", version: before.version + 1 } as const;
+        await recordForOwner(client, currentActor.id, before, after, "remove");
         return { deleted: true as const };
       });
     },
@@ -849,12 +879,18 @@ export function createDirectoryService({ auth, pool }: { auth: AuthService; pool
         signed = await session(headers),
         key = uuid(id);
       return transaction(pool, async (client) => {
-        const { businessOwner, before } = await lockedBusiness(client, signed, key);
+        const {
+          actor: currentActor,
+          businessOwner,
+          before,
+        } = await lockedBusiness(client, signed, key);
         current(before, expected);
         if (before.status !== "archived") fail(409, "BUSINESS_NOT_ARCHIVED");
         await quota(client, businessOwner);
         await classify(client, fields(before));
-        return save(client, before, fields(before), restoredStatus(before));
+        const after = await save(client, before, fields(before), restoredStatus(before));
+        await recordForOwner(client, currentActor.id, before, after, "recover");
+        return after;
       });
     },
     async moderate(headers: Headers, id: string, input: unknown) {

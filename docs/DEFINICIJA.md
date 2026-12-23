@@ -178,6 +178,12 @@ Nova cjelina dobija isti raspored: `src/lib/<ime>.ts` (tipovi i putanje),
   slike, radno vrijeme, jelovnik, smještaj, vozila, termine, akcije, vlasnika i oznake „Vlasnica je
   sestra” i „Usluga samo za žene”. Oznake i jelovnik ostaju u Dnevniku odluka kao `side-update`
   (migracija 0136), jer ne prave novu verziju djelatnosti.
+- Kad administracija sakrije, vrati ili izbriše tuđu djelatnost, to ostaje u Dnevniku odluka, a
+  vlasnik dobija email „business-by-administration” (migracija 0137). U Dnevniku su i promjena
+  vlasnika i recenzija sakrivena izvan prijave.
+- Administracija članu ispravlja ime, a email samo dok ga niko nije potvrdio: potvrđena adresa je
+  ključ naloga. Na novu adresu odmah ide link za potvrdu. Suspenzija odobrenog naloga uvijek traži
+  razlog koji osoba dobija emailom, i s kartice člana.
 - Oznaku „Vlasnica je sestra” (`directory_business.sister_led`) uključuje vlasnik djelatnosti ili
   administracija, koja je može ukloniti i na arhiviranoj djelatnosti. Ne daje je paket, promocija,
   pregled izmjena ni verifikacija; gasi se kad djelatnost promijeni vlasnika (okidač u migraciji

@@ -137,4 +137,5 @@ export const migrationVersions = [
   "0134_member_notes_and_answers.sql",
   "0135_content_texts.sql",
   "0136_administration_side_edits.sql",
+  "0137_administration_decisions.sql",
 ];

@@ -134,6 +134,10 @@ test("the administration sends one person a confirmation or password link by PAT
       calls.push({ kind: `mail:${target}`, input, headers });
       return { sent: (input as { send: string }).send };
     },
+    async correct(headers: Headers, target: string, input: unknown) {
+      calls.push({ kind: `correct:${target}`, input, headers });
+      return { id: target };
+    },
     async decide() {
       throw new Error("a mail request must never decide approval");
     },
@@ -152,14 +156,22 @@ test("the administration sends one person a confirmation or password link by PAT
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { sent: kind });
   }
+  const correction = {
+    correct: { name: "Emir P.", email: "emir@example.invalid" },
+    expected: { name: "Emri P.", email: "emri@example.invalid" },
+  };
+  assert.deepEqual(await (await send(JSON.stringify(correction))).json(), {
+    account: { id: "member_1" },
+  });
   assert.deepEqual(
     calls.map((call) => [call.kind, call.input]),
     [
       ["mail:member_1", { send: "verification" }],
       ["mail:member_1", { send: "password" }],
+      ["correct:member_1", correction],
     ],
   );
   const foreign = await send(JSON.stringify({ send: "password" }), "https://elsewhere.invalid");
   assert.equal(foreign.status, 403);
-  assert.equal(calls.length, 2);
+  assert.equal(calls.length, 3);
 });

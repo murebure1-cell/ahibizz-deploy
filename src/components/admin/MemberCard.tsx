@@ -22,8 +22,13 @@ import {
 } from "../../lib/admin-responses";
 import { addDays, dateKey } from "../../lib/booking-time";
 import { clockTime, happenedAt, recentDay, reminderDay } from "../../lib/display-date";
-import { accountWarningsPath } from "../../lib/moderation";
+import {
+  accountWarningsPath,
+  createModerationAdminApi,
+  moderationLimits,
+} from "../../lib/moderation";
 import { packageName } from "../../lib/packages";
+import { idempotencyKey, moderationErrorText } from "../moderation/errors";
 import {
   type PhIconData,
   phBell,
@@ -71,6 +76,7 @@ const icons: Record<MemberEventKind, PhIconData> = {
   report: phFlag,
   account: phUserPlus,
 };
+const moderation = createModerationAdminApi();
 const firstLine = (words: string) => words.split("\n", 1)[0] ?? "";
 /** "061 234 567" as a telephone reads it. */
 const dial = (phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}`;
@@ -103,15 +109,15 @@ function useChange() {
       refresh();
     }
   }
-  return { busy, said, change };
+  return { busy, said, change, clear: () => setSaid(null) };
 }
 
 /** Kartica člana: what is agreed, what happened and what the member holds, on one page. */
 export function MemberCard({ accountId, member }: { accountId: string; member: Member }) {
-  const { busy, said, change } = useChange();
+  const { busy, said, change, clear } = useChange();
   const [message, setMessage] = useState<AdminMessage | null>(null);
   const [menu, setMenu] = useState(false);
-  const [suspending, setSuspending] = useState(false);
+  const [asking, setAsking] = useState<"suspend" | "reject" | "correct" | null>(null);
   const [dialog, setDialog] = useState<"membership" | "verification" | null>(null);
   const [writing, setWriting] = useState(false);
   const words = useRef<HTMLTextAreaElement>(null);
@@ -144,6 +150,54 @@ export function MemberCard({ accountId, member }: { accountId: string; member: M
           ? "Stanje naloga se u međuvremenu promijenilo. Ovo je sadašnje stanje."
           : errorMessage(failure),
     );
+  };
+  const ask = (what: "suspend" | "reject" | "correct") => {
+    clear();
+    setAsking(what);
+    setMenu(true);
+  };
+  const suspend = async (reason: string, key: string) => {
+    const done = await change(
+      "suspended",
+      async () => {
+        await moderation.suspendAccount(member.id, reason, key, accountId);
+        return `Nalog je suspendovan. ${member.name} dobija email s razlogom.`;
+      },
+      moderationErrorText,
+    );
+    if (done) setMenu(false);
+  };
+  const correct = async (name: string, email: string) => {
+    const moved = email.trim().toLowerCase() !== member.email.toLowerCase();
+    const done = await change(
+      "correct",
+      async () => {
+        await send(account, "PATCH", {
+          correct: { name, email },
+          expected: { name: member.name, email: member.email },
+        });
+        if (!moved || member.approval === "suspended") return "Podaci su ispravljeni.";
+        try {
+          readAdminAccountMail(
+            await send(account, "PATCH", { send: "verification" }),
+            "verification",
+          );
+          return `Email je ispravljen. Link za potvrdu je poslan na ${email.trim()}.`;
+        } catch {
+          return "Email je ispravljen, ali link za potvrdu nije poslan. Pošalji ga ponovo za minut.";
+        }
+      },
+      (failure) => {
+        if (!(failure instanceof AdminRequestError)) return errorMessage(failure);
+        if (failure.code === "EMAIL_TAKEN") return "Drugi nalog već koristi ovu email adresu.";
+        if (failure.code === "EMAIL_ALREADY_VERIFIED")
+          return "Ova osoba je u međuvremenu potvrdila email, pa se više ne mijenja ovdje.";
+        if (failure.status === 409) return "Podaci su se u međuvremenu promijenili. Otvori ponovo.";
+        if (failure.status === 400) return "Provjeri ime i email adresu.";
+        return errorMessage(failure);
+      },
+    );
+    if (done) setMenu(false);
   };
   const mail = (kind: "verification" | "password") => {
     setMenu(false);
@@ -184,7 +238,7 @@ export function MemberCard({ accountId, member }: { accountId: string; member: M
       aria-label="Još radnji"
       aria-haspopup="dialog"
       onClick={() => {
-        setSuspending(false);
+        setAsking(null);
         setMenu(true);
       }}
     >
@@ -269,7 +323,13 @@ export function MemberCard({ accountId, member }: { accountId: string; member: M
       )}
       <div className={panel.columns}>
         <div>
-          <Standing member={member} busy={busy !== ""} decide={decide} mail={mail} />
+          <Standing
+            member={member}
+            busy={busy !== ""}
+            approve={() => void decide("approved")}
+            reject={() => ask("reject")}
+            mail={mail}
+          />
           {member.reminders.map((item) => (
             <Reminder
               key={item.id}
@@ -307,14 +367,30 @@ export function MemberCard({ accountId, member }: { accountId: string; member: M
       <Sheet
         open={menu}
         onClose={() => setMenu(false)}
-        title={suspending ? "Suspendovati nalog?" : member.name}
+        title={asking ? askTitles[asking] : member.name}
         closeLabel="Zatvori"
       >
-        {suspending ? (
+        {asking === "suspend" ? (
+          <SuspendForm
+            name={member.name}
+            busy={busy !== ""}
+            error={said?.failed ? said.words : ""}
+            suspend={suspend}
+          />
+        ) : asking === "correct" ? (
+          <CorrectForm
+            member={member}
+            busy={busy !== ""}
+            error={said?.failed ? said.words : ""}
+            correct={correct}
+          />
+        ) : asking === "reject" ? (
           <div className={styles.confirm}>
             <p>
-              {member.name} se neće moći prijaviti, a djelatnosti tog naloga se neće vidjeti dok
-              nalog ne vratiš.
+              {member.name} se neće moći prijaviti.{" "}
+              {member.emailVerified
+                ? "Osoba odmah dobija email da nalog nije odobren."
+                : "Email nije potvrđen, pa osoba ne dobija obavijest."}
             </p>
             <button
               type="button"
@@ -322,12 +398,17 @@ export function MemberCard({ accountId, member }: { accountId: string; member: M
               disabled={busy !== ""}
               onClick={() => void decide("suspended")}
             >
-              Suspenduj nalog
+              Odbij prijavu
             </button>
           </div>
         ) : (
           <div className={styles.menu}>
             <PanelList>
+              <PanelItem
+                icon={phPencilSimple}
+                title={member.emailVerified ? "Ispravi ime" : "Ispravi ime ili email"}
+                onClick={() => ask("correct")}
+              />
               {!member.emailVerified && (
                 <PanelItem
                   icon={phEnvelopeSimple}
@@ -365,8 +446,8 @@ export function MemberCard({ accountId, member }: { accountId: string; member: M
                 <PanelItem
                   icon={phProhibit}
                   tone="danger"
-                  title="Suspenduj nalog"
-                  onClick={() => setSuspending(true)}
+                  title={member.approval === "pending" ? "Odbij prijavu" : "Suspenduj nalog"}
+                  onClick={() => ask(member.approval === "pending" ? "reject" : "suspend")}
                 />
               )}
             </PanelList>
@@ -399,16 +480,144 @@ export function MemberCard({ accountId, member }: { accountId: string; member: M
   );
 }
 
+const askTitles = {
+  suspend: "Suspendovati nalog?",
+  reject: "Odbiti prijavu?",
+  correct: "Ispravi podatke",
+} as const;
+
+/** The reason goes to the person by e-mail, so the account is never closed without one. */
+function SuspendForm({
+  name,
+  busy,
+  error,
+  suspend,
+}: {
+  name: string;
+  busy: boolean;
+  error: string;
+  suspend: (reason: string, key: string) => void;
+}) {
+  const [reason, setReason] = useState("");
+  // One key for the whole sheet: a retry after a lost answer is not a second suspension.
+  const [key] = useState(idempotencyKey);
+  const [least, most] = moderationLimits.reason;
+  return (
+    <form
+      className={styles.confirm}
+      onSubmit={(event) => {
+        event.preventDefault();
+        suspend(reason.trim(), key);
+      }}
+    >
+      <p>
+        {name} se neće moći prijaviti, a djelatnosti tog naloga se neće vidjeti dok nalog ne vratiš.
+        Osoba odmah dobija email s razlogom.
+      </p>
+      <label className={panel.field}>
+        <span>Razlog koji osoba vidi, najmanje {least} znakova</span>
+        <textarea
+          className={panel.input}
+          rows={4}
+          required
+          maxLength={most}
+          value={reason}
+          onChange={(event) => setReason(event.target.value)}
+        />
+      </label>
+      {error && (
+        <p className={panel.error} role="alert">
+          {error}
+        </p>
+      )}
+      <button
+        type="submit"
+        className={panel.danger}
+        disabled={busy || Array.from(reason.trim()).length < least}
+      >
+        Suspenduj nalog
+      </button>
+    </form>
+  );
+}
+
+/** What was mistyped at sign-up; an address somebody has confirmed stays as it is. */
+function CorrectForm({
+  member,
+  busy,
+  error,
+  correct,
+}: {
+  member: Member;
+  busy: boolean;
+  error: string;
+  correct: (name: string, email: string) => void;
+}) {
+  const [name, setName] = useState(member.name);
+  const [email, setEmail] = useState(member.email);
+  const same = name.trim() === member.name && email.trim() === member.email;
+  return (
+    <form
+      className={styles.confirm}
+      onSubmit={(event) => {
+        event.preventDefault();
+        correct(name.trim(), email.trim());
+      }}
+    >
+      <label className={panel.field}>
+        <span>Ime i prezime</span>
+        <input
+          className={panel.input}
+          required
+          maxLength={100}
+          autoComplete="off"
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+        />
+      </label>
+      {member.emailVerified ? (
+        <p>Email {member.email} je potvrđen, pa se ovdje ne mijenja.</p>
+      ) : (
+        <>
+          <label className={panel.field}>
+            <span>Email</span>
+            <input
+              className={panel.input}
+              type="email"
+              required
+              maxLength={254}
+              autoComplete="off"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+            />
+          </label>
+          {member.approval !== "suspended" && <p>Na novu adresu odmah ide link za potvrdu.</p>}
+        </>
+      )}
+      {error && (
+        <p className={panel.error} role="alert">
+          {error}
+        </p>
+      )}
+      <button type="submit" className={panel.main} disabled={busy || same || !name.trim()}>
+        Sačuvaj
+      </button>
+    </form>
+  );
+}
+
 /** What stops the account, or waits for a decision about it; nothing when all is in order. */
 function Standing({
   member,
   busy,
-  decide,
+  approve,
+  reject,
   mail,
 }: {
   member: Member;
   busy: boolean;
-  decide: (approval: "approved" | "suspended") => void;
+  approve: () => void;
+  reject: () => void;
   mail: (kind: "verification") => void;
 }) {
   if (member.administration)
@@ -418,7 +627,7 @@ function Standing({
       type="button"
       className={`${panel.main} ${panel.small}`}
       disabled={busy}
-      onClick={() => decide("approved")}
+      onClick={approve}
     >
       {member.approval === "suspended" ? "Vrati nalog" : "Odobri"}
     </button>
@@ -458,7 +667,7 @@ function Standing({
           type="button"
           className={`${panel.danger} ${panel.small}`}
           disabled={busy}
-          onClick={() => decide("suspended")}
+          onClick={reject}
         >
           Odbij
         </button>

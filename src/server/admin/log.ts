@@ -61,6 +61,13 @@ const sources: Record<LogFilter, string[]> = {
       WHERE a.actor_user_id<>b.owner_user_id
         AND (a.action IN ('approve-changes','reject-changes')
              OR (a.action IN ('publish','moderate') AND a.previous_status<>a.next_status))`,
+    `SELECT a.id::text, CASE a.action WHEN 'archive' THEN 'business-hidden'
+                             WHEN 'recover' THEN 'business-restored' ELSE 'business-deleted' END,
+            CASE WHEN a.action='remove' THEN COALESCE(a.reason, b.title) ELSE b.title END, NULL,
+            -- A deleted business has no page to open.
+            CASE WHEN b.deleted_at IS NULL THEN ${listing} END, a.actor_user_id, a.created_at
+       FROM directory_moderation_audit a JOIN directory_business b ON b.id=a.business_id
+      WHERE a.action IN ('archive','recover','remove')`,
     `SELECT r.id::text, CASE r.status WHEN 'rejected' THEN 'reel-returned'
                                       WHEN 'removed' THEN 'reel-removed' ELSE 'reel-published' END,
             b.title, r.review_reason, ${listing}, r.reviewed_by, r.reviewed_at
@@ -81,6 +88,14 @@ const sources: Record<LogFilter, string[]> = {
     `SELECT r.id::text, 'review-'||r.status, b.title, r.decision_note, ${listing}, r.decided_by, r.decided_at
        FROM business_review_report r JOIN directory_business b ON b.id=r.business_id
       WHERE r.status IN ('removed','kept')`,
+    // Hidden straight from Recenzije; a decision about a report has its own line above.
+    `SELECT e.id::text, CASE e.action WHEN 'hide' THEN 'review-hidden' ELSE 'review-restored' END,
+            b.title, e.reason, ${listing}, e.actor_user_id, e.created_at
+       FROM business_review_event e JOIN business_review r ON r.id=e.review_id
+       JOIN directory_business b ON b.id=r.business_id
+      WHERE e.action IN ('hide','restore')
+        AND NOT EXISTS (SELECT 1 FROM business_review_report rr
+                         WHERE rr.review_id=e.review_id AND rr.decided_at=e.created_at)`,
     `SELECT 'verification-'||v.kind||v.target_id||'-'||v.result_version,
             CASE WHEN v.verified THEN 'verified-' ELSE 'unverified-' END||v.kind,
             COALESCE(u.name, b.title), v.reason, COALESCE(${member}, ${listing}),
@@ -110,7 +125,13 @@ const sources: Record<LogFilter, string[]> = {
       WHERE a.action IN ('owner-update','side-update') AND a.actor_user_id<>b.owner_user_id`,
     `SELECT a.id::text, a.action, u.name, NULL, ${member}, a.actor_user_id, a.created_at
        FROM auth_account_audit a JOIN auth_user u ON u.id=a.target_user_id
-      WHERE a.action IN ('create-administration','hand-over-administration')`,
+      WHERE a.action IN ('create-administration','hand-over-administration','correct-name',
+                         'correct-email')`,
+    `SELECT 'owner-'||o.business_id||'-'||o.result_version, 'owner-changed', b.title,
+            concat_ws(' ', 'novi vlasnik je', u.name||'.', o.note), ${listing}, o.actor_user_id,
+            o.created_at
+       FROM directory_ownership_transfer o JOIN directory_business b ON b.id=o.business_id
+       JOIN auth_user u ON u.id=o.target_user_id`,
     // One line for a day's import, however many people it brought.
     `SELECT 'import-'||max(p.imported_at), 'import', count(*)::text, NULL, NULL, p.imported_by,
             max(p.imported_at)
@@ -141,6 +162,10 @@ const steps: Record<string, Words> = {
   "business-withdrawn": { kind: "business", what: "Djelatnost skinuta s objave" },
   "changes-approved": { kind: "business", what: "Izmjene objavljene" },
   "changes-returned": { kind: "business", what: "Izmjene vraćene" },
+  "business-hidden": { kind: "business", what: "Djelatnost sakrivena" },
+  "business-restored": { kind: "business", what: "Djelatnost vraćena iz arhive" },
+  "business-deleted": { kind: "business", what: "Djelatnost izbrisana" },
+  "owner-changed": { kind: "business", what: "Promijenjen vlasnik djelatnosti" },
   "business-changed": { kind: "business", what: "Promijenjeni podaci djelatnosti" },
   "reel-published": { kind: "reel", what: "Reel objavljen" },
   "reel-returned": { kind: "reel", what: "Reel vraćen" },
@@ -149,12 +174,16 @@ const steps: Record<string, Words> = {
   "finding-closed": { kind: "report", what: "Nalaz inspektora zatvoren bez opomene" },
   "finding-cancelled": { kind: "report", what: "Obilazak otkazan" },
   "review-removed": { kind: "report", what: "Recenzija uklonjena" },
+  "review-hidden": { kind: "report", what: "Recenzija sakrivena" },
+  "review-restored": { kind: "report", what: "Recenzija vraćena" },
   "review-kept": { kind: "report", what: "Recenzija ostavljena" },
   "verified-person": { kind: "member", what: "Profil verifikovan" },
   "unverified-person": { kind: "member", what: "Oznaka verifikacije povučena" },
   "verified-business": { kind: "business", what: "Djelatnost verifikovana" },
   "unverified-business": { kind: "business", what: "Oznaka verifikacije povučena" },
   payment: { kind: "payment", what: "Uplata provjerena" },
+  "correct-name": { kind: "member", what: "Ispravljeno ime člana" },
+  "correct-email": { kind: "member", what: "Ispravljen email člana" },
   "create-administration": { kind: "administration", what: "Napravljen nalog administracije" },
   "hand-over-administration": { kind: "administration", what: "Administracija predata" },
   import: { kind: "member", what: "Uvezene pretprijave" },

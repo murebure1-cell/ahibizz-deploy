@@ -121,6 +121,15 @@ export async function decisionCases(client, { b1, b4, b5 }) {
     await audit(b4, "owner", "owner-update", "published", "published", "Druga kategorija", 14);
     // Her own step is hers, not the administration's.
     await audit(b1, "m1", "publish", "draft", "pending", null, 13);
+    // Hidden and restored by the administration; hers alone would leave no row at all.
+    await audit(b4, "owner", "archive", "published", "archived", null, 13.5);
+    await audit(b4, "owner", "recover", "archived", "published", null, 13.4);
+    await q(
+      `INSERT INTO business_review_event(id,review_id,actor_user_id,action,previous_version,next_version,previous_rating,next_rating,reason,created_at)
+       SELECT $1,r.id,'owner','hide',r.version,r.version+1,r.rating,r.rating,'Vrijeđa vlasnika.',${at(13.3)}
+         FROM business_review r JOIN business_review_report rr ON rr.review_id=r.id WHERE rr.id=$2`,
+      [randomUUID(), reported],
+    );
     await q(
       `INSERT INTO business_reel(id,business_id,submitted_by,title,status,source_size,duration_ms,has_poster,review_reason,reviewed_by,reviewed_at)
        VALUES($1,$2,'m1','Reel','rejected',100,5000,false,'Ne vidi se ništa.','owner',${at(12)})`,
@@ -246,6 +255,24 @@ export async function decisionCases(client, { b1, b4, b5 }) {
           "Reel vraćen",
           "Djelatnost m1: Ne vidi se ništa.",
           `/administracija?odjeljak=pregled&djelatnost=${b1}`,
+        ],
+        [
+          "report",
+          "Recenzija sakrivena",
+          "Djelatnost m1: Vrijeđa vlasnika.",
+          `/administracija?odjeljak=pregled&djelatnost=${b1}`,
+        ],
+        [
+          "business",
+          "Djelatnost vraćena iz arhive",
+          "Djelatnost m4",
+          `/administracija?odjeljak=pregled&djelatnost=${b4}`,
+        ],
+        [
+          "business",
+          "Djelatnost sakrivena",
+          "Djelatnost m4",
+          `/administracija?odjeljak=pregled&djelatnost=${b4}`,
         ],
         [
           "business",

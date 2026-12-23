@@ -1841,6 +1841,54 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             ).rows[0].n,
             2,
           );
+          // The administration corrects the name at any time, the address only while unconfirmed.
+          const seen = await pool.query("SELECT name, email FROM auth_user WHERE id=$1", [
+            pendingId,
+          ]);
+          const expected = seen.rows[0];
+          const correct = (next, was = expected) =>
+            accounts.correct(ownerHeaders, pendingId, { correct: next, expected: was });
+          const moved = "corrected.address@example.invalid";
+          await denied(
+            () => correct({ name: expected.name, email: moved }),
+            409,
+            "EMAIL_ALREADY_VERIFIED",
+          );
+          await denied(() => correct({ name: " ", email: expected.email }), 400, "INVALID_PROFILE");
+          await denied(() => correct({ name: "A", email: "bez-adrese" }), 400, "INVALID_PROFILE");
+          await denied(
+            () => correct({ name: "A", email: expected.email }, { ...expected, name: "Neko" }),
+            409,
+            "ACCOUNT_CHANGED",
+          );
+          await pool.query('UPDATE auth_user SET "emailVerified"=false WHERE id=$1', [pendingId]);
+          const administrator = (await accounts.read(ownerHeaders)).email;
+          await denied(
+            () => correct({ name: expected.name, email: administrator.toUpperCase() }),
+            409,
+            "EMAIL_TAKEN",
+          );
+          const corrected = await correct({
+            name: " Ispravljeno Ime ",
+            email: moved.toUpperCase(),
+          });
+          assert.deepEqual(
+            [corrected.name, corrected.email, corrected.emailVerified, corrected.approval],
+            ["Ispravljeno Ime", moved, false, "suspended"],
+          );
+          assert.deepEqual(
+            (
+              await pool.query(
+                "SELECT action FROM auth_account_audit WHERE target_user_id=$1 AND action<>'approval' ORDER BY action",
+                [pendingId],
+              )
+            ).rows.map((row) => row.action),
+            ["correct-email", "correct-name"],
+          );
+          await pool.query(
+            'UPDATE auth_user SET name=$2, email=$3, "emailVerified"=true WHERE id=$1',
+            [pendingId, expected.name, expected.email],
+          );
         },
       );
       await t.test(
