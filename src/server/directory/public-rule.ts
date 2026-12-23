@@ -4,5 +4,5 @@
  * to directory_business and to its owner's auth_user.
  */
 export const publicBusinessOf = (business: string, owner: string) =>
-  `${business}.deleted_at IS NULL AND ${business}.status='published' AND ${owner}.approval='approved' AND ${owner}."emailVerified"`;
+  `${business}.deleted_at IS NULL AND ${business}.status = 'published' AND ${owner}.approval = 'approved' AND ${owner}."emailVerified" = true`;
 export const publicBusinessWhere = publicBusinessOf("b", "u");
