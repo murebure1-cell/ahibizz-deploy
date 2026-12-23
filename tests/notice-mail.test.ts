@@ -153,6 +153,13 @@ test("each notice renders with its link, the support address and no message text
       question: "Kako?",
       answer: "Ovako.",
     },
+    ...(["archive", "recover", "remove"] as const).map((what) => ({
+      kind: "business-by-administration" as const,
+      url: `${origin}/nalog?odjeljak=djelatnosti`,
+      business: "Pekara Jutro",
+      what,
+      at,
+    })),
   ] as const;
   assert.deepEqual(
     [...new Set(messages.map((message) => message.kind))].sort(),
@@ -252,6 +259,7 @@ test("every event is wired to the queue in the transaction that makes it", () =>
     ["../src/server/directory/service.ts", '"business-published"'],
     ["../src/server/directory/service.ts", '"business-returned"'],
     ["../src/server/directory/service.ts", '"business-changes-rejected"'],
+    ["../src/server/directory/service.ts", '"business-by-administration"'],
     ["../src/server/verification.ts", '"verification-result"'],
     ["../src/server/auth/accounts.ts", '"account-rejected"'],
     ["../src/server/auth/accounts.ts", '"password-changed"'],

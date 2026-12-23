@@ -159,6 +159,36 @@ export async function testNoticeMail(
     });
 
     await t.test(
+      "hidden, restored or deleted by the administration: her mail says so",
+      async () => {
+        let item = await create(holder, `Uklanjanje ${randomUUID().slice(0, 8)}`);
+        await drain();
+        const told = [];
+        for (const action of ["archive", "recover", "remove"]) {
+          const next = await directory[action](bound(owner), item.id, {
+            expectedVersion: item.version,
+          });
+          const mails = (await drain()).filter(
+            (message) => message.kind === "business-by-administration",
+          );
+          told.push(...mails.map(({ to, what, business: title }) => [to, what, title]));
+          if (action !== "remove") item = next;
+        }
+        const { title } = item;
+        assert.deepEqual(told, [
+          [holder.user.email, "archive", title],
+          [holder.user.email, "recover", title],
+          [holder.user.email, "remove", title],
+        ]);
+        const { rows: log } = await readLog(pool, { show: "odluke", q: "", page: 1 });
+        assert.deepEqual(
+          [log[0].what, log[0].subject, log[0].href],
+          ["Djelatnost izbrisana", title, null],
+        );
+      },
+    );
+
+    await t.test(
       "a Reel waiting and then decided tells the administration and its sender",
       async () => {
         const reel = randomUUID();

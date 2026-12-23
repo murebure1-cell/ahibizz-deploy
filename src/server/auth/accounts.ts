@@ -131,17 +131,26 @@ export function parseAccountListInput(input: unknown): AccountListInput {
     q: typeof value.q === "string" ? value.q.trim() : "",
   };
 }
+const validName = (name: unknown): name is string =>
+  typeof name === "string" &&
+  name.trim().length >= 1 &&
+  name.trim().length <= 100 &&
+  ![...name].some((c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127);
+async function rename(client: Pick<PoolClient, "query">, id: string, name: string) {
+  await client.query('UPDATE auth_user SET name = $1, "updatedAt" = now() WHERE id = $2', [
+    name.trim(),
+    id,
+  ]);
+  const bumped = await client.query(
+    "INSERT INTO personal_profile(user_id,version) VALUES($1,1) ON CONFLICT(user_id) DO UPDATE SET version=personal_profile.version+1,updated_at=now() WHERE personal_profile.version<2147483647 RETURNING version",
+    [id],
+  );
+  if (bumped.rowCount !== 1) fail(409, "VERSION_CONFLICT");
+}
 function updateInput(input: unknown) {
   const value = object(input, ["name", "locale", "appearance", "expectedAppearance"]);
   if (Object.keys(value).length === 0) fail(400, "INVALID_PROFILE");
-  if (
-    Object.hasOwn(value, "name") &&
-    (typeof value.name !== "string" ||
-      value.name.trim().length < 1 ||
-      value.name.trim().length > 100 ||
-      [...value.name].some((c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127))
-  )
-    fail(400, "INVALID_PROFILE");
+  if (Object.hasOwn(value, "name") && !validName(value.name)) fail(400, "INVALID_PROFILE");
   if (
     Object.hasOwn(value, "locale") &&
     !["bs", "en", "de", "ar", "tr"].includes(value.locale as string)
@@ -457,17 +466,7 @@ export function createAccountService({ auth, pool }: { auth: AuthService; pool: 
           (await profile(client, user.id)).appearance !== value.expectedAppearance
         )
           fail(409, "APPEARANCE_CONFLICT");
-        if (value.name !== undefined) {
-          await client.query('UPDATE auth_user SET name = $1, "updatedAt" = now() WHERE id = $2', [
-            value.name.trim(),
-            user.id,
-          ]);
-          const bumped = await client.query(
-            "INSERT INTO personal_profile(user_id,version) VALUES($1,1) ON CONFLICT(user_id) DO UPDATE SET version=personal_profile.version+1,updated_at=now() WHERE personal_profile.version<2147483647 RETURNING version",
-            [user.id],
-          );
-          if (bumped.rowCount !== 1) fail(409, "VERSION_CONFLICT");
-        }
+        if (value.name !== undefined) await rename(client, user.id, value.name);
         if (value.locale !== undefined || value.appearance !== undefined) {
           await client.query(
             "INSERT INTO auth_account_preferences (user_id, locale, appearance) VALUES ($1, COALESCE($2, 'bs'), COALESCE($3, 'dark')) ON CONFLICT (user_id) DO UPDATE SET locale = COALESCE($2, auth_account_preferences.locale), appearance = COALESCE($3, auth_account_preferences.appearance), updated_at = now()",
@@ -638,6 +637,66 @@ export function createAccountService({ auth, pool }: { auth: AuthService; pool: 
         fail(503, "MAIL_UNAVAILABLE");
       }
       return { sent: value.send };
+    },
+    /**
+     * The administration corrects what was mistyped at sign-up: the name at any time, the address
+     * only while nobody has confirmed it. A confirmed address is the key to the account, so a
+     * request to move it is not decided here. `expected` is what the administrator was looking at.
+     */
+    async correct(headers: Headers, targetId: string, input: unknown): Promise<SafeAccountProfile> {
+      const value = object(input, ["correct", "expected"]);
+      const next = object(value.correct, ["name", "email"]),
+        seen = object(value.expected, ["name", "email"]);
+      const { name } = next;
+      const email = typeof next.email === "string" ? next.email.trim().toLowerCase() : "";
+      if (
+        !validName(name) ||
+        email.length > 254 ||
+        !/^[^\s<>@,;]+@[^\s<>@,;]+\.[^\s<>@,;]+$/.test(email) ||
+        targetId.length < 1 ||
+        targetId.length > 128
+      )
+        fail(400, "INVALID_PROFILE");
+      const current = await session(headers);
+      return accountTransaction(pool, async (client) => {
+        const actor = await authority(client, current, true);
+        const target = (
+          await client.query<CurrentAuthUser>(
+            'SELECT id, name, email, "emailVerified", role, approval FROM auth_user WHERE id=$1 AND erased_at IS NULL FOR UPDATE',
+            [targetId],
+          )
+        ).rows[0];
+        if (!target) fail(404, "ACCOUNT_NOT_FOUND");
+        if (target.role === "owner" || actor.id === target.id) fail(403, "OWNER_TARGET_FORBIDDEN");
+        if (target.name !== seen.name || target.email !== seen.email) fail(409, "ACCOUNT_CHANGED");
+        const record = (action: "correct-name" | "correct-email") =>
+          client.query(
+            "INSERT INTO auth_account_audit (id, actor_user_id, target_user_id, action, previous_approval, next_approval, previous_role, next_role) VALUES ($1, $2, $3, $4, $5, $5, $6, $6)",
+            [randomUUID(), actor.id, target.id, action, target.approval, target.role],
+          );
+        if (name.trim() !== target.name) {
+          await rename(client, target.id, name);
+          await record("correct-name");
+        }
+        if (email !== target.email.toLowerCase()) {
+          if (target.emailVerified) fail(409, "EMAIL_ALREADY_VERIFIED");
+          const taken = await client.query("SELECT 1 FROM auth_user WHERE lower(email)=$1", [
+            email,
+          ]);
+          if (taken.rowCount) fail(409, "EMAIL_TAKEN");
+          await client.query('UPDATE auth_user SET email=$1, "updatedAt"=now() WHERE id=$2', [
+            email,
+            target.id,
+          ]);
+          // A password link already sent to the wrong address must not open the account.
+          await client.query(
+            "DELETE FROM auth_verification WHERE value=$1 AND identifier LIKE 'reset-password:%'",
+            [target.id],
+          );
+          await record("correct-email");
+        }
+        return profile(client, target.id);
+      });
     },
     async decide(headers: Headers, targetId: string, input: unknown): Promise<SafeAccountProfile> {
       const value = object(input, ["approval", "expected"]);

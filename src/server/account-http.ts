@@ -120,6 +120,8 @@ export function createAccountHttpHandler({
       }
       if (target && value && typeof value === "object" && Object.hasOwn(value, "send"))
         return reply(await service.sendAccountMail(request.headers, target, value));
+      if (target && value && typeof value === "object" && Object.hasOwn(value, "correct"))
+        return reply({ account: await service.correct(request.headers, target, value) });
       return reply({
         account: target
           ? await service.decide(request.headers, target, value)
