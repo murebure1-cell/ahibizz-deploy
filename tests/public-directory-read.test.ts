@@ -174,6 +174,34 @@ test("public list and detail retain eligibility predicates and the existing publ
   assert.deepEqual(f.queries[1]?.values, [id]);
 });
 
+test("a signed-in person's hidden businesses are left out of that person's answer only", async () => {
+  const f = fixture();
+  const handle = createDirectoryRequestHandler({
+    publicService: () => f.service,
+    blockViewer: async (headers) => (headers.get("cookie") ? "viewer-1" : null),
+  });
+  for (const route of ["/api/directory/businesses", "/api/directory/businesses?istaknute=sve"]) {
+    f.queries.length = 0;
+    const answers = [
+      await handle(new Request(new URL(route, baseURL), { headers: { cookie: "session=1" } })),
+      await handle(request(route)),
+    ];
+    const [own, guest] = f.queries;
+    assert.match(
+      own?.sql ?? "",
+      /NOT EXISTS \(SELECT 1 FROM people_block pb WHERE pb\.actor_id=\$1/,
+    );
+    assert.equal(own?.values[0], "viewer-1");
+    assert.doesNotMatch(guest?.sql ?? "", /people_block/);
+    assert.equal(guest?.values.includes("viewer-1"), false);
+    // No cache, shared or private, may keep an answer made for one person.
+    for (const answer of answers) {
+      assert.equal(answer.status, 200);
+      assert.equal(answer.headers.get("cache-control"), "no-store");
+    }
+  }
+});
+
 test("public search retains prepared literal filters and page bounds", async () => {
   const f = fixture();
   const query = new URLSearchParams({ q: "50%_\\", city: "Town_%", categoryId, page: "2" });

@@ -456,8 +456,8 @@ export function createPublicDirectoryService({
       ]);
       return queryPublic(input, featuredOnly, blockViewer, anyCategory ? { anyCategory } : {});
     },
-    homeAllPromotions(page = 1) {
-      return queryPublic({ page }, true, null, { maximumPageSize: 6 });
+    homeAllPromotions(page = 1, blockViewer?: string | null) {
+      return queryPublic({ page }, true, blockViewer, { maximumPageSize: 6 });
     },
     async homeNewest(blockViewer?: string | null) {
       const result = await queryPublic({}, false, blockViewer, {
