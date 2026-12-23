@@ -24,6 +24,7 @@ import {
   weekWindows,
   withoutPause,
   withPause,
+  workedWeek,
 } from "../../lib/business-hours";
 import { directoryAccessDenied } from "../../lib/directory-client";
 import { DirectoryRequestError } from "../../lib/directory-create-submission";
@@ -329,8 +330,9 @@ export function BusinessDetailsManager({
   }
   // A save from this form keeps the stored breaks and days off, so they count here too.
   const { breaks, closures } = business?.details ?? {};
-  const state = preview && now ? hoursNow({ ...preview, breaks, closures }, now) : null;
-  const today = state && preview?.hours ? weekSpans(preview.hours)[state.weekday - 1] : null;
+  const worked = preview && now ? { ...preview, breaks, closures } : null;
+  const state = worked && now ? hoursNow(worked, now) : null;
+  const today = state && now ? workedWeek(worked, now)?.week[state.weekday - 1] : null;
   return (
     <form
       className={styles.editor}

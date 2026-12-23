@@ -109,13 +109,23 @@ function workedHours(
 }
 
 /**
+ * The seven days from Monday as they are worked around `now`, breaks and days off left out, with
+ * the weekday and the minute on the business's own clock; null when it gave no hours.
+ */
+export function workedWeek(details: BusinessDetails | null | undefined, now: Date) {
+  const local = details?.hours ? businessLocalTime(details.timezone, now) : null;
+  if (!local || !details?.hours || details.hours.length !== 7) return null;
+  return { ...local, week: weekSpans(workedHours(details, details.hours, local)) };
+}
+
+/**
  * Whether a business is open at `now` and when that changes; null when it gave no hours. The
  * filter "Otvoreno sada" (server/directory/read-service.ts) says the same in SQL.
  */
 export function hoursNow(details: BusinessDetails | null | undefined, now: Date): HoursNow | null {
-  const local = details?.hours ? businessLocalTime(details.timezone, now) : null;
-  if (!local || !details?.hours || details.hours.length !== 7) return null;
-  const week = weekSpans(workedHours(details, details.hours, local));
+  const local = workedWeek(details, now);
+  if (!local) return null;
+  const { week } = local;
   const today = local.weekday - 1;
   const spans = week[today] ?? [];
   const late = (week[(today + 6) % 7] ?? []).find(
