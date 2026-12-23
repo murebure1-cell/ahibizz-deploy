@@ -24,9 +24,10 @@ function duplicateKeys(text: string) {
   }
   return false;
 }
-export async function readFlatJson(request: Request, invalid: () => never, tooLarge: () => never) {
+/** The body, given up as soon as it passes `max` bytes; empty when there is none. */
+async function readBytes(request: Request, max: number, tooLarge: () => never) {
   const reader = request.body?.getReader();
-  if (!reader) invalid();
+  if (!reader) return new Uint8Array();
   const chunks: Uint8Array[] = [];
   let size = 0;
   try {
@@ -34,7 +35,7 @@ export async function readFlatJson(request: Request, invalid: () => never, tooLa
       const { done, value } = await reader.read();
       if (done) break;
       size += value.byteLength;
-      if (size > 4096) {
+      if (size > max) {
         await reader.cancel();
         tooLarge();
       }
@@ -49,6 +50,23 @@ export async function readFlatJson(request: Request, invalid: () => never, tooLa
     bytes.set(chunk, offset);
     offset += chunk.length;
   }
+  return bytes;
+}
+/** The body as text of at most `max` characters, for the routes that parse it themselves. */
+export async function readText(
+  request: Request,
+  max: number,
+  tooLarge: () => never = () => {
+    throw new RangeError("The request body is too large.");
+  },
+) {
+  // A character takes at most three bytes, so no text within the limit is given up while reading.
+  const text = new TextDecoder().decode(await readBytes(request, max * 3, tooLarge));
+  if (text.length > max) tooLarge();
+  return text;
+}
+export async function readFlatJson(request: Request, invalid: () => never, tooLarge: () => never) {
+  const bytes = await readBytes(request, 4096, tooLarge);
   try {
     const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes),
       value: unknown = JSON.parse(text);

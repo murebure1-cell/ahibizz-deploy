@@ -1,6 +1,7 @@
 import { AccountAccessError } from "./auth/accounts";
 import { readAuthConfiguration } from "./auth/config";
 import { getAuthDatabasePool, getAuthService } from "./auth/service";
+import { readText } from "./flat-json";
 import {
   createJobsService,
   JobsError,
@@ -43,8 +44,9 @@ type Options = {
 };
 
 export async function readBody(request: Request): Promise<unknown> {
-  const text = await request.text();
-  if (text.length > 4000) throw new AccountAccessError(413, "REQUEST_TOO_LARGE");
+  const text = await readText(request, 4000, () => {
+    throw new AccountAccessError(413, "REQUEST_TOO_LARGE");
+  });
   try {
     return text ? JSON.parse(text) : {};
   } catch {

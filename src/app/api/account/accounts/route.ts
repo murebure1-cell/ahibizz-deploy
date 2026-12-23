@@ -5,6 +5,7 @@ import {
   switchDeviceAccount,
 } from "../../../../server/auth/device-accounts";
 import { getAuthDatabasePool, getAuthService } from "../../../../server/auth/service";
+import { readText } from "../../../../server/flat-json";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -49,9 +50,7 @@ export async function POST(request: Request) {
     return reply({ code: "INVALID_CONTENT_TYPE" }, 415);
   let body: unknown;
   try {
-    const text = await request.text();
-    if (text.length > 1024) return reply({ code: "INVALID_REQUEST" }, 400);
-    body = JSON.parse(text);
+    body = JSON.parse(await readText(request, 1024));
   } catch {
     return reply({ code: "INVALID_REQUEST" }, 400);
   }
