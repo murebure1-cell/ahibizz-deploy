@@ -33,6 +33,8 @@ export type AccountNavigationProfile = {
   founder: boolean;
   /** The administration marked the account "Inspektor": the menus show its tasks. */
   inspector: boolean;
+  /** The account has a business of its own: "Moj profil" is drawn as an owner's at once. */
+  business: boolean;
   /** The version of the person's own picture, or null while there is none. */
   photoVersion: number | null;
 };
@@ -352,10 +354,13 @@ export function createAccountService({ auth, pool }: { auth: AuthService; pool: 
             account_kind: AccountNavigationProfile["kind"];
             founder: boolean;
             inspector: boolean;
+            business: boolean;
             photoVersion: number | null;
           }
         >(
           `SELECT ${profileColumns}, u.account_kind, u.founder, EXISTS (SELECT 1 FROM inspector WHERE user_id = u.id) AS inspector,
+                  EXISTS (SELECT 1 FROM directory_business b WHERE b.owner_user_id = u.id
+                            AND b.deleted_at IS NULL AND b.status <> 'archived') AS business,
                   (SELECT version FROM personal_profile_image WHERE user_id = u.id AND kind = 'photo') AS "photoVersion"
              FROM ${profileJoin} WHERE u.id=$1`,
           [user.id],
@@ -363,12 +368,13 @@ export function createAccountService({ auth, pool }: { auth: AuthService; pool: 
         const row = rows[0];
         if (!row || (row.account_kind !== "personal" && row.account_kind !== "administration"))
           fail(503, "ACCOUNT_UNAVAILABLE");
-        const { account_kind: kind, founder, inspector, photoVersion, ...profile } = row;
+        const { account_kind: kind, founder, inspector, business, photoVersion, ...profile } = row;
         return {
           profile,
           kind,
           founder,
           inspector: inspector === true,
+          business: business === true,
           photoVersion: photoVersion ?? null,
         };
       });

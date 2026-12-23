@@ -132,6 +132,7 @@ export function HomeWebNearby({
                     <li key={business.id}>
                       <Link
                         href={`/djelatnosti/${business.id}`}
+                        data-sponsored={business.sponsored || undefined}
                         className={styles.nearRow}
                         prefetch={false}
                       >

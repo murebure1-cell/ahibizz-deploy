@@ -148,11 +148,7 @@ export async function readOwnerOverview(
     nextAppointment: await readNextAppointment(client, accountId),
     ...(home
       ? {
-          home: await readAccountHome(client, accountId, {
-            hasBusiness: facts.businesses > 0,
-            // "Statistika" gives Basic the views alone.
-            contacts: limited !== "basic",
-          }),
+          home: await readAccountHome(client, accountId, facts.businesses > 0),
         }
       : {}),
   };

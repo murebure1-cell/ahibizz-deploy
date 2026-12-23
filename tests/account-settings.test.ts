@@ -263,9 +263,10 @@ test("navigation confirms the kind, founder and inspector mark from the authenti
     const profile = { ...account, role };
     actor = profile;
     const photoVersion = inspector ? 3 : null;
-    navigationRow = { ...profile, account_kind: kind, founder, inspector, photoVersion };
+    const business = founder;
+    navigationRow = { ...profile, account_kind: kind, founder, inspector, business, photoVersion };
     const navigation = await service.readNavigation(new Headers());
-    assert.deepEqual(navigation, { profile, kind, founder, inspector, photoVersion });
+    assert.deepEqual(navigation, { profile, kind, founder, inspector, business, photoVersion });
     // No menu offers deleting; a personal account finds it in Postavke.
     const menu = appMenuGroups(navigation.kind === "administration" ? "administration" : "guest", {
       installed: false,

@@ -9,6 +9,7 @@ import { countryLabel } from "../../lib/people";
 import {
   hasReach,
   reachNames,
+  type SponsoredChoice,
   type SponsoredDays,
   type SponsoredKind,
   type SponsoredReach,
@@ -56,25 +57,42 @@ const generic = msg("Trenutno ne možemo završiti ovu radnju. Pokušaj ponovo."
 export function SponsoredScreen({
   accountId,
   initial,
+  start = null,
   back,
 }: {
   accountId: string;
   initial: SponsoredState;
+  /** The choice made on the profile's tab "Isticanje": its step is open at once. */
+  start?: SponsoredChoice | null;
   /** Where it was opened from, the label already translated. */
   back: { href: string; label: string };
 }) {
   const { t, locale } = useI18n();
   const wide = useWide();
   const router = useRouter();
-  const [chosen, setChosen] = useState<SponsoredKind | null>(null);
-  const [days, setDays] = useState<SponsoredDays>(7);
-  const [reach, setReach] = useState<SponsoredReach>("city");
-  const [city, setCity] = useState("");
+  const { balance, business, prices } = initial;
+  /** What a place can be switched on for: nothing while it waits or is on as widely as it can be. */
+  const free = (kind: SponsoredKind) => {
+    const place = initial.places.find((item) => item.kind === kind);
+    if (place?.state !== "active") return place?.state === "off" ? widerReaches() : [];
+    return hasReach(kind) ? widerReaches(place.reach) : [];
+  };
+  const ownCity = (kind: SponsoredKind) =>
+    kind === "banner" && business?.city
+      ? (initial.cities.find((name) => name.toLowerCase() === business.city?.toLowerCase()) ?? "")
+      : "";
+  const first = start && business && free(start.kind).length > 0 ? start : null;
+  const [chosen, setChosen] = useState<SponsoredKind | null>(first?.kind ?? null);
+  const [days, setDays] = useState<SponsoredDays>(first?.days ?? 7);
+  const [reach, setReach] = useState<SponsoredReach>(() => {
+    const open = first ? free(first.kind) : [];
+    return first && open.includes(first.reach) ? first.reach : (open[0] ?? "city");
+  });
+  const [city, setCity] = useState(first ? ownCity(first.kind) : "");
   const [image, setImage] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [answer, setAnswer] = useState<Answer | null>(null);
   const requestId = useRef<string | null>(null);
-  const { balance, business, prices } = initial;
   const credits = (count: number) => creditCount(t, locale, count);
   // The founder spends without a balance (2026-12-07): it reads ∞ and nothing is missing.
   const unlimited = initial.unlimited === true;
@@ -85,11 +103,7 @@ export function SponsoredScreen({
     setDays(7);
     // A running place is only widened, so its choice starts at the next reach.
     setReach(widerReaches(initial.places.find((place) => place.kind === kind)?.reach)[0] ?? "city");
-    setCity(
-      kind === "banner" && business?.city
-        ? (initial.cities.find((name) => name.toLowerCase() === business.city?.toLowerCase()) ?? "")
-        : "",
-    );
+    setCity(ownCity(kind));
     setImage(null);
     setAnswer(null);
     requestId.current = crypto.randomUUID();

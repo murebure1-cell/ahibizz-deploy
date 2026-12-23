@@ -296,3 +296,17 @@ export function inThisMonth(now: Date): string {
   const name = bosnianMonthNames[dayNumber(now, defaultTimeZone).month - 1] ?? "";
   return `u ${name.replace(/bar$/, "br").replace(/i$/, "")}u`;
 }
+
+/** A day ("24. nov") or a month ("nov") under the bars of "Analitika", from "2026-11-24". */
+export function barDay(day: string, unit: "day" | "month", locale: Locale): string {
+  const date = new Date(`${day}T12:00:00Z`);
+  if (!Number.isFinite(date.getTime())) return "";
+  if (locale !== "bs")
+    return new Intl.DateTimeFormat(`${intlLocale[locale]}-u-ca-gregory-nu-latn`, {
+      ...(unit === "day" ? { day: "numeric" } : {}),
+      month: "short",
+      timeZone: "UTC",
+    }).format(date);
+  const month = (bosnianMonthNames[date.getUTCMonth()] ?? "").slice(0, 3);
+  return unit === "day" ? `${date.getUTCDate()}. ${month}` : month;
+}

@@ -72,3 +72,28 @@ export type SponsoredReachPrices = Record<
   SponsoredReachKind,
   Record<SponsoredReach, Record<SponsoredDays, number>>
 >;
+
+/** "Sponzorisano" opened with a choice already made on the profile's tab "Isticanje". */
+export type SponsoredChoice = { kind: SponsoredKind; reach: SponsoredReach; days: SponsoredDays };
+export function sponsoredChoicePath({
+  business,
+  kind,
+  reach,
+  days,
+}: SponsoredChoice & { business: string }): string {
+  return `${sponsoredPath}?${new URLSearchParams({
+    djelatnost: business,
+    mjesto: kind,
+    domet: reach,
+    dana: String(days),
+  })}`;
+}
+/** The choice in the address; null unless the whole of it is one the screen offers. */
+export function readSponsoredChoice(
+  query: Record<string, string | string[] | undefined>,
+): SponsoredChoice | null {
+  const days = Number(query.dana);
+  return isSponsoredKind(query.mjesto) && isSponsoredReach(query.domet) && isSponsoredDays(days)
+    ? { kind: query.mjesto, reach: query.domet, days }
+    : null;
+}

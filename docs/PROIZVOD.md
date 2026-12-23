@@ -226,7 +226,10 @@ tek kad se uključe Ahi krediti. Pravila su u `docs/handover/SPONZORISANO.md`.
 
 ## 7. Analitika
 
-Danas se broje samo pregledi Reelsa **[postoji]**. Sve ostalo je **[novo]**.
+Vlasnik je 23. 12. 2026. odobrio novi izgled **[postoji]**: profil člana s djelatnošću ima četiri
+taba (Djelatnosti, Analitika, Isticanje, Reels), isto za sve članarine; Diamond glava je samo za
+osnivača. Analitika se otvara tek dodirom na svoj tab, ista je i na `/nalog/analitika`. Isticanje
+pokazuje cijene u kreditima i vodi na Sponzorisano s već izabranim mjestom; ništa ne troši samo.
 
 Šta se bilježi: prikaz profila, prikaz djelatnosti, pojavljivanje u rezultatima, dodir na telefon,
 poruku, kartu i web. Bilježi se zbirno po danu, bez praćenja pojedinog posjetioca, i čuva 13
@@ -236,8 +239,10 @@ mjeseci.
 |---|---|---|---|
 | Pregledi profila i djelatnosti, 30 dana | da | da | da |
 | Po danima, graf | — | da | da |
-| Odakle dolaze (pretraga, kategorija, karta) | — | da | da |
-| Dodiri na telefon, poruku, kartu | — | da | da |
+| Rekord i slabi dani | — | da | da |
+| Odakle dolaze (pretraga, kategorija, karta, Reels, plaćeno mjesto) | — | da | da |
+| Dodiri na telefon, poruku, kartu i web (zbir) | da | da | da |
+| Šta najviše gledaju (slike, jelovnik, termini, recenzije…) | — | — | da |
 | Poređenje s prethodnim periodom | — | — | da |
 | Po gradovima i po satima | — | — | da |
 | Rezultati sponzorisanog prikaza po mjestu | zbir | zbir | detaljno |

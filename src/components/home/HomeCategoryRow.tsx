@@ -181,6 +181,7 @@ function HomeRowCard({
   return (
     <Link
       href={`/djelatnosti/${business.id}`}
+      data-sponsored={business.sponsored || undefined}
       className={styles.card}
       aria-label={t("Otvori {title}", { title: business.title })}
     >

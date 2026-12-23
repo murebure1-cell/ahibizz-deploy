@@ -11,7 +11,7 @@ import { readAdminMembershipRows } from "../../src/server/admin-memberships.ts";
 import { readPositive } from "../../src/server/admin-overview.ts";
 import { readAdminStatisticsRows, statisticsCsv } from "../../src/server/admin-statistics.ts";
 import { readAdminTodayQueues } from "../../src/server/admin-today.ts";
-import { recordView } from "../../src/server/views.ts";
+import { recordPart, recordTouch, recordView } from "../../src/server/views.ts";
 import { contentCases } from "./admin-content-cases.mjs";
 import { decisionCases } from "./admin-decision-cases.mjs";
 import { memberCases } from "./admin-member-cases.mjs";
@@ -282,7 +282,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         const read = (user, days) =>
           readAnalytics(client, user, { business: null, days, csv: false });
         const month = await read("m1", 30);
-        assert.deepEqual(month.sources, { search: 9, category: 0, map: 0, reels: 26, other: 0 });
+        assert.deepEqual(month.sources, {
+          search: 9,
+          category: 0,
+          map: 0,
+          reels: 26,
+          sponsored: 0,
+          other: 0,
+        });
         // Zenica has four opens and stays out; Mostar and Bihać were never written.
         assert.deepEqual(month.cities, [
           { city: "Tuzla", views: 6 },
@@ -298,7 +305,36 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         const startup = await read("m4", 365);
         assert.equal(startup.sources.reels, 1);
         assert.equal(startup.cities, null);
-        assert.equal((await read("m5", 365)).sources, null);
+        const basic = await read("m5", 365);
+        assert.equal(basic.sources, null);
+        // Taps, parts and the period's bars (migration 0138), as far as each membership goes.
+        await recordTouch(client, b1, "web", "m5");
+        await recordTouch(client, b1, "web", "m1");
+        await recordPart(client, b1, "gallery", null);
+        await recordPart(client, b1, "gallery", "m1");
+        const now = await read("m1", 30);
+        assert.deepEqual(now.touches, { call: 0, message: 4, map: 0, web: 1 });
+        assert.deepEqual(now.parts, [{ part: "gallery", views: 1, previous: 0 }]);
+        assert.equal(now.chart.unit, "day");
+        assert.equal(now.chart.view.length, 30);
+        for (const facts of [now, await read("m1", 365)])
+          assert.equal(
+            facts.chart.view.reduce((sum, value) => sum + value, 0),
+            facts.businessViews,
+          );
+        assert.equal(
+          now.trend.view.reduce((sum, value) => sum + value, 0),
+          now.businessViews,
+        );
+        assert.equal(now.week.now, now.businessViews);
+        assert.equal(now.record.views, Math.max(...now.chart.view));
+        assert.equal(startup.chart.unit, "month");
+        for (const part of ["previous", "week", "hours", "parts", "waiting"])
+          assert.equal(startup[part], null, part);
+        assert.deepEqual(basic.touches, { call: 0, message: 0, map: 0 });
+        assert.equal(basic.trend.web, undefined);
+        for (const part of ["chart", "daily", "record", "previous", "week", "hours", "parts"])
+          assert.equal(basic[part], null, part);
         assert.deepEqual(
           (await client.query("SELECT DISTINCT city FROM business_city_day ORDER BY 1")).rows.map(
             (row) => row.city,

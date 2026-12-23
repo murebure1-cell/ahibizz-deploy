@@ -14,7 +14,6 @@ import {
 } from "../../lib/reel-allowance";
 import {
   type ManagedReel,
-  type ReelStatus,
   reelBusinessLimit,
   reelDuration,
   reelMaxBytes,
@@ -27,6 +26,7 @@ import { ConfirmButton } from "../ConfirmButton";
 import { useT } from "../i18n/LocaleProvider";
 import { NoBusiness } from "../ui/Rows";
 import { previewFrame } from "./poster";
+import { reelStatusNames } from "./reel-status";
 import styles from "./reels.module.css";
 
 type Upload = {
@@ -39,16 +39,6 @@ type Upload = {
   source: File;
   posterFile: File | null;
   poster: Blob | null;
-};
-
-const statuses: Record<ReelStatus, string> = {
-  uploading: msg("Prijenos nije završen"),
-  pending: msg("Na pregledu"),
-  published: msg("Objavljeno"),
-  rejected: msg("Vraćeno"),
-  withdrawn: msg("Povučeno"),
-  expired: msg("Isteklo (24 h)"),
-  removed: msg("Uklonio moderator"),
 };
 
 const problems: Record<string, string> = {
@@ -345,7 +335,7 @@ export function ReelManager({
                 </p>
               </div>
               <span className={styles.status} data-status={reel.status}>
-                {t(statuses[reel.status])}
+                {t(reelStatusNames[reel.status])}
               </span>
             </div>
             {reel.caption && <p className={styles.caption}>{reel.caption}</p>}
