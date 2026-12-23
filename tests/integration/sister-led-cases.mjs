@@ -40,68 +40,61 @@ export async function testSisterLed(
     return result.data;
   };
 
-  await t.test(
-    "only the owner switches the mark on; a stranger, the administration, bad input and a stale version are refused",
-    async () => {
-      const id = await fixture("Sestra QA komanda");
-      assert.equal((await mark(id, other, true, 1)).status, 404);
-      assert.deepEqual(await mark(id, owner, true, 1), {
-        status: 403,
-        data: { code: "SISTER_MARK_OWNER_ONLY" },
-      });
-      assert.equal((await mark(id, member, true, 9)).data.code, "VERSION_CONFLICT");
+  await t.test("a stranger, bad input and a stale version are refused", async () => {
+    const id = await fixture("Sestra QA komanda");
+    assert.equal((await mark(id, other, true, 1)).status, 404);
+    assert.equal((await mark(id, member, true, 9)).data.code, "VERSION_CONFLICT");
+    assert.equal(
+      (await mark(id, member, true, 1, { origin: "https://other.invalid" })).status,
+      403,
+    );
+    for (const body of [
+      { expectedVersion: 1 },
+      { sisterLed: true },
+      { expectedVersion: 1, sisterLed: "1" },
+      { expectedVersion: 1, sisterLed: 1 },
+      { expectedVersion: 1, sisterLed: true, verified: true },
+      { expectedVersion: 1, sisterLed: true, title: "Drugo ime" },
+    ])
       assert.equal(
-        (await mark(id, member, true, 1, { origin: "https://other.invalid" })).status,
-        403,
+        (
+          await directoryRequest("POST", `/api/directory/mine/${id}/sestra`, {
+            actor: member,
+            body,
+          })
+        ).status,
+        400,
+        JSON.stringify(body),
       );
-      for (const body of [
-        { expectedVersion: 1 },
-        { sisterLed: true },
-        { expectedVersion: 1, sisterLed: "1" },
-        { expectedVersion: 1, sisterLed: 1 },
-        { expectedVersion: 1, sisterLed: true, verified: true },
-        { expectedVersion: 1, sisterLed: true, title: "Drugo ime" },
-      ])
-        assert.equal(
-          (
-            await directoryRequest("POST", `/api/directory/mine/${id}/sestra`, {
-              actor: member,
-              body,
-            })
-          ).status,
-          400,
-          JSON.stringify(body),
-        );
-      assert.equal((await row(id)).sister_led, false);
-      assert.equal((await row(id)).version, 1);
+    assert.equal((await row(id)).sister_led, false);
+    assert.equal((await row(id)).version, 1);
 
-      const before = await row(id);
-      const publicBefore = (await directoryRequest("GET", `/api/directory/businesses/${id}`, {}))
-        .data.business;
-      assert.equal(publicBefore.sisterLed, false);
-      const on = await mark(id, member, true, 1);
-      assert.equal(on.status, 200);
-      assert.equal(on.data.business.sisterLed, true);
-      // The statement does not make a new version, so an open form stays valid.
-      assert.equal(on.data.business.version, 1);
-      const again = await mark(id, member, true, 1);
-      assert.equal(again.status, 200);
-      assert.equal(again.data.business.sisterLed, true);
-      assert.equal((await mark(id, member, false, 2)).data.code, "VERSION_CONFLICT");
+    const before = await row(id);
+    const publicBefore = (await directoryRequest("GET", `/api/directory/businesses/${id}`, {})).data
+      .business;
+    assert.equal(publicBefore.sisterLed, false);
+    const on = await mark(id, member, true, 1);
+    assert.equal(on.status, 200);
+    assert.equal(on.data.business.sisterLed, true);
+    // The statement does not make a new version, so an open form stays valid.
+    assert.equal(on.data.business.version, 1);
+    const again = await mark(id, member, true, 1);
+    assert.equal(again.status, 200);
+    assert.equal(again.data.business.sisterLed, true);
+    assert.equal((await mark(id, member, false, 2)).data.code, "VERSION_CONFLICT");
 
-      // Nothing but the mark moved: no version, verification, package or promotion.
-      const after = await row(id);
-      assert.deepEqual({ ...after, sister_led: false }, before);
-      const shown = await directoryRequest("GET", `/api/directory/businesses/${id}`, {});
-      assert.equal(shown.status, 200);
-      assert.deepEqual(shown.data.business, { ...publicBefore, sisterLed: true });
-      assert.equal(shown.data.business.verified, false);
-      assert.equal(shown.data.business.featured, false);
-    },
-  );
+    // Nothing but the mark moved: no version, verification, package or promotion.
+    const after = await row(id);
+    assert.deepEqual({ ...after, sister_led: false }, before);
+    const shown = await directoryRequest("GET", `/api/directory/businesses/${id}`, {});
+    assert.equal(shown.status, 200);
+    assert.deepEqual(shown.data.business, { ...publicBefore, sisterLed: true });
+    assert.equal(shown.data.business.verified, false);
+    assert.equal(shown.data.business.featured, false);
+  });
 
   await t.test(
-    "the administration can take the mark off but not put it back; the owner can",
+    "the administration takes the mark off and puts it on, each with an audit row; so can the owner, without one",
     async () => {
       const id = await fixture("Sestra QA uprava");
       assert.equal((await mark(id, member, true, 1)).status, 200);
@@ -109,7 +102,25 @@ export async function testSisterLed(
       assert.equal(off.status, 200);
       assert.equal(off.data.business.sisterLed, false);
       assert.equal(off.data.business.version, 1);
-      assert.equal((await mark(id, owner, true, 1)).data.code, "SISTER_MARK_OWNER_ONLY");
+      const put = await mark(id, owner, true, 1);
+      assert.equal(put.status, 200);
+      assert.equal(put.data.business.sisterLed, true);
+      assert.deepEqual(
+        (
+          await pool.query(
+            `SELECT action,reason,previous_version,next_version FROM directory_moderation_audit
+              WHERE business_id=$1 AND actor_user_id=$2 ORDER BY created_at,id`,
+            [id, owner.user.id],
+          )
+        ).rows,
+        ["Isključeno: Vlasnica je sestra", "Uključeno: Vlasnica je sestra"].map((reason) => ({
+          action: "side-update",
+          reason,
+          previous_version: 1,
+          next_version: 1,
+        })),
+      );
+      assert.equal((await mark(id, member, false, 1)).status, 200);
       const back = await mark(id, member, true, 1);
       assert.equal(back.status, 200);
       assert.equal(back.data.business.sisterLed, true);

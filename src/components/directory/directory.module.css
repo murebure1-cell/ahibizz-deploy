@@ -398,8 +398,9 @@
   grid-column: 1 / -1;
   min-width: 0;
   gap: 8px;
+  align-items: center;
   flex-wrap: wrap;
-  padding-left: 65px;
+  margin-bottom: 12px;
 }
 .businessActions > .cancel {
   border: 1px solid var(--ui-border);
@@ -470,9 +471,6 @@
   }
   .business {
     padding: 18px;
-  }
-  .businessActions {
-    padding-left: 0;
   }
   .business > .businessActions {
     display: grid;

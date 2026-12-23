@@ -263,31 +263,44 @@ export async function testAdministration(t, { auth, pool, owner, member, create,
     assert.equal(row.n, 2);
   });
 
-  await t.test("only the business owner writes its menu, guarded by version", async () => {
-    const business = (
-      await pool.query(
-        "SELECT id, status FROM directory_business WHERE owner_user_id=$1 AND deleted_at IS NULL AND status<>'archived' LIMIT 1",
-        [member.user.id],
-      )
-    ).rows[0];
-    if (!business) return;
-    const input = {
-      items: [{ name: "Begova čorba", priceCents: 700 }],
-      meat: [{ kind: "Piletina", supplier: "Mesnica" }],
-      expectedVersion: 0,
-    };
-    await assert.rejects(
-      () => saveOwnMenu(auth, pool, owner.headers, business.id, input),
-      (error) => error.status === 404,
-    );
-    const saved = await saveOwnMenu(auth, pool, member.headers, business.id, input);
-    assert.equal(saved.version, 1);
-    await assert.rejects(
-      () => saveOwnMenu(auth, pool, member.headers, business.id, input),
-      (error) => error.status === 409,
-    );
-    const shown = await readPublicMenu(pool, business.id);
-    if (business.status === "published") assert.deepEqual(shown.items, input.items);
-    else assert.deepEqual(shown.items, []);
-  });
+  await t.test(
+    "the owner and the administration write a menu, guarded by version; the second is recorded",
+    async () => {
+      const business = (
+        await pool.query(
+          "SELECT id, status FROM directory_business WHERE owner_user_id=$1 AND deleted_at IS NULL AND status<>'archived' LIMIT 1",
+          [member.user.id],
+        )
+      ).rows[0];
+      if (!business) return;
+      const input = {
+        items: [{ name: "Begova čorba", priceCents: 700 }],
+        meat: [{ kind: "Piletina", supplier: "Mesnica" }],
+        expectedVersion: 0,
+      };
+      const saved = await saveOwnMenu(auth, pool, member.headers, business.id, input);
+      assert.equal(saved.version, 1);
+      await assert.rejects(
+        () => saveOwnMenu(auth, pool, member.headers, business.id, input),
+        (error) => error.status === 409,
+      );
+      const notes = async () =>
+        (
+          await pool.query(
+            "SELECT actor_user_id AS who, reason FROM directory_moderation_audit WHERE business_id=$1 AND action='side-update'",
+            [business.id],
+          )
+        ).rows;
+      assert.deepEqual(await notes(), []);
+      const changed = await saveOwnMenu(auth, pool, administration.headers, business.id, {
+        ...input,
+        expectedVersion: 1,
+      });
+      assert.equal(changed.version, 2);
+      assert.deepEqual(await notes(), [{ who: administration.id, reason: "Izmijenjen jelovnik" }]);
+      const shown = await readPublicMenu(pool, business.id);
+      if (business.status === "published") assert.deepEqual(shown.items, input.items);
+      else assert.deepEqual(shown.items, []);
+    },
+  );
 }

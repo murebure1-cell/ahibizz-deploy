@@ -304,9 +304,9 @@ async function compose(
       }>(
         `SELECT b.title, b.status,
            (SELECT a.reason FROM directory_moderation_audit a WHERE a.business_id=b.id
-              AND a.next_version=$3 ORDER BY a.created_at DESC LIMIT 1) AS reason,
+              AND a.next_version=$3 AND a.previous_version<$3 ORDER BY a.created_at DESC LIMIT 1) AS reason,
            (SELECT a.created_at FROM directory_moderation_audit a WHERE a.business_id=b.id
-              AND a.next_version=$3 ORDER BY a.created_at DESC LIMIT 1) AS at
+              AND a.next_version=$3 AND a.previous_version<$3 ORDER BY a.created_at DESC LIMIT 1) AS at
          FROM directory_business b
          WHERE b.id=$1 AND b.owner_user_id=$2 AND b.deleted_at IS NULL
            AND ($4 <> 'business-submitted' OR (b.status='pending' AND NOT EXISTS (

@@ -102,20 +102,32 @@ export async function businessPageMenu(businessId: string): Promise<BusinessMenu
   return pool ? readPublicMenu(pool, businessId).catch(() => null) : null;
 }
 
+type Actor = { id: string; role: string };
+/** The business whose menu this account may edit: its own, or any for the administration. */
 async function ownBusiness(
   client: Query,
   businessId: string,
-  userId: string,
+  user: Actor,
   lock: boolean,
 ): Promise<{ title: string }> {
   if (!uuid.test(businessId)) throw new AccountAccessError(404, "BUSINESS_NOT_FOUND");
   const { rows } = await client.query(
-    `SELECT title FROM directory_business WHERE id=$1 AND owner_user_id=$2 AND deleted_at IS NULL
-     AND status<>'archived' ${lock ? "FOR UPDATE" : ""}`,
-    [businessId, userId],
+    `SELECT title FROM directory_business WHERE id=$1 AND (owner_user_id=$2 OR $3)
+     AND deleted_at IS NULL AND status<>'archived' ${lock ? "FOR UPDATE" : ""}`,
+    [businessId, user.id, user.role === "owner"],
   );
   if (!rows[0]) throw new AccountAccessError(404, "BUSINESS_NOT_FOUND");
   return { title: String(rows[0].title) };
+}
+/** The administration's change of somebody else's menu is written down (0136). */
+async function auditMenu(client: Query, businessId: string, user: Actor, what: string) {
+  await client.query(
+    `INSERT INTO directory_moderation_audit (id,actor_user_id,business_id,action,previous_status,
+       next_status,previous_version,next_version,reason)
+     SELECT gen_random_uuid(),$2,id,'side-update',status,status,version,version,$3
+       FROM directory_business WHERE id=$1 AND owner_user_id<>$2`,
+    [businessId, user.id, what],
+  );
 }
 
 /** The owner's own view of the menu, for editing. */
@@ -129,7 +141,7 @@ export async function readOwnMenu(
   const session = await access.session(headers);
   return accountTransaction(pool, async (client) => {
     const user = await access.authority(client, session, false, "read");
-    const business = await ownBusiness(client, businessId, user.id, false);
+    const business = await ownBusiness(client, businessId, user, false);
     const { rows } = await client.query(
       "SELECT items, meat, version FROM business_menu WHERE business_id=$1",
       [businessId],
@@ -159,7 +171,7 @@ export async function saveOwnMenu(
   const session = await access.session(headers);
   return accountTransaction(pool, async (client) => {
     const user = await access.authority(client, session, false, "write");
-    await ownBusiness(client, businessId, user.id, true);
+    await ownBusiness(client, businessId, user, true);
     const current = (
       await client.query("SELECT version FROM business_menu WHERE business_id=$1 FOR UPDATE", [
         businessId,
@@ -186,6 +198,7 @@ export async function saveOwnMenu(
        RETURNING items, meat, version`,
       [businessId, JSON.stringify(menu.items), JSON.stringify(menu.meat), user.id],
     );
+    await auditMenu(client, businessId, user, "Izmijenjen jelovnik");
     return complete(client, businessId, rowMenu(rows[0]));
   });
 }
@@ -220,7 +233,7 @@ export async function putOwnMenuFile(
   // Whose menu it is, and how often it is sent, come before anything is decoded.
   await accountTransaction(pool, async (client) => {
     const user = await access.authority(client, session, false, "read");
-    await ownBusiness(client, businessId, user.id, false);
+    await ownBusiness(client, businessId, user, false);
     const limit = await countAttempt(client, `menu-file:${user.id}`, menuFileRule);
     if (!limit.allowed) throw new AccountAccessError(429, "TOO_MANY_REQUESTS");
   });
@@ -241,7 +254,7 @@ export async function putOwnMenuFile(
   const mime = kind === "pdf" ? "application/pdf" : "image/webp";
   return accountTransaction(pool, async (client) => {
     const user = await access.authority(client, session, false, "write");
-    await ownBusiness(client, businessId, user.id, true);
+    await ownBusiness(client, businessId, user, true);
     await client.query("DELETE FROM business_menu_file WHERE business_id=$1 AND mime<>$2", [
       businessId,
       mime,
@@ -252,6 +265,7 @@ export async function putOwnMenuFile(
          version=nextval('business_menu_file_version'), updated_at=clock_timestamp()`,
       [businessId, page, mime, Buffer.from(stored)],
     );
+    await auditMenu(client, businessId, user, "Dodana slika ili PDF jelovnika");
     return menuFile(client, businessId);
   });
 }
@@ -268,32 +282,35 @@ export async function deleteOwnMenuFile(
   const session = await access.session(headers);
   return accountTransaction(pool, async (client) => {
     const user = await access.authority(client, session, false, "write");
-    await ownBusiness(client, businessId, user.id, true);
+    await ownBusiness(client, businessId, user, true);
     await client.query(
       "DELETE FROM business_menu_file WHERE business_id=$1 AND ($2::int IS NULL OR page=$2)",
       [businessId, page],
     );
+    await auditMenu(client, businessId, user, "Uklonjena slika ili PDF jelovnika");
     return menuFile(client, businessId);
   });
 }
 
 /**
  * D7: the bytes of one page, for everyone while the business is public; before that only for
- * its owner (`ownerId` is the signed-in account, or null), so the editor can show a draft's file.
+ * its owner and the administration (`viewerId` is the signed-in account, or null), so the editor
+ * can show a draft's file.
  */
 export async function readMenuFilePage(
   database: Query,
   businessId: string,
   page: number,
-  ownerId: string | null,
+  viewerId: string | null,
 ): Promise<{ bytes: Buffer; mime: string; open: boolean; version: string } | null> {
   if (!uuid.test(businessId)) return null;
   const { rows } = await database.query(
     `SELECT f.bytes, f.mime, f.version::text AS version, (${publicBusinessWhere}) AS open FROM business_menu_file f
      JOIN directory_business b ON b.id=f.business_id JOIN auth_user u ON u.id=b.owner_user_id
      WHERE f.business_id=$1 AND f.page=$2 AND b.deleted_at IS NULL
-       AND ((${publicBusinessWhere}) OR (b.owner_user_id=$3 AND b.status<>'archived'))`,
-    [businessId, page, ownerId],
+       AND ((${publicBusinessWhere}) OR (b.status<>'archived' AND (b.owner_user_id=$3
+         OR EXISTS (SELECT 1 FROM auth_user a WHERE a.id=$3 AND a.role='owner'))))`,
+    [businessId, page, viewerId],
   );
   const row = rows[0];
   return row

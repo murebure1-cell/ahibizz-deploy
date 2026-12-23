@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { homeRowSpecs, readHomeRows } from "../../src/server/directory/home-rows.ts";
 
-// "Usluga samo za žene" (migration 0074) is the owner's own statement: only the owner switches it
-// on, the administration may only clear it (and that clear is recorded), a new owner starts
+// "Usluga samo za žene" (migration 0074) is the owner's own statement: the owner switches it
+// on or the administration (whose change is recorded), a new owner starts
 // without it, and it is never a verification, package or promotion.
 export async function testWomenOnlyService(
   t,
@@ -52,14 +52,10 @@ export async function testWomenOnlyService(
   };
 
   await t.test(
-    "only the owner switches the statement on; a stranger, the administration, bad input and a stale version are refused",
+    "a stranger, bad input and a stale version are refused; the owner switches it",
     async () => {
       const id = await fixture("Zene QA komanda");
       assert.equal((await mark(id, other, true, 1)).status, 404);
-      assert.deepEqual(await mark(id, owner, true, 1), {
-        status: 403,
-        data: { code: "WOMEN_ONLY_OWNER_ONLY" },
-      });
       assert.equal((await mark(id, member, true, 9)).data.code, "VERSION_CONFLICT");
       assert.equal(
         (await mark(id, member, true, 1, { origin: "https://other.invalid" })).status,
@@ -113,7 +109,7 @@ export async function testWomenOnlyService(
   );
 
   await t.test(
-    "the administration clears the statement with an audit row but cannot put it back",
+    "the administration clears the statement and puts it back, each with an audit row",
     async () => {
       const id = await fixture("Zene QA uprava");
       assert.equal((await mark(id, member, true, 1)).status, 200);
@@ -124,7 +120,7 @@ export async function testWomenOnlyService(
       assert.deepEqual(await audits(id), [
         {
           actor_user_id: owner.user.id,
-          action: "clear-women-only",
+          action: "side-update",
           previous_status: "published",
           next_status: "published",
           previous_version: 1,
@@ -134,11 +130,11 @@ export async function testWomenOnlyService(
       // Clearing what is already off records nothing more.
       assert.equal((await mark(id, owner, false, 1)).status, 200);
       assert.equal((await audits(id)).length, 1);
-      assert.deepEqual(await mark(id, owner, true, 1), {
-        status: 403,
-        data: { code: "WOMEN_ONLY_OWNER_ONLY" },
-      });
-      // The table keeps the exception narrow: only this action may leave the version unchanged.
+      assert.equal((await mark(id, owner, true, 1)).status, 200);
+      assert.equal((await row(id)).women_only_service, true);
+      assert.equal((await audits(id)).length, 2);
+      assert.equal((await mark(id, member, false, 1)).status, 200);
+      // The table keeps the exception narrow: only a change beside the version may leave it unchanged.
       await assert.rejects(
         pool.query(
           `INSERT INTO directory_moderation_audit (id,actor_user_id,business_id,action,previous_status,
@@ -150,13 +146,13 @@ export async function testWomenOnlyService(
       await assert.rejects(
         pool.query(
           `INSERT INTO directory_moderation_audit (id,actor_user_id,business_id,action,previous_status,
-             next_status,previous_version,next_version) VALUES($1,$2,$3,'clear-women-only','published','draft',1,1)`,
+             next_status,previous_version,next_version) VALUES($1,$2,$3,'side-update','published','draft',1,1)`,
           [randomUUID(), owner.user.id, id],
         ),
         { code: "23514" },
       );
 
-      // The owner may state it again; on an archived listing only the owner's own clear passes.
+      // The owner may state it again; on an archived listing it can only be cleared.
       const back = await mark(id, member, true, 1);
       assert.equal(back.status, 200);
       const archived = await directoryRequest("POST", `/api/directory/mine/${id}/archive`, {
@@ -165,11 +161,7 @@ export async function testWomenOnlyService(
       });
       assert.equal(archived.status, 200);
       const version = archived.data.business.version;
-      assert.deepEqual(await mark(id, owner, false, version), {
-        status: 409,
-        data: { code: "BUSINESS_ARCHIVED" },
-      });
-      assert.equal((await mark(id, member, false, version)).status, 200);
+      assert.equal((await mark(id, owner, false, version)).status, 200);
       assert.equal((await row(id)).women_only_service, false);
       assert.deepEqual(await mark(id, member, true, version), {
         status: 409,
