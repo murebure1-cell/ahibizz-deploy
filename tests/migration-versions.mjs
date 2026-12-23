@@ -132,4 +132,5 @@ export const migrationVersions = [
   "0129_push_both_accounts.sql",
   "0130_owner_review_activity.sql",
   "0131_sponsored_reach.sql",
+  "0133_indexes_and_reel_views.sql",
 ];
