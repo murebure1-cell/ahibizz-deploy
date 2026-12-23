@@ -16,7 +16,7 @@ import { isPackageId, unitAllowance } from "../../lib/packages";
 import { AccountAccessError, accountTransaction, createAccountAccess } from "../auth/accounts";
 import { countAttempt } from "../auth/attempt-limit";
 import type { AuthService } from "../auth/service";
-import { publicBusinessWhere } from "../directory/read-service";
+import { publicBusinessWhere } from "../directory/public-rule";
 import {
   counterToken,
   discountTokenHash,

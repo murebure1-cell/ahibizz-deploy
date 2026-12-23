@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { AdminRequestError } from "../src/components/admin/responses";
+import { AdminRequestError } from "../src/lib/admin-responses";
 import {
   importActor,
   importJournalKey,

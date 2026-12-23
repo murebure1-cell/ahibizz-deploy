@@ -8,6 +8,7 @@ import {
   lockAccounts,
 } from "../auth/accounts";
 import { type AuthService, getAuthDatabasePool, getAuthService } from "../auth/service";
+import { publicBusinessWhere } from "../directory/public-rule";
 import { listDirectory, publicDto } from "../directory/read-service";
 import { inTransaction } from "../transaction";
 
@@ -66,7 +67,6 @@ async function safe<T>(body: () => Promise<T>): Promise<T> {
 }
 const transaction = <T>(pool: Pool, body: (client: PoolClient) => Promise<T>): Promise<T> =>
   safe(() => inTransaction(pool, body));
-const publicEligibility = `b.status='published' AND u.approval='approved' AND u."emailVerified"=true AND u.role IN ('member','owner')`;
 export function createFavoritesService({ auth, pool }: { auth: AuthService; pool: Pool }) {
   const access = createAccountAccess(auth);
   /** `required`: the request has to name the account its screen was drawn for. */
@@ -83,7 +83,7 @@ export function createFavoritesService({ auth, pool }: { auth: AuthService; pool
         const actor = await access.authority(client, signed, false, "read");
         const items = (
           await client.query<State>(
-            `SELECT b.id AS "businessId",COALESCE(f.saved,false) AS saved,COALESCE(f.version,0) AS version FROM directory_business b JOIN auth_user u ON u.id=b.owner_user_id LEFT JOIN business_favorite f ON f.business_id=b.id AND f.user_id=$1 WHERE b.id=ANY($2::uuid[]) AND ${publicEligibility} ORDER BY b.id`,
+            `SELECT b.id AS "businessId",COALESCE(f.saved,false) AS saved,COALESCE(f.version,0) AS version FROM directory_business b JOIN auth_user u ON u.id=b.owner_user_id LEFT JOIN business_favorite f ON f.business_id=b.id AND f.user_id=$1 WHERE b.id=ANY($2::uuid[]) AND ${publicBusinessWhere} ORDER BY b.id`,
             [actor.id, ids],
           )
         ).rows;
@@ -98,13 +98,13 @@ export function createFavoritesService({ auth, pool }: { auth: AuthService; pool
         const result = await listDirectory(
           client,
           { page, pageSize: 20 },
-          `${publicEligibility} AND EXISTS(SELECT 1 FROM business_favorite f WHERE f.business_id=b.id AND f.user_id=$1 AND f.saved)`,
+          `${publicBusinessWhere} AND EXISTS(SELECT 1 FROM business_favorite f WHERE f.business_id=b.id AND f.user_id=$1 AND f.saved)`,
           [actor.id],
           true,
         );
         // The same rows the list reads, counted, and each one's version so the list can unsave.
         const saved = await client.query<{ id: string; version: number }>(
-          `SELECT f.business_id AS id,f.version FROM business_favorite f JOIN directory_business b ON b.id=f.business_id JOIN auth_user u ON u.id=b.owner_user_id WHERE f.user_id=$1 AND f.saved AND b.deleted_at IS NULL AND ${publicEligibility}`,
+          `SELECT f.business_id AS id,f.version FROM business_favorite f JOIN directory_business b ON b.id=f.business_id JOIN auth_user u ON u.id=b.owner_user_id WHERE f.user_id=$1 AND f.saved AND b.deleted_at IS NULL AND ${publicBusinessWhere}`,
           [actor.id],
         );
         const versions = new Map(saved.rows.map((row) => [row.id, row.version]));
@@ -152,7 +152,7 @@ export function createFavoritesService({ auth, pool }: { auth: AuthService; pool
         const visible = Boolean(
           (
             await client.query(
-              `SELECT b.id FROM directory_business b JOIN auth_user u ON u.id=b.owner_user_id WHERE b.id=$1 AND ${publicEligibility}`,
+              `SELECT b.id FROM directory_business b JOIN auth_user u ON u.id=b.owner_user_id WHERE b.id=$1 AND ${publicBusinessWhere}`,
               [id],
             )
           ).rowCount,

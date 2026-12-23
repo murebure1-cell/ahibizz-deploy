@@ -18,6 +18,7 @@ import {
   type DecisionRow,
   decisionKinds,
 } from "../../lib/admin-overview";
+import { AdminRequestError, errorMessage } from "../../lib/admin-responses";
 import { bosnianDateTime } from "../../lib/display-date";
 import { Sheet } from "../ui/Sheet";
 import type { Resource } from "./admin-data";
@@ -33,7 +34,6 @@ import {
   returnLabels,
   sendConfirmationLink,
 } from "./decision-actions";
-import { AdminRequestError, errorMessage } from "./responses";
 
 const columns: { id: DecisionColumn; title: string; hint: string }[] = [
   { id: "novo", title: "Novo", hint: "Najstarije prvo" },

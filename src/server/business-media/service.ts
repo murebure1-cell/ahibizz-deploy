@@ -19,6 +19,7 @@ import {
   getAuthDatabasePool,
   getAuthService,
 } from "../auth/service";
+import { publicBusinessWhere } from "../directory/public-rule";
 import { inTransaction } from "../transaction";
 import { normalizeBusinessImage } from "./normalize";
 import { editableImages } from "./proposals";
@@ -35,7 +36,6 @@ type Business = {
 type Image = { bytes: Buffer; mime: "image/webp"; width: number; height: number; version: number };
 type ReceiptRow = BusinessMediaReceipt & { fingerprint: string };
 const columns = `image.kind,image.slot,image.version,image.width,image.height`;
-const eligibleOwner = `u.approval='approved' AND u."emailVerified"=true AND u.role IN ('member','owner')`;
 /** The public logo, cover and gallery of the business under `alias`, as one JSON value. */
 export const businessMediaOf = (alias: string) =>
   `(SELECT jsonb_build_object('logo',(jsonb_agg(asset.value ORDER BY asset.slot) FILTER (WHERE asset.kind='logo'))->0,'cover',(jsonb_agg(asset.value ORDER BY asset.slot) FILTER (WHERE asset.kind='cover'))->0,'gallery',COALESCE(jsonb_agg(asset.value ORDER BY asset.slot) FILTER (WHERE asset.kind='gallery'),'[]'::jsonb)) FROM (SELECT image.kind,image.slot,jsonb_build_object('kind',image.kind,'slot',image.slot,'version',image.version,'width',image.width,'height',image.height) AS value FROM directory_business_image image WHERE image.business_id=${alias}.id) asset)`;
@@ -216,7 +216,7 @@ export function createBusinessMediaService({ auth, pool }: { auth: AuthService; 
       return safe(async () => {
         const row = (
           await pool.query<PublicBusinessMediaManifest>(
-            `SELECT b.id AS "businessId",${businessMediaProjection} AS media FROM directory_business b JOIN auth_user u ON u.id=b.owner_user_id WHERE b.id=$1 AND b.status='published' AND ${eligibleOwner}`,
+            `SELECT b.id AS "businessId",${businessMediaProjection} AS media FROM directory_business b JOIN auth_user u ON u.id=b.owner_user_id WHERE b.id=$1 AND ${publicBusinessWhere}`,
             [id],
           )
         ).rows[0] as
@@ -273,7 +273,7 @@ export function createBusinessMediaService({ auth, pool }: { auth: AuthService; 
         async () =>
           (
             await pool.query<Image>(
-              `SELECT image.bytes,image.mime,image.width,image.height,image.version FROM directory_business_image image JOIN directory_business b ON b.id=image.business_id JOIN auth_user u ON u.id=b.owner_user_id WHERE b.id=$1 AND image.kind=$2 AND image.slot=$3 AND image.version=$4 AND b.status='published' AND ${eligibleOwner}`,
+              `SELECT image.bytes,image.mime,image.width,image.height,image.version FROM directory_business_image image JOIN directory_business b ON b.id=image.business_id JOIN auth_user u ON u.id=b.owner_user_id WHERE b.id=$1 AND image.kind=$2 AND image.slot=$3 AND image.version=$4 AND ${publicBusinessWhere}`,
               [id, kind, slot, wanted],
             )
           ).rows[0] ?? null,

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import sharp from "sharp";
-import { categorySlug } from "../../src/components/admin/responses.ts";
+import { categorySlug } from "../../src/lib/admin-responses.ts";
 import { createAccountExportService } from "../../src/server/account-export.ts";
 import { createAccountHttpHandler } from "../../src/server/account-http.ts";
 import {

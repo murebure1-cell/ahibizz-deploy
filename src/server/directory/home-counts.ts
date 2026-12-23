@@ -1,5 +1,6 @@
 import { type Database, getDatabase } from "../db";
-import { type DirectoryReadDatabase, inCity, publicBusinessWhere } from "./read-service";
+import { publicBusinessWhere } from "./public-rule";
+import { type DirectoryReadDatabase, inCity } from "./read-service";
 
 /** Published businesses on the wide home: all of them and per main category. */
 export type HomeCounts = { total: number; byCategory: Map<string, number> };

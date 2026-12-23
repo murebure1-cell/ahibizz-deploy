@@ -3,14 +3,8 @@ import { dateKey } from "../lib/booking-time";
 import { businessLocalTime, businessTimeLabel } from "../lib/business-details";
 import { getBookingService } from "./booking/service";
 import { type Database, getDatabase } from "./db";
-import {
-  dto,
-  inCity,
-  publicBusinessWhere,
-  publicColumns,
-  publicDto,
-  type Row,
-} from "./directory/read-service";
+import { publicBusinessWhere } from "./directory/public-rule";
+import { dto, inCity, publicColumns, publicDto, type Row } from "./directory/read-service";
 import type { PublicDirectoryBusiness } from "./directory/types";
 
 /** A free appointment today at a published business, for the card beside the home's search. */

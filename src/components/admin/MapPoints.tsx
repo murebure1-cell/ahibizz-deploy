@@ -2,6 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { adminSectionPath } from "../../lib/admin-navigation";
+import {
+  AdminRequestError,
+  adminActorRequest,
+  record,
+  responseData,
+} from "../../lib/admin-responses";
 import { googlePlaceApi } from "../../lib/google-places";
 import { msg } from "../../lib/i18n/translate";
 import {
@@ -15,7 +21,6 @@ import { type GooglePlaceApi, readGeocoderResults } from "../../lib/place-search
 import { useI18n } from "../i18n/LocaleProvider";
 import { Row, RowGroup, RowPill, rowStyles, ScreenBar } from "../ui/Rows";
 import styles from "./map-points.module.css";
-import { AdminRequestError, adminActorRequest, record, responseData } from "./responses";
 
 const api = "/api/admin/map-points";
 /** As many as one write accepts (server/directory/validation.ts, mapPointItems). */

@@ -33,6 +33,7 @@ import {
   type BookingChangeNotifier,
   bookingMailNotifier,
 } from "../booking-mail";
+import { publicBusinessWhere } from "../directory/public-rule";
 import { writeBookingMessage } from "../messaging/service";
 import { chosenAddons } from "../request-addons";
 import { admitRequest } from "../request-limits";
@@ -113,7 +114,7 @@ const transaction = <T>(pool: Pool, body: (client: PoolClient) => Promise<T>): P
 async function publicBusiness(query: Query, id: string): Promise<Business> {
   const row = (
     await query.query<Business>(
-      "SELECT b.id, b.owner_user_id, b.title, b.status FROM directory_business b JOIN auth_user u ON u.id = b.owner_user_id WHERE b.id = $1 AND b.status = 'published' AND u.approval = 'approved' AND u.\"emailVerified\" = true AND u.role IN ('member','owner')",
+      `SELECT b.id, b.owner_user_id, b.title, b.status FROM directory_business b JOIN auth_user u ON u.id = b.owner_user_id WHERE b.id = $1 AND ${publicBusinessWhere}`,
       [id],
     )
   ).rows[0];

@@ -4,6 +4,7 @@ import type { Database } from "../db";
 import { getDatabase } from "../db";
 import { activePromotionSql, placedSql, viewerCountrySql } from "../promotions/read";
 import { businessReviewsProjection } from "../reviews/projection";
+import { publicBusinessWhere } from "./public-rule";
 import {
   type BusinessFields,
   DirectoryAccessError,
@@ -43,9 +44,6 @@ type ListOptions = {
     bareCategoryIds?: readonly string[];
   };
 };
-
-export const publicBusinessWhere =
-  "b.deleted_at IS NULL AND b.status = 'published' AND u.approval = 'approved' AND u.\"emailVerified\" = true";
 
 export const columnMap: Record<keyof BusinessFields, string> = {
   title: "title",

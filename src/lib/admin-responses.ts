@@ -1,5 +1,5 @@
-import type { SafeAccountProfile } from "../../server/auth/accounts";
-import type { DirectoryCategory } from "../../server/directory/types";
+import type { SafeAccountProfile } from "../server/auth/accounts";
+import type { DirectoryCategory } from "../server/directory/types";
 
 export function record(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);

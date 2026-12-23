@@ -1,11 +1,11 @@
 import { type SearchRow, searchRows } from "../../lib/directory-navigation";
 import { type Database, getDatabase } from "../db";
 import { activePromotionSql, viewerCountrySql } from "../promotions/read";
+import { publicBusinessWhere } from "./public-rule";
 import {
   type DirectoryReadDatabase,
   dto,
   inCity,
-  publicBusinessWhere,
   publicColumns,
   publicDto,
   type Row,

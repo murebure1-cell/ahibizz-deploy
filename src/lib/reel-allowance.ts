@@ -1,13 +1,6 @@
 import { msg } from "./i18n/translate";
 import type { PackageId } from "./packages";
 
-/** How many reels each package may publish (owner's decision of 2026-11-25), per account. */
-export const packageReels: Record<PackageId, { period: "week" | "day"; limit: number }> = {
-  basic: { period: "week", limit: 1 },
-  startup: { period: "week", limit: 3 },
-  business: { period: "day", limit: 1 },
-};
-
 export type ReelDay = "done" | "today" | "next" | "past";
 
 /**

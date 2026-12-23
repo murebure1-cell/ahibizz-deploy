@@ -3,10 +3,15 @@
 import type { CSSProperties } from "react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { adminSectionPath } from "../../lib/admin-navigation";
+import {
+  AdminRequestError,
+  adminActorRequest,
+  record,
+  responseData,
+} from "../../lib/admin-responses";
 import { rowStyles, ScreenBar } from "../ui/Rows";
 import table from "./admin-table.module.css";
 import styles from "./business-category.module.css";
-import { AdminRequestError, adminActorRequest, record, responseData } from "./responses";
 
 type Category = { id: string; name: string; parentId: string | null };
 type Business = {

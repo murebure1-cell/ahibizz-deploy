@@ -84,6 +84,25 @@ export async function signingKeys(db: Pick<PoolClient, "query">) {
   return confirmed;
 }
 
+/** What became of a test notification on the device. Only the receiving worker knows its short-lived random id. */
+export async function recordTestReceipt(pool: Pool, data: unknown) {
+  if (
+    !data ||
+    typeof data !== "object" ||
+    !("id" in data) ||
+    typeof data.id !== "string" ||
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(data.id) ||
+    !("event" in data) ||
+    !["shown", "opened"].includes(String(data.event))
+  )
+    throw new AccountAccessError(400, "INVALID_REQUEST");
+  await pool.query(
+    "UPDATE push_device SET test_state=$2 WHERE test_id=$1 AND test_requested_at>now()-interval '1 day' AND test_state IS DISTINCT FROM 'opened' AND test_state IS DISTINCT FROM $2",
+    [data.id, data.event],
+  );
+  return { ok: true };
+}
+
 export function createPushService(auth: AuthService, pool: Pool) {
   const access = createAccountAccess(auth);
   return async (headers: Headers, action: string, data?: unknown) => {
