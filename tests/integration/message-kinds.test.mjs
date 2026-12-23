@@ -445,6 +445,15 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
               [who.id],
             );
           const first = await review(other);
+          // An answer whose notice cannot be written is not written either, so the next try is
+          // still the first answer and the member is told.
+          await pool.query(
+            "ALTER TABLE account_activity ADD CONSTRAINT no_reply_fixture CHECK (action<>'reply') NOT VALID",
+          );
+          await assert.rejects(saveReviewReply(pool, owner.id, first, "Hvala na recenziji!"), {
+            constraint: "no_reply_fixture",
+          });
+          await pool.query("ALTER TABLE account_activity DROP CONSTRAINT no_reply_fixture");
           assert.equal(await saveReviewReply(pool, owner.id, first, "Hvala na recenziji!"), true);
           assert.equal(await told(other), 1);
           assert.equal(await pushes(other, "review", "reply"), 1);
