@@ -34,10 +34,17 @@ function integer(v: unknown, min: number, max: number): number {
     fail(400, "INVALID_RENTAL_INPUT");
   return v;
 }
-function text(v: unknown, max: number): string {
-  if (typeof v !== "string" || /\p{Cc}/u.test(v) || v.trim().length < 1 || v.trim().length > max)
+/** `lines`: a description may have line breaks, like a product's; other control characters never. */
+function text(v: unknown, max: number, lines = false): string {
+  const s = lines && typeof v === "string" ? v.replaceAll("\r\n", "\n") : v;
+  if (
+    typeof s !== "string" ||
+    /\p{Cc}/u.test(lines ? s.replaceAll("\n", "") : s) ||
+    s.trim().length < 1 ||
+    s.trim().length > max
+  )
     fail(400, "INVALID_RENTAL_INPUT");
-  return v.trim();
+  return s.trim();
 }
 function option<const T extends readonly string[]>(v: unknown, choices: T): T[number] {
   if (typeof v !== "string" || !choices.includes(v)) fail(400, "INVALID_RENTAL_INPUT");
@@ -95,7 +102,8 @@ export function vehicleInput(v: unknown): RentalVehicleInput {
       : { body: a.body === null ? null : option(a.body, VEHICLE_BODIES) }),
     ...(a.doors === undefined ? {} : { doors: a.doors === null ? null : integer(a.doors, 2, 5) }),
     ...(extras === undefined ? {} : { extras }),
-    description: a.description == null || a.description === "" ? null : text(a.description, 1000),
+    description:
+      a.description == null || a.description === "" ? null : text(a.description, 1000, true),
     ...(a.photoSlot === undefined
       ? {}
       : { photoSlot: a.photoSlot === null ? null : integer(a.photoSlot, 1, 8) }),

@@ -43,15 +43,17 @@ function integer(value: unknown, min: number, max: number) {
     invalid();
   return value;
 }
-function text(value: unknown, max: number) {
+/** `lines`: a description may have line breaks, like a product's; other control characters never. */
+function text(value: unknown, max: number, lines = false) {
+  const s = lines && typeof value === "string" ? value.replaceAll("\r\n", "\n") : value;
   if (
-    typeof value !== "string" ||
-    /\p{Cc}/u.test(value) ||
-    !value.trim() ||
-    value.trim().length > max
+    typeof s !== "string" ||
+    /\p{Cc}/u.test(lines ? s.replaceAll("\n", "") : s) ||
+    !s.trim() ||
+    s.trim().length > max
   )
     invalid();
-  return value.trim();
+  return s.trim();
 }
 export function unitInput(input: unknown): StayUnitInput {
   const v = object(input, [
@@ -107,7 +109,8 @@ export function unitInput(input: unknown): StayUnitInput {
     ...(v.areaM2 === undefined
       ? {}
       : { areaM2: v.areaM2 === null ? null : integer(v.areaM2, 5, 1000) }),
-    description: v.description == null || v.description === "" ? null : text(v.description, 1000),
+    description:
+      v.description == null || v.description === "" ? null : text(v.description, 1000, true),
     ...(photos === undefined ? {} : { photoSlots: photos }),
     priceMinor: integer(v.priceMinor, 0, 10000000),
     enabled: v.enabled,
