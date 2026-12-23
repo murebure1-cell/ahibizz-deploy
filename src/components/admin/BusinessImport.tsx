@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type AdminToolBack, businessesBack } from "../../lib/admin-navigation";
+import { AdminRequestError } from "../../lib/admin-responses";
 import {
   BusinessImportError,
   type ImportFile,
@@ -28,7 +29,6 @@ import { ScreenBar } from "../ui/Rows";
 import admin from "./admin-screens.module.css";
 import styles from "./business-import.module.css";
 import { FilePicker } from "./FilePicker";
-import { AdminRequestError } from "./responses";
 
 function failureText(error: unknown): string {
   const code = error instanceof BusinessImportError ? error.code : "";

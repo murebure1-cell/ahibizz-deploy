@@ -11,7 +11,7 @@ import {
 import { AccountAccessError, accountTransaction, createAccountAccess } from "./auth/accounts";
 import { type AuthService, getAuthDatabasePool, getAuthService } from "./auth/service";
 import { getDatabase } from "./db";
-import { publicBusinessWhere } from "./directory/read-service";
+import { publicBusinessWhere } from "./directory/public-rule";
 import { normalizeRasterImage } from "./media/normalize-image";
 
 /**

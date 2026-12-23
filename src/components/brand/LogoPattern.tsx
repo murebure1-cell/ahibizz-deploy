@@ -25,7 +25,7 @@ function LogoSymbol({ className, transform }: { className?: string; transform: s
  *
  * `fade` lets the pattern give way to the content: towards the centre, or towards the foot.
  * `tone="ink"` draws it for the dark ink panels. The parent must be `position: relative;
- * overflow: hidden; isolation: isolate` (`logoPatternSurface` gives exactly that).
+ * overflow: hidden; isolation: isolate`.
  */
 export function LogoPattern({
   tile,
@@ -95,9 +95,6 @@ export function LogoPattern({
     </span>
   );
 }
-
-/** A parent the pattern can sit behind: its own layer, clipped to its corners. */
-export const logoPatternSurface = styles.surface;
 
 /** One large symbol in the accent colour, for the closing call. Decorative. */
 export function LogoWatermark({ className }: { className?: string }) {

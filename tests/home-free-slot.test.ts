@@ -93,7 +93,7 @@ test("candidates are published, bookable businesses, the featured last, at most 
   assert.match(sql, /jsonb_array_length\(s\.windows\) > 0/);
   assert.match(sql, /bs\.id = ANY\(s\.service_ids\) AND bs\.active/);
   assert.match(sql, /ORDER BY \(b\.id = ANY\(\$1::uuid\[\]\)\) ASC, b\.published_at DESC/);
-  assert.deepEqual(values, [[ids[1]], "%Tuzla%", 3]);
+  assert.deepEqual(values, [[ids[1]], "^Tuzla($|[^[:alpha:]])", 3]);
   assert.equal(found.length, 1);
   for (const hidden of ["ownerId", "status", "version", "moderationReturn"])
     assert.equal(hidden in (found[0] ?? {}), false, hidden);

@@ -90,13 +90,6 @@ export const stayAmenityLabels: Record<StayAmenity, string> = {
   bez_alkohola: msg("Bez alkohola"),
   smjer_kible: msg("Smjer kible"),
 };
-export const stayBedTypeLabels: Record<StayBedType, string> = {
-  single: msg("Jedan krevet"),
-  double: msg("Bračni krevet"),
-  twin: msg("Dva odvojena kreveta"),
-  bunk: msg("Krevet na sprat"),
-  sofa: msg("Kauč na razvlačenje"),
-};
 
 /**
  * A list of choices as sent: only allowed values, each once. Returned in the list's own order,

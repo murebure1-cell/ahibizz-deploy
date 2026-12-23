@@ -13,7 +13,7 @@ import { accountTransaction, createAccountAccess } from "../auth/accounts";
 import { countAttempt } from "../auth/attempt-limit";
 import type { AuthService } from "../auth/service";
 import { businessMediaOf } from "../business-media/service";
-import { publicBusinessWhere } from "../directory/read-service";
+import { publicBusinessWhere } from "../directory/public-rule";
 // A refusal that may name the one bad field: the class the jobs routes already answer with.
 import { JobsError as PartnershipsError } from "../jobs/service";
 

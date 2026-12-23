@@ -14,6 +14,7 @@ export class BookingAccessError extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
+    readonly retryAfter?: number,
   ) {
     super("Booking action could not be completed.");
   }
@@ -47,8 +48,10 @@ function integer(input: unknown, min: number, max: number): number {
 export function version(input: unknown, first = false): number {
   return integer(input, first ? 0 : 1, 2147483646);
 }
-export function text(input: unknown, max: number, nullable = false): string | null {
-  if (nullable && (input === undefined || input === null || input === "")) return null;
+/** `lines`: a description may have line breaks, like a product's; other control characters never. */
+export function text(value: unknown, max: number, nullable = false, lines = false): string | null {
+  if (nullable && (value === undefined || value === null || value === "")) return null;
+  const input = lines && typeof value === "string" ? value.replaceAll("\r\n", "\n") : value;
   if (
     typeof input !== "string" ||
     input.trim().length < 1 ||
@@ -56,7 +59,7 @@ export function text(input: unknown, max: number, nullable = false): string | nu
     [...input].some((character) => {
       const code = character.charCodeAt(0);
       return (
-        code < 32 ||
+        (code < 32 && !(lines && code === 10)) ||
         code === 127 ||
         (code >= 0x202a && code <= 0x202e) ||
         (code >= 0x2066 && code <= 0x2069)
@@ -168,12 +171,7 @@ export function settingsInput(input: unknown): BookingSettingsInput {
       active: row.active,
       ...(row.description === undefined
         ? {}
-        : {
-            description:
-              row.description === null || row.description === ""
-                ? null
-                : (text(row.description, 1000) as string),
-          }),
+        : { description: text(row.description, 1000, true, true) }),
       ...(photoSlots === undefined ? {} : { photoSlots: photoSlots as number[] }),
     };
   });

@@ -1,12 +1,12 @@
+import type { DirectoryBusiness } from "../server/directory/types";
+import { businessKeys, uuid } from "../server/directory/validation";
 import {
   type AdminRequest,
   AdminRequestError,
   adminActorRequest,
   record,
   responseData,
-} from "../components/admin/responses";
-import type { DirectoryBusiness } from "../server/directory/types";
-import { businessKeys, uuid } from "../server/directory/validation";
+} from "./admin-responses";
 import { type ImportStorage, importActor } from "./business-import";
 import { readImportBusiness } from "./business-import-client";
 import { isLocationPoint, type LocationPoint } from "./business-location";

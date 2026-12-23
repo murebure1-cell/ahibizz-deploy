@@ -207,7 +207,7 @@ function fixture(script: Script) {
   const client = {
     async query(text: string, values: unknown[] = []) {
       statements.push({ text, values });
-      if (/FROM auth_user WHERE id = \$1/.test(text))
+      if (/FROM auth_user WHERE id=ANY/.test(text))
         return {
           rowCount: 1,
           rows: [

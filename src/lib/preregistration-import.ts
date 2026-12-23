@@ -1,6 +1,6 @@
-import { categorySlug } from "../components/admin/responses";
 import type { DirectoryCategory } from "../server/directory/types";
 import { businessInput, completeFields, text, uuid } from "../server/directory/validation";
+import { categorySlug } from "./admin-responses";
 import { type BusinessGap, missingBusinessParts } from "./business-completeness";
 import {
   type ImportLogo,

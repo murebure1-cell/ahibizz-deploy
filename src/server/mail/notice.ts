@@ -59,9 +59,10 @@ export type NewReviewEmail = Common &
 export type AdminWaitingEmail = Common &
   Readonly<{
     kind: "admin-waiting";
-    what: "business" | "changes" | "reel" | "review";
-    business: string;
-    /** The Reel's title or the review's text, when there is one. */
+    what: "business" | "changes" | "reel" | "review" | "problem" | "payment";
+    /** Nothing when it is about the server or a payment (0132). */
+    business: string | null;
+    /** The Reel's title, the review's text, what does not work or why the payment was held. */
     subject: string | null;
   }>;
 /** A Reel the person sent was published or returned (0110). */
@@ -106,7 +107,24 @@ const waitingTitles: Record<AdminWaitingEmail["what"], string> = {
   changes: "Izmjene djelatnosti čekaju pregled",
   reel: "Reel čeka pregled",
   review: "Nova recenzija",
+  problem: "Nešto na AhiBizzu ne radi",
+  payment: "Uplata čeka provjeru",
 };
+const waitingSubjects: Partial<Record<AdminWaitingEmail["what"], string>> = {
+  problem: "Šta ne radi",
+  payment: "Razlog",
+};
+function waitingIntro({ what, business, subject }: AdminWaitingEmail): string {
+  if (what === "review")
+    return `„${business}“ ima novu recenziju. Pogledaj je i po potrebi sakrij.`;
+  if (what === "payment")
+    return "Dodo je javio uplatu koju sistem nije mogao sam obraditi, pa član možda nema ono što je platio.";
+  if (what === "problem")
+    return subject
+      ? "Server je sam primijetio kvar. U Stanju sistema piše otkad traje i šta ga je izazvalo."
+      : "Server je sam primijetio kvar, a u međuvremenu opet radi. U Stanju sistema piše šta se desilo.";
+  return `„${business}“ čeka odluku administracije.`;
+}
 
 const choiceNote = "Ove mailove možeš isključiti u Postavkama, pod Obavijesti.";
 const notMe = `Ako promjena nije tvoja, odmah postavi novu lozinku i piši na ${supportEmail}.`;
@@ -124,15 +142,19 @@ export function noticeMailContent(message: NoticeEmail) {
   switch (message.kind) {
     case "admin-waiting":
       return renderAhiEmail({
-        subject: `${waitingTitles[message.what]}: ${message.business} — AhiBizz`,
+        subject: `${waitingTitles[message.what]}${message.business ? `: ${message.business}` : ""} — AhiBizz`,
         title: waitingTitles[message.what],
-        intro:
-          message.what === "review"
-            ? `„${message.business}“ ima novu recenziju. Pogledaj je i po potrebi sakrij.`
-            : `„${message.business}“ čeka odluku administracije.`,
+        intro: waitingIntro(message),
         details: [
-          { label: "Djelatnost", value: message.business },
-          ...(message.subject ? [{ label: "Sadržaj", value: shortText(message.subject) }] : []),
+          ...(message.business ? [{ label: "Djelatnost", value: message.business }] : []),
+          ...(message.subject
+            ? [
+                {
+                  label: waitingSubjects[message.what] ?? "Sadržaj",
+                  value: shortText(message.subject),
+                },
+              ]
+            : []),
         ],
         actionLabel: "Otvori administraciju",
         url: message.url,

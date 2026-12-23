@@ -10,6 +10,7 @@ import {
   readAdminAccountPage,
 } from "../../lib/admin-accounts";
 import { adminSectionPath } from "../../lib/admin-navigation";
+import { adminActorRequest, responseData } from "../../lib/admin-responses";
 import { msg } from "../../lib/i18n/translate";
 import {
   createModerationAdminApi,
@@ -22,7 +23,6 @@ import {
 import { withRequestTimeout } from "../../lib/timeout-signal";
 import table from "../admin/admin-table.module.css";
 import investor from "../admin/investor-applications.module.css";
-import { adminActorRequest, responseData } from "../admin/responses";
 import { ConfirmButton } from "../ConfirmButton";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";

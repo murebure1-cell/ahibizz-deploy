@@ -165,11 +165,11 @@ test("every home row comes from one LATERAL query with public conditions, blocks
   assert.match(sql, /promotion\.kind='category'[\s\S]*AS sponsored/);
   assert.match(sql, /ORDER BY k\.ord, x\.sponsored DESC/);
   assert.match(sql, /NOT EXISTS \(SELECT 1 FROM people_block pb WHERE pb\.actor_id=\$\d+/);
-  assert.match(sql, /ILIKE \$\d+/);
+  assert.match(sql, /~\* \$\d+/);
   assert.equal(values.at(-1), homeRowLimit);
   assert.equal(homeRowLimit, 7);
   assert.ok(values.includes("viewer-1"));
-  assert.ok(values.includes("%Tuzla%"));
+  assert.ok(values.includes("^Tuzla($|[^[:alpha:]])"));
   // Only a paid Sponzorisano place moves a card forward (owner, 2026-12-07); no package or payment.
   assert.doesNotMatch(
     sql,
@@ -303,9 +303,9 @@ test("a business names its owner and links the name only to a public personal pr
       return { rows };
     },
   });
-  type Db = Parameters<typeof readBusinessOwner>[1];
+  type Db = Parameters<typeof readBusinessOwner>[2];
   assert.deepEqual(
-    await readBusinessOwner("b", database([{ id: "u", name: " Amra ", open: true }]) as Db),
+    await readBusinessOwner("b", null, database([{ id: "u", name: " Amra ", open: true }]) as Db),
     {
       id: "u",
       name: "Amra",
@@ -314,13 +314,14 @@ test("a business names its owner and links the name only to a public personal pr
   );
   // Without a public personal profile the name stands alone, with no link.
   assert.equal(
-    (await readBusinessOwner("b", database([{ id: "u", name: "Amra", open: false }]) as Db))?.open,
+    (await readBusinessOwner("b", null, database([{ id: "u", name: "Amra", open: false }]) as Db))
+      ?.open,
     false,
   );
   assert.match(seen[0] ?? "", /p.is_public = true/);
   assert.match(seen[0] ?? "", /u.approval = 'approved'/);
   assert.match(seen[0] ?? "", /b.status = 'published'/);
-  assert.equal(await readBusinessOwner("b", database([]) as Db), null);
+  assert.equal(await readBusinessOwner("b", null, database([]) as Db), null);
   const failing = { configured: () => true, query: async () => Promise.reject(new Error("x")) };
-  assert.equal(await readBusinessOwner("b", failing as unknown as Db), null);
+  assert.equal(await readBusinessOwner("b", null, failing as unknown as Db), null);
 });

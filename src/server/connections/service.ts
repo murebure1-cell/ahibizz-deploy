@@ -14,19 +14,13 @@ import type {
 import { memberCardTier } from "../../lib/member-card";
 import type { ProfileImageKind } from "../../lib/people";
 import { readBadgeCounts } from "../account-badges";
-import { contactBlocked } from "../account-blocks";
-import {
-  AccountAccessError,
-  type AccountService,
-  type AuthService,
-  type CurrentAuthUser,
-  getAccountService,
-  getAuthService,
-} from "../auth";
-import { getAuthDatabasePool } from "../auth/service";
+import { contactBlocked, notBlockedBy } from "../account-blocks";
+import { AccountAccessError, createAccountAccess, lockAccounts } from "../auth/accounts";
+import { type AuthService, getAuthDatabasePool, getAuthService } from "../auth/service";
 import { canCustomizeCoverSql } from "../people/cover-entitlement";
 import { platformBadgeColumns, platformFounderJoin } from "../people/platform-badges";
 import { reviewBusinessEligibility, reviewVisibility } from "../reviews/projection";
+import { inTransaction } from "../transaction";
 import {
   ConnectionsAccessError,
   fail,
@@ -41,7 +35,6 @@ import {
 } from "./validation";
 
 type Query = Pick<PoolClient, "query">;
-type SignedSession = { id: string; userId: string; token: string; expectedAccountId?: string };
 type Image = { bytes: Buffer; mime: "image/webp"; width: number; height: number; version: number };
 type Pair = {
   id: string;
@@ -78,13 +71,6 @@ const publicEligibility = `u.approval='approved' AND u."emailVerified"=true AND 
 // The administration account is no person: its profile stays reachable, but /ljudi does not list it.
 const listedInDirectory = `u.account_kind<>'administration'`;
 
-function eligible(user: CurrentAuthUser | undefined): asserts user is CurrentAuthUser {
-  if (!user) fail(401, "AUTHENTICATION_REQUIRED");
-  if (user.approval === "suspended") fail(403, "ACCOUNT_SUSPENDED");
-  if (user.approval !== "approved") fail(403, "ACCOUNT_PENDING_APPROVAL");
-  if (!user.emailVerified) fail(403, "EMAIL_NOT_VERIFIED");
-  if (user.role !== "member" && user.role !== "owner") fail(403, "ACCOUNT_ACCESS_DENIED");
-}
 async function safe<T>(body: () => Promise<T>): Promise<T> {
   try {
     return await body();
@@ -95,54 +81,8 @@ async function safe<T>(body: () => Promise<T>): Promise<T> {
     throw new ConnectionsAccessError(503, "CONNECTIONS_UNAVAILABLE");
   }
 }
-async function transaction<T>(pool: Pool, body: (client: PoolClient) => Promise<T>): Promise<T> {
-  return safe(async () => {
-    const client = await pool.connect();
-    let begun = false,
-      discard = false;
-    try {
-      await client.query("BEGIN ISOLATION LEVEL READ COMMITTED");
-      begun = true;
-      await client.query("SET LOCAL lock_timeout = '1s'");
-      await client.query("SET LOCAL statement_timeout = '2s'");
-      const result = await body(client);
-      await client.query("COMMIT");
-      begun = false;
-      return result;
-    } catch (error) {
-      if (begun) {
-        try {
-          await client.query("ROLLBACK");
-        } catch {
-          discard = true;
-        }
-      }
-      throw error;
-    } finally {
-      client.release(discard);
-    }
-  });
-}
-async function authority(client: PoolClient, session: SignedSession, otherIds: string[] = []) {
-  // Match the shared sorted auth-user lock order before taking session/profile/pair locks.
-  const ids = [...new Set([session.userId, ...otherIds])].sort();
-  const users = (
-    await client.query<CurrentAuthUser>(
-      'SELECT id,name,email,"emailVerified",role,approval FROM auth_user WHERE id=ANY($1::text[]) ORDER BY id FOR UPDATE',
-      [ids],
-    )
-  ).rows;
-  const actor = users.find((user) => user.id === session.userId);
-  eligible(actor);
-  if (session.expectedAccountId !== undefined && actor.id !== session.expectedAccountId)
-    fail(401, "ACCOUNT_IDENTITY_CHANGED");
-  const signed = await client.query(
-    'WITH locked_session AS MATERIALIZED (SELECT id,"expiresAt" FROM auth_session WHERE id=$1 AND "userId"=$2 AND token=$3 FOR UPDATE) SELECT id FROM locked_session WHERE "expiresAt">clock_timestamp()',
-    [session.id, session.userId, session.token],
-  );
-  if (signed.rowCount !== 1) fail(401, "AUTHENTICATION_REQUIRED");
-  return { actor, users };
-}
+const transaction = <T>(pool: Pool, body: (client: PoolClient) => Promise<T>): Promise<T> =>
+  safe(() => inTransaction(pool, body));
 function publicPerson(row: PublicPerson): PublicPerson {
   // Explicit projection prevents a later SELECT change from exposing account/private fields.
   return {
@@ -169,11 +109,16 @@ function publicPerson(row: PublicPerson): PublicPerson {
         }),
   };
 }
-async function readPublic(query: Query, id: string): Promise<PublicPerson> {
+/** `viewerId` is who opens the profile: to whoever this person blocked it is as good as private. */
+async function readPublic(
+  query: Query,
+  id: string,
+  viewerId: string | null = null,
+): Promise<PublicPerson> {
   const row = (
     await query.query<PublicPerson>(
-      `SELECT ${publicColumns} FROM auth_user u ${publicJoins} WHERE u.id=$1 AND ${publicEligibility}`,
-      [id],
+      `SELECT ${publicColumns} FROM auth_user u ${publicJoins} WHERE u.id=$1 AND ${publicEligibility} AND ${notBlockedBy("u.id", "$2")}`,
+      [id, viewerId],
     )
   ).rows[0];
   if (!row) fail(404, "PERSON_NOT_FOUND");
@@ -329,40 +274,15 @@ async function record(
   return result;
 }
 
-export function createConnectionsService({
-  accounts,
-  auth,
-  pool,
-}: {
-  accounts: AccountService;
-  auth: AuthService;
-  pool: Pool;
-}) {
-  async function session(headers: Headers): Promise<SignedSession> {
-    return safe(async () => {
-      const expectedAccountId = headers.get("X-AhiBizz-Account-ID");
-      if (expectedAccountId !== null) personId(expectedAccountId);
-      const identity = await accounts.read(headers);
-      const value = await auth.api.getSession({
-        headers,
-        query: { disableCookieCache: true, disableRefresh: true },
-      });
-      if (!value?.session || value.session.userId !== identity.id || value.user.id !== identity.id)
-        fail(401, "AUTHENTICATION_REQUIRED");
-      return {
-        id: value.session.id,
-        userId: value.session.userId,
-        token: value.session.token,
-        ...(expectedAccountId === null ? {} : { expectedAccountId }),
-      };
-    });
-  }
+export function createConnectionsService({ auth, pool }: { auth: AuthService; pool: Pool }) {
+  const access = createAccountAccess(auth);
+  const session = (headers: Headers) => safe(() => access.session(headers));
   return {
     async readViewer(headers: Headers): Promise<{ id: string } | null> {
       try {
         const current = await session(headers);
         return await transaction(pool, async (client) => {
-          const { actor } = await authority(client, current);
+          const actor = await access.authority(client, current, false, "read");
           return { id: actor.id };
         });
       } catch (error) {
@@ -377,7 +297,7 @@ export function createConnectionsService({
     async readVisibility(headers: Headers): Promise<ProfileVisibility> {
       const current = await session(headers);
       return transaction(pool, async (client) => {
-        const { actor } = await authority(client, current);
+        const actor = await access.authority(client, current, false, "read");
         return visibility(client, actor.id);
       });
     },
@@ -387,7 +307,7 @@ export function createConnectionsService({
         current = await session(headers);
       const intent = fingerprint({ operation: "visibility", ...value });
       return transaction(pool, async (client) => {
-        const { actor } = await authority(client, current);
+        const actor = await access.authority(client, current);
         const prior = (
           await client.query<ProfileVisibility & { fingerprint: string }>(
             'SELECT fingerprint,result_is_public AS "isPublic",result_profile_version AS "profileVersion" FROM personal_profile_visibility_command WHERE actor_user_id=$1 AND request_id=$2',
@@ -425,11 +345,11 @@ export function createConnectionsService({
         return saved;
       });
     },
-    /** `viewerId` is the signed-in person the caller has already read, for mutual friends. */
+    /** `viewerId` is the signed-in person the caller has already read, for mutual friends and blocks. */
     async searchPublic(input: unknown, viewerId: string | null = null): Promise<PublicPeoplePage> {
       const value = searchInput(input),
         pattern = `%${value.q.replace(/[\\%_]/g, "\\$&")}%`;
-      const from = `FROM auth_user u ${publicJoins} WHERE ${publicEligibility} AND ${listedInDirectory} AND (u.name ILIKE $1 OR (COALESCE(pref.show_city,true) AND p.city ILIKE $1) OR array_to_string(p.skills,' ') ILIKE $1) AND ($2::text IS NULL OR p.work_status=$2) AND ($3::text IS NULL OR (COALESCE(pref.show_city,true) AND lower(p.city)=lower($3))) AND ($4::text IS NULL OR u.id<>$4)`;
+      const from = `FROM auth_user u ${publicJoins} WHERE ${publicEligibility} AND ${listedInDirectory} AND (u.name ILIKE $1 OR (COALESCE(pref.show_city,true) AND p.city ILIKE $1) OR array_to_string(p.skills,' ') ILIKE $1) AND ($2::text IS NULL OR p.work_status=$2) AND ($3::text IS NULL OR (COALESCE(pref.show_city,true) AND lower(p.city)=lower($3))) AND ($4::text IS NULL OR u.id<>$4) AND ${notBlockedBy("u.id", "$4")}`;
       // The signed-in person is never listed among the people they can find.
       const filters = [pattern, value.status, value.city, viewerId];
       return transaction(pool, async (client) => {
@@ -450,9 +370,9 @@ export function createConnectionsService({
         };
       });
     },
-    async readPublic(inputId: string): Promise<PublicPerson> {
+    async readPublic(inputId: string, viewerId: string | null = null): Promise<PublicPerson> {
       const id = personId(inputId);
-      return transaction(pool, (client) => readPublic(client, id));
+      return transaction(pool, (client) => readPublic(client, id, viewerId));
     },
     async readPublicStats(inputId: string): Promise<PublicPersonStats> {
       const id = personId(inputId);
@@ -482,7 +402,7 @@ export function createConnectionsService({
         current = await session(headers);
       if (id === current.userId) fail(400, "SELF_CONNECTION");
       return transaction(pool, async (client) => {
-        const { actor } = await authority(client, current);
+        const actor = await access.authority(client, current, false, "read");
         const [left, right] = [actor.id, id].sort();
         const row = (
           await client.query<Pair>(
@@ -490,7 +410,7 @@ export function createConnectionsService({
             [left, right],
           )
         ).rows[0];
-        if (!row) await readPublic(client, id);
+        if (!row) await readPublic(client, id, actor.id);
         return relationship(row, actor.id, id);
       });
     },
@@ -504,7 +424,7 @@ export function createConnectionsService({
       if (ids.length === 0) return {};
       if (ids.length > pageSize) fail(400, "INVALID_CONNECTION_INPUT");
       return transaction(pool, async (client) => {
-        const { actor } = await authority(client, current);
+        const actor = await access.authority(client, current, false, "read");
         const rows = (
           await client.query<Pair>(
             "SELECT * FROM people_connection WHERE (left_user_id=$1 AND right_user_id=ANY($2::text[])) OR (right_user_id=$1 AND left_user_id=ANY($2::text[]))",
@@ -524,7 +444,7 @@ export function createConnectionsService({
       const value = listInput(input),
         current = await session(headers);
       return transaction(pool, async (client) => {
-        const { actor } = await authority(client, current);
+        const actor = await access.authority(client, current, false, "read");
         const rows = (
           await client.query<
             Omit<PublicPerson, "id"> & {
@@ -570,7 +490,7 @@ export function createConnectionsService({
       if (id === current.userId) fail(400, "SELF_CONNECTION");
       const intent = fingerprint({ operation: "request", id, ...value });
       return transaction(pool, async (client) => {
-        const { actor } = await authority(client, current, [id]);
+        const { actor } = await lockAccounts(client, current, [id]);
         const prior = await receipt(client, actor.id, requestId, intent);
         if (prior) return prior;
         if (await contactBlocked(client, actor.id, id)) fail(409, "CONTACT_UNAVAILABLE");
@@ -627,7 +547,7 @@ export function createConnectionsService({
           .rows[0];
         if (!hint) fail(404, "CONNECTION_NOT_FOUND");
         const target = otherId(hint, current.userId);
-        const { actor } = await authority(client, current, [target]);
+        const { actor } = await lockAccounts(client, current, [target]);
         const prior = await receipt(client, actor.id, requestId, intent);
         if (prior) return prior;
         const before = (
@@ -668,10 +588,9 @@ export type ConnectionsService = ReturnType<typeof createConnectionsService>;
 let service: ConnectionsService | undefined;
 export function getConnectionsService(): ConnectionsService | null {
   if (service) return service;
-  const accounts = getAccountService(),
-    auth = getAuthService(),
+  const auth = getAuthService(),
     pool = getAuthDatabasePool();
-  if (!accounts || !auth || !pool) return null;
-  service = createConnectionsService({ accounts, auth, pool });
+  if (!auth || !pool) return null;
+  service = createConnectionsService({ auth, pool });
   return service;
 }

@@ -3,7 +3,7 @@ import type { Pool, PoolClient } from "pg";
 import { AccountAccessError, createAccountAccess } from "../auth/accounts";
 import { type AttemptRule, countAttempt } from "../auth/attempt-limit";
 import type { AuthService, CurrentAuthUser } from "../auth/service";
-import { publicBusinessWhere } from "../directory/read-service";
+import { publicBusinessWhere } from "../directory/public-rule";
 import { moderationTransaction } from "./transaction";
 import { type ReportRequest, readReportRequest, refuse } from "./validation";
 

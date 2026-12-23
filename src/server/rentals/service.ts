@@ -22,8 +22,10 @@ import {
   type BookingChangeNotifier,
   bookingMailNotifier,
 } from "../booking-mail";
+import { publicBusinessWhere } from "../directory/public-rule";
 import { type InventorySelection, inventoryAppointments } from "../inventory-appointments";
 import { addonsTotal, chosenAddons } from "../request-addons";
+import { admitRequest } from "../request-limits";
 import {
   decisionInput,
   fail,
@@ -84,7 +86,7 @@ async function business(
   const locking = lock === "update" ? "FOR UPDATE OF b" : "FOR SHARE OF b";
   const result = await client.query<Business>(
     `SELECT b.id,b.title,b.owner_user_id AS "ownerId",b.status,(c.vehicle_rental OR COALESCE(s.vehicle_rental,false)) AS eligible,
-      (b.status='published' AND u.approval='approved' AND u."emailVerified" AND u.role IN ('member','owner')) AS visible,
+      (${publicBusinessWhere}) AS visible,
       COALESCE(d.timezone,bs.timezone,'Europe/Sarajevo') AS timezone
      FROM directory_business b JOIN auth_user u ON u.id=b.owner_user_id JOIN directory_category c ON c.id=b.category_id
      LEFT JOIN directory_category s ON s.id=b.subcategory_id LEFT JOIN directory_business_details d ON d.business_id=b.id
@@ -156,12 +158,18 @@ export function createRentalService({
   async function signed<T>(
     headers: Headers,
     work: (client: PoolClient, user: CurrentAuthUser) => Promise<T>,
+    lock: "read" | "write" = "write",
   ) {
     const session = await access.session(headers);
     return accountTransaction(pool, async (client) =>
-      work(client, await access.authority(client, session)),
+      work(client, await access.authority(client, session, false, lock)),
     );
   }
+  /** `signed` for a request that only reads: it shares the account with the person's other reads. */
+  const reading = <T>(
+    headers: Headers,
+    work: (client: PoolClient, user: CurrentAuthUser) => Promise<T>,
+  ) => signed(headers, work, "read");
   async function create(
     headers: Headers,
     businessId: string,
@@ -169,7 +177,7 @@ export function createRentalService({
     input: unknown,
     kind: "customer" | "block",
   ) {
-    const data = requestInput(input);
+    const data = requestInput(input, kind);
     const fingerprint = createHash("sha256")
       .update(
         JSON.stringify([
@@ -214,6 +222,7 @@ export function createRentalService({
       if (kind === "customer") {
         requireAvailable(b);
         if (user.id === b.ownerId) fail(403, "SELF_BOOKING_NOT_ALLOWED");
+        await admitRequest(client, user.id, b.id, b.ownerId, now());
       } else if (!b.eligible || b.status === "archived") fail(409, "RENTAL_NOT_AVAILABLE");
       const vehicle = await car(client, b.id, vehicleId);
       if (vehicle.archived || (kind === "customer" && !vehicle.enabled))
@@ -285,7 +294,7 @@ export function createRentalService({
       );
     },
     ownerCatalog(headers: Headers, businessId: string) {
-      return signed(headers, async (client, user) => {
+      return reading(headers, async (client, user) => {
         const b = await business(client, businessId, "read");
         requireOwner(user, b);
         const base = await catalog(client, b, false);
@@ -472,7 +481,7 @@ export function createRentalService({
         );
         return result.rows[0]?.available ?? fail(503, "RENTAL_UNAVAILABLE");
       }
-      return headers ? signed(headers, read) : accountTransaction(pool, (client) => read(client));
+      return headers ? reading(headers, read) : accountTransaction(pool, (client) => read(client));
     },
     calendar(
       businessId: string,
@@ -505,7 +514,7 @@ export function createRentalService({
       to: string,
     ) {
       const range = interval(from, to, true);
-      return signed(headers, async (client, user) => {
+      return reading(headers, async (client, user) => {
         const b = await business(client, businessId, "read");
         requireOwner(user, b);
         const v = await car(client, b.id, vehicleId);
@@ -522,7 +531,7 @@ export function createRentalService({
     block: (headers: Headers, businessId: string, vehicleId: string, input: unknown) =>
       create(headers, businessId, vehicleId, input, "block"),
     myBookings(headers: Headers, selection: InventorySelection) {
-      return signed(headers, (client, user) =>
+      return reading(headers, (client, user) =>
         inventoryAppointments(
           client,
           user.id,

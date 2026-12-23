@@ -10,6 +10,7 @@ import {
 import { AccountAccessError, accountTransaction, createAccountAccess } from "./auth/accounts";
 import { countAttempt } from "./auth/attempt-limit";
 import type { AuthService } from "./auth/service";
+import { publicBusinessWhere } from "./directory/public-rule";
 import { normalizeRasterImage, RasterImageError } from "./media/normalize-image";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -28,9 +29,6 @@ function rowMenu(row: Record<string, unknown> | undefined): BusinessMenu {
     return { items: [], meat: [], version: Number(row.version) || 0 };
   }
 }
-
-const publicBusiness = `b.deleted_at IS NULL AND b.status='published'
-  AND u.approval='approved' AND u."emailVerified"`;
 
 /** What was uploaded as the menu's file: pictures by page, or the one PDF; null with nothing. */
 async function menuFile(database: Query, businessId: string): Promise<MenuFile> {
@@ -65,7 +63,7 @@ async function complete(
              JOIN directory_business b ON b.id=p.supplier_business_id
              JOIN auth_user u ON u.id=b.owner_user_id
              WHERE p.buyer_business_id=$1 AND p.supplier_business_id=ANY($2::uuid[])
-               AND p.status='confirmed' AND ${publicBusiness}`,
+               AND p.status='confirmed' AND ${publicBusinessWhere}`,
             [businessId, named],
           )
         ).rows.map((row) => String(row.id))
@@ -91,7 +89,7 @@ export async function readPublicMenu(database: Query, businessId: string): Promi
   const { rows } = await database.query(
     `SELECT m.items, m.meat, m.version FROM directory_business b
      JOIN auth_user u ON u.id=b.owner_user_id LEFT JOIN business_menu m ON m.business_id=b.id
-     WHERE b.id=$1 AND ${publicBusiness}`,
+     WHERE b.id=$1 AND ${publicBusinessWhere}`,
     [businessId],
   );
   if (!rows[0]) return { items: [], meat: [], file: null, version: 0 };
@@ -285,10 +283,10 @@ export async function readMenuFilePage(
 ): Promise<{ bytes: Buffer; mime: string; open: boolean; version: string } | null> {
   if (!uuid.test(businessId)) return null;
   const { rows } = await database.query(
-    `SELECT f.bytes, f.mime, f.version::text AS version, (${publicBusiness}) AS open FROM business_menu_file f
+    `SELECT f.bytes, f.mime, f.version::text AS version, (${publicBusinessWhere}) AS open FROM business_menu_file f
      JOIN directory_business b ON b.id=f.business_id JOIN auth_user u ON u.id=b.owner_user_id
      WHERE f.business_id=$1 AND f.page=$2 AND b.deleted_at IS NULL
-       AND ((${publicBusiness}) OR (b.owner_user_id=$3 AND b.status<>'archived'))`,
+       AND ((${publicBusinessWhere}) OR (b.owner_user_id=$3 AND b.status<>'archived'))`,
     [businessId, page, ownerId],
   );
   const row = rows[0];

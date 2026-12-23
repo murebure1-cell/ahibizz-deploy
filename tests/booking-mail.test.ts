@@ -234,7 +234,7 @@ test("nothing is sent without a recipient row, and the fake sender gets the one 
     },
   };
   assert.equal(await sendBookingMail(one, baseURL, send, change(), false), "sent");
-  assert.deepEqual(values, ["service", bookingId, 1]);
+  assert.deepEqual(values, ["service", bookingId, 1, false]);
   assert.equal(sent.length, 1);
   assert.equal(sent[0]?.to, "vlasnik@example.invalid");
   const completed = {

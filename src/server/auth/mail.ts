@@ -16,6 +16,7 @@ import {
   preregistrationMailContent,
 } from "../mail/preregistration";
 import { type SponsoredEmail, sponsoredEmailKinds, sponsoredMailContent } from "../mail/sponsored";
+import { failed, recordFault, worked } from "../system-log";
 import type { SmtpConfiguration } from "./config";
 
 export type AuthEmail = Readonly<{
@@ -248,6 +249,24 @@ function deliveryFailure(
   error?: unknown,
 ) {
   const safeKind = mailKinds.has(kind) ? kind : "unknown";
+  const smtp = (error ?? {}) as { code?: unknown; command?: unknown; responseCode?: unknown };
+  // SMTP's response, message, envelope and stack may contain recipient details or secrets.
+  const code = typeof smtp.code === "string" && smtpCodes.has(smtp.code) ? smtp.code : "OTHER";
+  const command =
+    typeof smtp.command === "string" && smtpCommands.has(smtp.command) ? smtp.command : "OTHER";
+  const status =
+    typeof smtp.responseCode === "number" &&
+    Number.isInteger(smtp.responseCode) &&
+    smtp.responseCode >= 400 &&
+    smtp.responseCode <= 599
+      ? smtp.responseCode
+      : null;
+  if (stage === "smtp") {
+    const cause = ["SMTP", code, command, status ?? ""].join(" ").trim();
+    // A refused recipient is that address's trouble; anything else stops everybody's mail.
+    if (code === "EENVELOPE" && command === "RCPT TO") recordFault("job", "mail", cause);
+    else failed("mail", cause);
+  }
   const now = Date.now();
   let window = failureWindows.get(safeKind);
   if (!window || now - window.since >= 60_000) {
@@ -256,27 +275,10 @@ function deliveryFailure(
   }
   if (window.count < 5) {
     window.count++;
-    const smtp = (error ?? {}) as { code?: unknown; command?: unknown; responseCode?: unknown };
-    // SMTP's response, message, envelope and stack may contain recipient details or secrets.
     console.error("auth_mail_delivery_failed", {
       kind: safeKind,
       stage,
-      ...(stage === "smtp"
-        ? {
-            code: typeof smtp.code === "string" && smtpCodes.has(smtp.code) ? smtp.code : "OTHER",
-            command:
-              typeof smtp.command === "string" && smtpCommands.has(smtp.command)
-                ? smtp.command
-                : "OTHER",
-            status:
-              typeof smtp.responseCode === "number" &&
-              Number.isInteger(smtp.responseCode) &&
-              smtp.responseCode >= 400 &&
-              smtp.responseCode <= 599
-                ? smtp.responseCode
-                : null,
-          }
-        : {}),
+      ...(stage === "smtp" ? { code, command, status } : {}),
     });
   }
   return new AuthEmailDeliveryError();
@@ -358,6 +360,7 @@ export function createSmtpSender(config: SmtpConfiguration) {
         ...messageIdentity(message, config.from.split("@")[1] ?? ""),
         ...content,
       });
+      worked("mail");
     } catch (error) {
       throw deliveryFailure(message.kind, "smtp", error);
     }

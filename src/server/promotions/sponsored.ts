@@ -18,7 +18,7 @@ import {
 } from "../../lib/sponsored";
 import { AccountAccessError } from "../auth/accounts";
 import type { BillingMode } from "../billing/config";
-import { publicBusinessWhere } from "../directory/read-service";
+import { publicBusinessWhere } from "../directory/public-rule";
 import { normalizeRasterImage } from "../media/normalize-image";
 
 /**

@@ -1,5 +1,6 @@
 import { Pool } from "pg";
 import { type DatabaseConfiguration, type Environment, readDatabaseConfiguration } from "./env";
+import { watchPool } from "./system-log";
 
 export type DatabaseClient = {
   query(text: string, values?: unknown[]): Promise<{ rows: Record<string, unknown>[] }>;
@@ -39,7 +40,7 @@ export function createDatabase(
     const settings = config();
     if (!settings) throw new DatabaseNotConfiguredError();
     if (!pool) {
-      pool = options.createPool ? options.createPool(settings) : new Pool(settings);
+      pool = options.createPool ? options.createPool(settings) : watchPool(new Pool(settings));
       pool.on?.(
         "error",
         options.onIdleError ?? (() => console.error("Database pool reported a background error.")),

@@ -61,6 +61,9 @@ const pendingMail = `SELECT a.id, a.action, a.owner_side, a.business_id, r.email
   LEFT JOIN rental_booking re ON a.kind = 'rental' AND re.id = a.subject_id
   LEFT JOIN stay_booking st ON a.kind = 'stay' AND st.id = a.subject_id
   WHERE a.kind = $1 AND a.subject_id = $2 AND a.version = $3
+    -- Sent again later ($4): a newer change has a mail of its own, and this one tells the old state.
+    AND NOT ($4::boolean AND EXISTS (SELECT 1 FROM account_activity later
+      WHERE later.kind = a.kind AND later.subject_id = a.subject_id AND later.version > a.version))
     AND r.approval = 'approved' AND r."emailVerified" AND r.erased_at IS NULL
     AND (NOT a.owner_side OR EXISTS (
       SELECT 1 FROM directory_business b
@@ -121,11 +124,13 @@ export async function sendBookingMail(
   send: BookingEmailSender,
   change: BookingChange,
   closed = openingState(process.env.AHIBIZZ_OPENING_AT, Date.now()).closed,
+  again = false,
 ): Promise<"sent" | "none"> {
   const { rows } = await pool.query(pendingMail, [
     change.category,
     change.bookingId,
     change.version,
+    again,
   ]);
   const row = rows[0] as BookingMailRow | undefined;
   if (!row || (closed && !entersBeforeOpening(row))) return "none";
@@ -138,8 +143,11 @@ export async function sendBookingMail(
 /**
  * Called by the booking services after their transaction has committed. The mail goes out in
  * the background: the person's request neither waits for it nor fails with it. A failed send is
- * logged by the SMTP sender without the address or any name; it is not tried again.
+ * logged by the SMTP sender without the address or any name, and tried again after one, five and
+ * thirty minutes from the facts of that moment.
+ * shortcut: the tries live in memory and a restart loses them; a queue table if that ever matters.
  */
+const retryMinutes = [1, 5, 30];
 export function bookingMailNotifier(pool: Query): BookingChangeNotifier {
   let ready: { baseURL: string; send: BookingEmailSender } | null | undefined;
   return (change) => {
@@ -149,9 +157,15 @@ export function bookingMailNotifier(pool: Query): BookingChangeNotifier {
         ready = config ? { baseURL: config.baseURL, send: createSmtpSender(config.smtp) } : null;
       }
       if (!ready) return;
-      sendBookingMail(pool, ready.baseURL, ready.send, change).catch(() => {
-        console.error("Booking email was not sent.");
-      });
+      const { baseURL, send } = ready;
+      const attempt = (tried: number) => {
+        sendBookingMail(pool, baseURL, send, change, undefined, tried > 0).catch(() => {
+          console.error("Booking email was not sent.");
+          const minutes = retryMinutes[tried];
+          if (minutes) setTimeout(attempt, minutes * 60_000, tried + 1).unref();
+        });
+      };
+      attempt(0);
     } catch {
       console.error("Booking email was not sent.");
     }

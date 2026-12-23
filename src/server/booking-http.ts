@@ -2,10 +2,10 @@ import { readAuthConfiguration } from "./auth";
 import { AccountAccessError } from "./auth/accounts";
 import { BookingAccessError, type BookingService, getBookingService } from "./booking";
 
-function reply(body: unknown, status = 200) {
+function reply(body: unknown, status = 200, headers: Record<string, string> = {}) {
   return Response.json(body, {
     status,
-    headers: { "Cache-Control": "no-store", Pragma: "no-cache" },
+    headers: { "Cache-Control": "no-store", Pragma: "no-cache", ...headers },
   });
 }
 function query(url: URL, allowed: string[]) {
@@ -145,7 +145,11 @@ export function createBookingHttpHandler({
       return reply({ code: "NOT_FOUND" }, 404);
     } catch (error) {
       if (error instanceof BookingAccessError || error instanceof AccountAccessError)
-        return reply({ code: error.code }, error.status);
+        return reply(
+          { code: error.code },
+          error.status,
+          error.retryAfter ? { "Retry-After": String(error.retryAfter) } : {},
+        );
       return reply({ code: "BOOKING_UNAVAILABLE" }, 503);
     }
   };

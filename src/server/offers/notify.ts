@@ -1,3 +1,5 @@
+import { publicBusinessOf } from "../directory/public-rule";
+
 /**
  * Obavijesti o novim akcijama (docs/RAST.md, "Obavijesti bez spama"; migration 0103).
  *
@@ -33,8 +35,7 @@ const dueOffers = `SELECT o2.id FROM business_offer o2
   JOIN directory_business b ON b.id=o2.business_id JOIN auth_user owner ON owner.id=b.owner_user_id
   WHERE o2.notified_at IS NULL AND o2.ended_at IS NULL
     AND o2.starts_on <= ${today} AND o2.ends_on >= ${today}
-    AND b.deleted_at IS NULL AND b.status='published'
-    AND owner.approval='approved' AND owner."emailVerified"
+    AND ${publicBusinessOf("b", "owner")}
     -- Three uses not honoured in 30 days keep the business's offers off the lists (service.ts).
     AND (SELECT count(*) FROM business_offer_redemption dr JOIN business_offer do2 ON do2.id=dr.offer_id
          WHERE do2.business_id=b.id AND dr.disputed_at > now() - interval '30 days') < 3`;

@@ -1,3 +1,4 @@
+import { addDays } from "./booking-time";
 import {
   type BusinessDetails,
   type BusinessHoursDay,
@@ -79,11 +80,42 @@ export type HoursNow = {
   opensAt: number | null;
 };
 
-/** Whether a business is open at `now` and when that changes; null when it gave no hours. */
+/**
+ * The kept hours as they are worked from yesterday to five days ahead of `date`, which falls on
+ * `weekday`. A day off has none, and a night that would have begun on it has no part after
+ * midnight either; a break is cut out of its weekdays.
+ */
+function workedHours(
+  { breaks = [], closures = [] }: BusinessDetails,
+  hours: readonly BusinessHoursDay[],
+  { weekday, date }: { weekday: number; date: string },
+): BusinessHoursDay[] {
+  const nights = weekSpans(hours);
+  const off = (day: string) => closures.some(({ from, to }) => from <= day && day <= to);
+  return hours.map((day, index) => {
+    const on = addDays(date, ((index - weekday + 9) % 7) - 1);
+    if (off(on)) return { ...day, windows: [] };
+    const afterMidnight = nights[(index + 6) % 7]?.at(-1)?.nextDay;
+    let windows = afterMidnight && off(addDays(on, -1)) ? day.windows.slice(1) : day.windows;
+    for (const pause of breaks.filter((entry) => entry.weekdays.includes(index + 1)))
+      windows = windows.flatMap(({ startMinute, endMinute }) =>
+        [
+          { startMinute, endMinute: Math.min(endMinute, pause.startMinute) },
+          { startMinute: Math.max(startMinute, pause.endMinute), endMinute },
+        ].filter((part) => part.startMinute < part.endMinute),
+      );
+    return { ...day, windows };
+  });
+}
+
+/**
+ * Whether a business is open at `now` and when that changes; null when it gave no hours. The
+ * filter "Otvoreno sada" (server/directory/read-service.ts) says the same in SQL.
+ */
 export function hoursNow(details: BusinessDetails | null | undefined, now: Date): HoursNow | null {
   const local = details?.hours ? businessLocalTime(details.timezone, now) : null;
   if (!local || !details?.hours || details.hours.length !== 7) return null;
-  const week = weekSpans(details.hours);
+  const week = weekSpans(workedHours(details, details.hours, local));
   const today = local.weekday - 1;
   const spans = week[today] ?? [];
   const late = (week[(today + 6) % 7] ?? []).find(

@@ -1,7 +1,7 @@
 import { type HomeBannerView, homeBannerDefaultCta } from "../../lib/home-banner";
 import { billingMode } from "../billing/config";
 import { getDatabase } from "../db";
-import { publicBusinessWhere } from "../directory/read-service";
+import { publicBusinessWhere } from "../directory/public-rule";
 import { sponsoredCapacity } from "./sponsored";
 
 /**

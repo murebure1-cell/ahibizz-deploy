@@ -5,7 +5,6 @@ import { readPublicPersonStats } from "../src/lib/connections";
 import { catalog } from "../src/lib/i18n/catalog";
 import {
   formatMemberNumber,
-  isMemberTier,
   memberCardTexts,
   memberCardTier,
   memberProfileUrl,
@@ -35,8 +34,6 @@ test("the card follows the package by the rule of Moj nalog", () => {
   assert.equal(memberCardTier({ role: "member", founder: true, package: null }), "business");
   assert.equal(memberCardTier({ role: "owner", founder: true, package: "basic" }), "business");
   assert.equal(memberCardTier({ role: "owner", founder: false, package: "business" }), null);
-  assert.ok(isMemberTier("enterprise"));
-  assert.ok(!isMemberTier("gold"));
 });
 
 test("the QR code leads to the public profile on the public address", () => {

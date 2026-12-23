@@ -9,7 +9,7 @@ import {
   parseAccountListInput,
 } from "./auth/accounts";
 import { checkContribution } from "./community-rules";
-import { logUnavailable } from "./unavailable-log";
+import { logUnavailable } from "./system-log";
 
 function reply(body: unknown, status = 200) {
   return Response.json(body, {

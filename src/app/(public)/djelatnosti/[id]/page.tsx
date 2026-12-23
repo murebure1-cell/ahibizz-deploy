@@ -18,6 +18,7 @@ import {
 } from "../../../../lib/directory-navigation";
 import { reportBusinessPath } from "../../../../lib/moderation";
 import { getBookingService } from "../../../../server/booking";
+import { getConnectionsService } from "../../../../server/connections";
 import { DirectoryAccessError, getPublicDirectoryService } from "../../../../server/directory";
 import { readBusinessOwner } from "../../../../server/directory/business-owner";
 import { publicBusinessView } from "../../../../server/directory/public-view";
@@ -212,6 +213,9 @@ export default async function PublicBusinessPage({
       ];
       // Live Reels open as a story from the ring on the logo (drawn 2026-11-27).
       const owner = await ownsBusiness(id);
+      const viewer = await getConnectionsService()
+        ?.readViewer(await headers())
+        .catch(() => null);
       const storyHref = (await listPublicReels(id, 1, 0, await currentReelViewer()).catch(() => []))
         .length
         ? `/story/${id}`
@@ -227,7 +231,7 @@ export default async function PublicBusinessPage({
             business={publicBusinessView(business, categories)}
             storyHref={storyHref}
             ruleReportHref={owner ? undefined : reportBusinessPath(business.id)}
-            ownerPerson={await readBusinessOwner(business.id)}
+            ownerPerson={await readBusinessOwner(business.id, viewer?.id)}
             offerLinks={offers.map((offer) => (
               <Suspense key={offer.id} fallback={null}>
                 <ListingOffer offer={offer} link />

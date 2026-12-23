@@ -11,16 +11,20 @@ import type {
 import { contactBlocked, writePeopleBlock } from "../account-blocks";
 import {
   AccountAccessError,
-  type AccountService,
+  createAccountAccess,
+  lockAccounts,
+  type SignedSession,
+} from "../auth/accounts";
+import { countAttempt } from "../auth/attempt-limit";
+import {
   type AuthService,
   type CurrentAuthUser,
-  getAccountService,
+  getAuthDatabasePool,
   getAuthService,
-} from "../auth";
-import { countAttempt } from "../auth/attempt-limit";
-import { getAuthDatabasePool } from "../auth/service";
+} from "../auth/service";
 import { normalizeRasterImage, RasterImageError } from "../media/normalize-image";
 import { messageNoticeDelayMinutes, queueNotice, retireReadMessageNotice } from "../notice-mail";
+import { inTransaction } from "../transaction";
 import { requestCoolingDown } from "./request-cooldown";
 import {
   blockInput,
@@ -36,7 +40,6 @@ import {
   uuid,
 } from "./validation";
 
-type SignedSession = { id: string; userId: string; token: string; expectedAccountId?: string };
 type ThreadRow = {
   id: string;
   kind: "person" | "business";
@@ -60,13 +63,6 @@ function available(user: CurrentAuthUser | undefined): boolean {
       (user.role === "member" || user.role === "owner"),
   );
 }
-function eligible(user: CurrentAuthUser | undefined): asserts user is CurrentAuthUser {
-  if (!user) fail(401, "AUTHENTICATION_REQUIRED");
-  if (user.approval === "suspended") fail(403, "ACCOUNT_SUSPENDED");
-  if (user.approval !== "approved") fail(403, "ACCOUNT_PENDING_APPROVAL");
-  if (!user.emailVerified) fail(403, "EMAIL_NOT_VERIFIED");
-  if (user.role !== "member" && user.role !== "owner") fail(403, "ACCOUNT_ACCESS_DENIED");
-}
 async function safe<T>(body: () => Promise<T>): Promise<T> {
   try {
     return await body();
@@ -77,65 +73,33 @@ async function safe<T>(body: () => Promise<T>): Promise<T> {
     throw new MessagingAccessError(503, "MESSAGING_UNAVAILABLE");
   }
 }
-async function transaction<T>(pool: Pool, body: (client: PoolClient) => Promise<T>): Promise<T> {
-  return safe(async () => {
-    const client = await pool.connect();
-    let begun = false,
-      discard = false;
-    try {
-      await client.query("BEGIN ISOLATION LEVEL READ COMMITTED");
-      begun = true;
-      await client.query("SET LOCAL lock_timeout='1s'");
-      await client.query("SET LOCAL statement_timeout='2s'");
-      const result = await body(client);
-      await client.query("COMMIT");
-      begun = false;
-      return result;
-    } catch (error) {
-      if (begun)
-        try {
-          await client.query("ROLLBACK");
-        } catch {
-          discard = true;
-        }
-      throw error;
-    } finally {
-      client.release(discard);
-    }
-  });
-}
-async function authority(client: PoolClient, signed: SignedSession, others: string[] = []) {
-  const ids = [...new Set([signed.userId, ...others])].sort();
-  const users = (
-    await client.query<CurrentAuthUser>(
-      'SELECT id,name,email,"emailVerified",role,approval FROM auth_user WHERE id=ANY($1::text[]) ORDER BY id FOR UPDATE',
-      [ids],
-    )
-  ).rows;
-  const actor = users.find((u) => u.id === signed.userId);
-  eligible(actor);
-  if (signed.expectedAccountId !== undefined && actor.id !== signed.expectedAccountId)
-    fail(401, "ACCOUNT_IDENTITY_CHANGED");
-  const session = await client.query(
-    'WITH locked_session AS MATERIALIZED (SELECT id,"expiresAt" FROM auth_session WHERE id=$1 AND "userId"=$2 AND token=$3 FOR UPDATE) SELECT id FROM locked_session WHERE "expiresAt">clock_timestamp()',
-    [signed.id, signed.userId, signed.token],
-  );
-  if (session.rowCount !== 1) fail(401, "AUTHENTICATION_REQUIRED");
-  return { actor, users };
-}
-async function context(client: PoolClient, signed: SignedSession, id: string): Promise<Context> {
+const transaction = <T>(pool: Pool, body: (client: PoolClient) => Promise<T>): Promise<T> =>
+  safe(() => inTransaction(pool, body));
+/** The conversation and its two sides. Reading it shares every lock, so nobody waits for a reader. */
+async function context(
+  client: PoolClient,
+  signed: SignedSession,
+  id: string,
+  lock: "read" | "write" = "write",
+): Promise<Context> {
+  const clause = lock === "read" ? "FOR SHARE" : "FOR UPDATE";
   const hint = (
     await client.query<ThreadRow>(
       "SELECT id,kind,left_user_id,right_user_id,business_id,latest_sequence FROM message_thread WHERE id=$1 AND $2 IN (left_user_id,right_user_id)",
       [id, signed.userId],
     )
   ).rows[0];
+  const { actor, users } = await lockAccounts(
+    client,
+    signed,
+    hint ? [hint.left_user_id, hint.right_user_id] : [],
+    lock,
+  );
   if (!hint) fail(404, "THREAD_NOT_FOUND");
-  const { actor, users } = await authority(client, signed, [hint.left_user_id, hint.right_user_id]);
   const business = hint.business_id
     ? ((
         await client.query<BusinessRow>(
-          "SELECT id,owner_user_id, status,title FROM directory_business b WHERE id=$1 FOR UPDATE",
+          `SELECT id,owner_user_id, status,title FROM directory_business b WHERE id=$1 ${clause}`,
           [hint.business_id],
         )
       ).rows[0] ?? null)
@@ -144,7 +108,7 @@ async function context(client: PoolClient, signed: SignedSession, id: string): P
     fail(404, "THREAD_NOT_FOUND");
   const thread = (
     await client.query<ThreadRow>(
-      "SELECT id,kind,left_user_id,right_user_id,business_id,latest_sequence FROM message_thread WHERE id=$1 FOR UPDATE",
+      `SELECT id,kind,left_user_id,right_user_id,business_id,latest_sequence FROM message_thread WHERE id=$1 ${clause}`,
       [id],
     )
   ).rows[0];
@@ -401,35 +365,9 @@ function iso(value: Date | string): string {
   return new Date(value).toISOString();
 }
 
-export function createMessagingService({
-  accounts,
-  auth,
-  pool,
-}: {
-  accounts: AccountService;
-  auth: AuthService;
-  pool: Pool;
-}) {
-  async function session(headers: Headers): Promise<SignedSession> {
-    return safe(async () => {
-      const expectedAccountId = headers.get("X-AhiBizz-Account-ID");
-      if (expectedAccountId !== null && !/^[A-Za-z0-9_-]{1,128}$/.test(expectedAccountId))
-        fail(400, "INVALID_MESSAGING_INPUT");
-      const account = await accounts.read(headers),
-        value = await auth.api.getSession({
-          headers,
-          query: { disableCookieCache: true, disableRefresh: true },
-        });
-      if (!value?.session || value.session.userId !== account.id || value.user.id !== account.id)
-        fail(401, "AUTHENTICATION_REQUIRED");
-      return {
-        id: value.session.id,
-        userId: value.session.userId,
-        token: value.session.token,
-        ...(expectedAccountId === null ? {} : { expectedAccountId }),
-      };
-    });
-  }
+export function createMessagingService({ auth, pool }: { auth: AuthService; pool: Pool }) {
+  const access = createAccountAccess(auth);
+  const session = (headers: Headers) => safe(() => access.session(headers));
   /**
    * Bounds how often one account is told another person's choice of who may write, so the
    * choices of many people cannot be read off in a row. Counted on the pool, outside the
@@ -459,7 +397,7 @@ export function createMessagingService({
           : null;
       if (value.kind === "business" && !hint) fail(404, "BUSINESS_NOT_FOUND");
       const targetId = hint?.owner_user_id ?? value.targetId;
-      const { actor, users } = await authority(client, signed, [targetId]);
+      const { actor, users } = await lockAccounts(client, signed, [targetId]);
       if (actor.id === targetId) fail(400, "SELF_MESSAGE_NOT_ALLOWED");
       const target = users.find((user) => user.id === targetId);
       if (!target) fail(404, value.kind === "person" ? "PERSON_NOT_FOUND" : "BUSINESS_NOT_FOUND");
@@ -623,7 +561,7 @@ export function createMessagingService({
       const value = listInput(input),
         signed = await session(headers);
       return transaction(pool, async (client) => {
-        const { actor } = await authority(client, signed);
+        const { actor } = await lockAccounts(client, signed, [], "read");
         const filter =
           value.inbox === "business"
             ? "t.kind='business' AND t.right_user_id=$1"
@@ -668,7 +606,7 @@ export function createMessagingService({
         value = readInput(input),
         signed = await session(headers);
       return transaction(pool, async (client) => {
-        const { actor } = await context(client, signed, id),
+        const { actor } = await context(client, signed, id, "read"),
           thread = await threadView(client, actor.id, id);
         const rows = (
           await client.query<MessageRow>(
@@ -748,7 +686,7 @@ export function createMessagingService({
         messageId = uuid(inputMessageId),
         signed = await session(headers);
       return transaction(pool, async (client) => {
-        await context(client, signed, id);
+        await context(client, signed, id, "read");
         const row = (
           await client.query<{ bytes: Buffer }>(
             `SELECT p.bytes FROM message_picture p JOIN message_message m ON m.id=p.message_id WHERE m.thread_id=$1 AND m.id=$2 AND m.sequence>${clearedBy("$3")}`,
@@ -769,7 +707,7 @@ export function createMessagingService({
       // Every answer here tells her choice, and the route keeps no command row: count them all.
       await contactAnswer(signed.userId);
       return transaction(pool, async (client) => {
-        const { actor, users } = await authority(client, signed, [targetId]);
+        const { actor, users } = await lockAccounts(client, signed, [targetId]);
         if (actor.id === targetId) fail(400, "SELF_MESSAGE_NOT_ALLOWED");
         const target = users.find((user) => user.id === targetId);
         if (!target) fail(404, "PERSON_NOT_FOUND");
@@ -993,6 +931,15 @@ export async function openConsentedPersonThread(
  */
 export async function writeBookingMessage(pool: Pool, entryId: string): Promise<string | null> {
   return transaction(pool, async (client) => {
+    // Both people before the business, as `context` locks them: the other way round this and a
+    // message sent at the same moment wait for each other, and the card is lost.
+    const people = await client.query<{ id: string }>(
+      `SELECT id FROM auth_user WHERE id IN (
+         SELECT unnest(ARRAY[e.customer_user_id,b.owner_user_id])
+         FROM booking_entry e JOIN directory_business b ON b.id=e.business_id WHERE e.id=$1)
+       ORDER BY id FOR UPDATE`,
+      [uuid(entryId)],
+    );
     const entry = (
       await client.query<{ customer: string; owner: string; business: string }>(
         `SELECT e.customer_user_id AS customer,b.owner_user_id AS owner,b.id AS business
@@ -1006,7 +953,8 @@ export async function writeBookingMessage(pool: Pool, entryId: string): Promise<
         [uuid(entryId)],
       )
     ).rows[0];
-    if (!entry || (await contactBlocked(client, entry.customer, entry.owner))) return null;
+    if (!entry || !people.rows.some((person) => person.id === entry.owner)) return null;
+    if (await contactBlocked(client, entry.customer, entry.owner)) return null;
     let id = (
       await client.query<{ id: string }>(
         "SELECT id FROM message_thread WHERE kind='business' AND business_id=$1 AND left_user_id=$2 AND right_user_id=$3 FOR UPDATE",
@@ -1056,10 +1004,9 @@ function markTyping(threadId: string, userId: string) {
 let service: MessagingService | undefined;
 export function getMessagingService(): MessagingService | null {
   if (service) return service;
-  const accounts = getAccountService(),
-    auth = getAuthService(),
+  const auth = getAuthService(),
     pool = getAuthDatabasePool();
-  if (!accounts || !auth || !pool) return null;
-  service = createMessagingService({ accounts, auth, pool });
+  if (!auth || !pool) return null;
+  service = createMessagingService({ auth, pool });
   return service;
 }

@@ -13,10 +13,10 @@ import {
 import { AccountAccessError, accountTransaction, createAccountAccess } from "./auth/accounts";
 import { type AuthService, getAuthDatabasePool, getAuthService } from "./auth/service";
 import { type Database, getDatabase } from "./db";
+import { publicBusinessWhere } from "./directory/public-rule";
 import {
   dto,
   foldedSearch,
-  publicBusinessWhere,
   publicColumns,
   publicDto,
   type Row,

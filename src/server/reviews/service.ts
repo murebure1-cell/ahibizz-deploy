@@ -20,20 +20,23 @@ import {
 } from "../../lib/reviews";
 import {
   AccountAccessError,
-  type AccountService,
+  createAccountAccess,
+  freshSession,
+  lockAccounts,
+} from "../auth/accounts";
+import {
   type AuthService,
   type CurrentAuthUser,
-  getAccountService,
+  getAuthDatabasePool,
   getAuthService,
-} from "../auth";
-import { getAuthDatabasePool } from "../auth/service";
+} from "../auth/service";
 import { normalizeRasterImage, RasterImageError } from "../media/normalize-image";
 import { queueModerationMail } from "../moderation/mail";
 import { queueReviewNotice } from "../notice-mail";
+import { inTransaction } from "../transaction";
 import { reviewBusinessEligibility, reviewVisibility, reviewWithProof } from "./projection";
 import { commandInput, fail, ReviewsAccessError, uuid } from "./validation";
 
-type Session = { id: string; userId: string; token: string; expectedAccountId: string | null };
 type Row = {
   id: string;
   business_id: string;
@@ -81,13 +84,6 @@ export async function normalizedProof(bytes: Uint8Array) {
 }
 type Business = { id: string; owner_user_id: string; status: string };
 type Query = Pick<PoolClient, "query">;
-function eligible(user: CurrentAuthUser | undefined): asserts user is CurrentAuthUser {
-  if (!user) fail(401, "AUTHENTICATION_REQUIRED");
-  if (user.approval === "suspended") fail(403, "ACCOUNT_SUSPENDED");
-  if (user.approval !== "approved") fail(403, "ACCOUNT_PENDING_APPROVAL");
-  if (!user.emailVerified) fail(403, "EMAIL_NOT_VERIFIED");
-  if (!["member", "owner"].includes(user.role)) fail(403, "ACCOUNT_ACCESS_DENIED");
-}
 async function safe<T>(body: () => Promise<T>): Promise<T> {
   try {
     return await body();
@@ -97,37 +93,8 @@ async function safe<T>(body: () => Promise<T>): Promise<T> {
     throw new ReviewsAccessError(503, "REVIEWS_UNAVAILABLE");
   }
 }
-export async function transaction<T>(
-  pool: Pool,
-  body: (client: PoolClient) => Promise<T>,
-): Promise<T> {
-  return safe(async () => {
-    const client = await pool.connect();
-    let begun = false,
-      discard = false;
-    try {
-      await client.query("BEGIN ISOLATION LEVEL READ COMMITTED");
-      begun = true;
-      await client.query("SET LOCAL lock_timeout='1s'");
-      await client.query("SET LOCAL statement_timeout='2s'");
-      const result = await body(client);
-      await client.query("COMMIT");
-      begun = false;
-      return result;
-    } catch (error) {
-      if (begun) {
-        try {
-          await client.query("ROLLBACK");
-        } catch {
-          discard = true;
-        }
-      }
-      throw error;
-    } finally {
-      client.release(discard);
-    }
-  });
-}
+export const transaction = <T>(pool: Pool, body: (client: PoolClient) => Promise<T>): Promise<T> =>
+  safe(() => inTransaction(pool, body));
 function own(
   row: Row | undefined,
   extra: { hiddenReason: string | null; proof: OwnReview["proof"]; photos: ReviewPhoto[] },
@@ -148,10 +115,10 @@ function own(
       }
     : null;
 }
-async function business(query: Query, id: string, lock = false): Promise<Business> {
+async function business(query: Query, id: string, lock?: "read" | "write"): Promise<Business> {
   const b = (
     await query.query<Business>(
-      `SELECT id,owner_user_id,status FROM directory_business WHERE id=$1${lock ? " FOR UPDATE" : ""}`,
+      `SELECT id,owner_user_id,status FROM directory_business WHERE id=$1${lock ? (lock === "read" ? " FOR SHARE" : " FOR UPDATE") : ""}`,
       [id],
     )
   ).rows[0];
@@ -168,28 +135,6 @@ async function publicBusiness(query: Query, id: string) {
     ).rowCount
   )
     fail(404, "BUSINESS_NOT_FOUND");
-}
-async function authority(client: PoolClient, current: Session, otherIds: string[] = []) {
-  const ids = [...new Set([current.userId, ...otherIds])].sort();
-  const users = (
-    await client.query<CurrentAuthUser>(
-      'SELECT id,name,email,"emailVerified",role,approval FROM auth_user WHERE id=ANY($1::text[]) ORDER BY id FOR UPDATE',
-      [ids],
-    )
-  ).rows;
-  const actor = users.find((u) => u.id === current.userId);
-  eligible(actor);
-  if (current.expectedAccountId !== null && current.expectedAccountId !== actor.id)
-    fail(401, "ACCOUNT_IDENTITY_CHANGED");
-  await freshSession(client, current);
-  return actor;
-}
-async function freshSession(client: Query, current: Session) {
-  const result = await client.query(
-    'WITH locked AS MATERIALIZED (SELECT id,"expiresAt" FROM auth_session WHERE id=$1 AND "userId"=$2 AND token=$3 FOR UPDATE) SELECT id FROM locked WHERE "expiresAt">clock_timestamp()',
-    [current.id, current.userId, current.token],
-  );
-  if (result.rowCount !== 1) fail(401, "AUTHENTICATION_REQUIRED");
 }
 async function receipt(
   client: Query,
@@ -344,35 +289,9 @@ export async function deleteGuestReviews(client: Query, ids: string[]) {
     ).rowCount ?? 0
   );
 }
-export function createReviewsService({
-  accounts,
-  auth,
-  pool,
-}: {
-  accounts: AccountService;
-  auth: AuthService;
-  pool: Pool;
-}) {
-  async function session(headers: Headers): Promise<Session> {
-    return safe(async () => {
-      const expectedAccountId = headers.get("X-AhiBizz-Account-ID");
-      if (expectedAccountId !== null && !/^[A-Za-z0-9_-]{1,128}$/.test(expectedAccountId))
-        fail(400, "INVALID_REVIEW_INPUT");
-      const identity = await accounts.read(headers),
-        value = await auth.api.getSession({
-          headers,
-          query: { disableCookieCache: true, disableRefresh: true },
-        });
-      if (!value?.session || value.session.userId !== identity.id || value.user.id !== identity.id)
-        fail(401, "AUTHENTICATION_REQUIRED");
-      return {
-        id: value.session.id,
-        userId: value.session.userId,
-        token: value.session.token,
-        expectedAccountId,
-      };
-    });
-  }
+export function createReviewsService({ auth, pool }: { auth: AuthService; pool: Pool }) {
+  const access = createAccountAccess(auth);
+  const session = (headers: Headers) => safe(() => access.session(headers));
   async function mutate(
     headers: Headers,
     target: string,
@@ -394,9 +313,9 @@ export function createReviewsService({
       if (action === "moderate" && !review) fail(404, "REVIEW_NOT_FOUND");
       const businessId = review?.business_id ?? id,
         first = await business(client, businessId);
-      const actor = await authority(client, current, [first.owner_user_id]);
+      const { actor } = await lockAccounts(client, current, [first.owner_user_id]);
       if (action === "moderate" && actor.role !== "owner") fail(403, "OWNER_REQUIRED");
-      const b = await business(client, businessId, true);
+      const b = await business(client, businessId, "write");
       if (b.owner_user_id !== first.owner_user_id) fail(409, "VERSION_CONFLICT");
       if (action !== "moderate") {
         await publicBusiness(client, businessId);
@@ -468,8 +387,7 @@ export function createReviewsService({
       if (!Number.isInteger(page) || page < 1 || page > 1000) fail(400, "INVALID_REVIEW_INPUT");
       const current = await session(headers);
       return transaction(pool, async (client) => {
-        const actor = await authority(client, current);
-        if (actor.role !== "owner") fail(403, "OWNER_REQUIRED");
+        const actor = await access.authority(client, current, true, "read");
         const rows = (
           await client.query(
             `SELECT r.id,r.rating,r.body AS text,r.created_at AS "createdAt",r.updated_at AS "updatedAt",r.business_id AS "businessId",b.title AS "businessTitle",r.version,r.hidden,r.withdrawn,to_char(r.visit_date,'YYYY-MM-DD') AS "visitDate",${reviewWithProof} AS "withProof",CASE WHEN r.author_user_id IS NULL THEN json_build_object('confirmed',r.guest_confirmed_at IS NOT NULL) ELSE NULL END AS guest,(SELECT json_build_object('decision',proof.decision) FROM business_review_proof proof WHERE proof.review_id=r.id) AS proof,CASE WHEN r.author_user_id IS NULL THEN json_build_object('id',NULL,'name',r.guest_name,'photoVersion',NULL,'guest',true) ELSE json_build_object('id',CASE WHEN p.is_public AND a.approval='approved' AND a."emailVerified" THEN a.id ELSE NULL END,'name',CASE WHEN p.is_public AND a.approval='approved' AND a."emailVerified" THEN a.name ELSE ${shortAuthorName} END,'photoVersion',CASE WHEN p.is_public AND a.approval='approved' AND a."emailVerified" THEN photo.version ELSE NULL END) END AS author FROM business_review r JOIN directory_business b ON b.id=r.business_id LEFT JOIN auth_user a ON a.id=r.author_user_id LEFT JOIN personal_profile p ON p.user_id=a.id LEFT JOIN personal_profile_image photo ON photo.user_id=a.id AND photo.kind='photo' ORDER BY r.updated_at DESC,r.id LIMIT 21 OFFSET $1`,
@@ -491,7 +409,7 @@ export function createReviewsService({
     async authenticate(headers: Headers) {
       const current = await session(headers);
       return transaction(pool, async (client) => {
-        const actor = await authority(client, current);
+        const actor = await access.authority(client, current, false, "read");
         return { id: actor.id };
       });
     },
@@ -516,8 +434,8 @@ export function createReviewsService({
         current = await session(headers);
       return transaction(pool, async (client) => {
         const first = await business(client, id),
-          actor = await authority(client, current, [first.owner_user_id]);
-        const b = await business(client, id, true);
+          { actor } = await lockAccounts(client, current, [first.owner_user_id], "read");
+        const b = await business(client, id, "read");
         if (first.owner_user_id !== b.owner_user_id) fail(409, "VERSION_CONFLICT");
         await publicBusiness(client, id);
         const row = (
@@ -563,7 +481,7 @@ export function createReviewsService({
         current = await session(headers),
         image = await normalizedProof(bytes);
       return transaction(pool, async (client) => {
-        const actor = await authority(client, current);
+        const actor = await access.authority(client, current);
         const review = (
           await client.query<{ id: string }>(
             "SELECT id FROM business_review WHERE id=$1 AND author_user_id=$2 AND NOT withdrawn FOR UPDATE",
@@ -587,7 +505,7 @@ export function createReviewsService({
       const current = await session(headers),
         image = bytes && (await normalizedProof(bytes));
       return transaction(pool, async (client) => {
-        const actor = await authority(client, current);
+        const actor = await access.authority(client, current);
         const review = (
           await client.query<{ hidden: boolean }>(
             "SELECT hidden FROM business_review WHERE id=$1 AND author_user_id=$2 AND NOT withdrawn FOR UPDATE",
@@ -635,8 +553,7 @@ export function createReviewsService({
       const id = uuid(reviewId),
         current = await session(headers);
       return transaction(pool, async (client) => {
-        const actor = await authority(client, current);
-        if (actor.role !== "owner") fail(403, "OWNER_REQUIRED");
+        await access.authority(client, current, true, "read");
         const row = (
           await client.query<{ bytes: Buffer; mime: string }>(
             "SELECT bytes,mime FROM business_review_proof WHERE review_id=$1",
@@ -652,8 +569,7 @@ export function createReviewsService({
       const id = uuid(reviewId),
         current = await session(headers);
       return transaction(pool, async (client) => {
-        const actor = await authority(client, current);
-        if (actor.role !== "owner") fail(403, "OWNER_REQUIRED");
+        const actor = await access.authority(client, current, true);
         const row = (
           await client.query<{ decision: string | null }>(
             "SELECT decision FROM business_review_proof WHERE review_id=$1 FOR UPDATE",
@@ -679,8 +595,7 @@ export function createReviewsService({
       const id = uuid(reviewId),
         current = await session(headers);
       return transaction(pool, async (client) => {
-        const actor = await authority(client, current);
-        if (actor.role !== "owner") fail(403, "OWNER_REQUIRED");
+        await access.authority(client, current, true);
         const row = (
           await client.query<{ guest: boolean }>(
             "SELECT author_user_id IS NULL AS guest FROM business_review WHERE id=$1 FOR UPDATE",
@@ -704,10 +619,9 @@ export type ReviewsService = ReturnType<typeof createReviewsService>;
 let shared: ReviewsService | undefined;
 export function getReviewsService(): ReviewsService | null {
   if (shared) return shared;
-  const accounts = getAccountService(),
-    auth = getAuthService(),
+  const auth = getAuthService(),
     pool = getAuthDatabasePool();
-  if (!accounts || !auth || !pool) return null;
-  shared = createReviewsService({ accounts, auth, pool });
+  if (!auth || !pool) return null;
+  shared = createReviewsService({ auth, pool });
   return shared;
 }

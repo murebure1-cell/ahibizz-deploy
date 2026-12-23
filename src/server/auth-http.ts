@@ -8,6 +8,7 @@ import {
 } from "./auth/email-rate-limit";
 import { authIpAddressHeaders } from "./auth/ingress";
 import { getDatabase } from "./db";
+import { logUnavailable } from "./system-log";
 
 type CurrentUser = {
   id: string;
@@ -276,7 +277,8 @@ export function createAuthHttpHandler(options: {
       }
       // Session tokens never enter JavaScript-visible response bodies.
       return reply({ ok: true }, response.status, headers);
-    } catch {
+    } catch (error) {
+      logUnavailable("Sign-in", error);
       return reply({ code: "AUTH_UNAVAILABLE" }, 503);
     }
   };
@@ -307,7 +309,8 @@ export async function handleAuthRequest(request: Request) {
         return (result.rows[0] as CurrentUser | undefined) ?? null;
       },
     })(request);
-  } catch {
+  } catch (error) {
+    logUnavailable("Sign-in", error);
     return reply({ code: "AUTH_UNAVAILABLE" }, 503);
   }
 }

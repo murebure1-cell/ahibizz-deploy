@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { type AdminToolBack, adminMailPath, systemBack } from "../../lib/admin-navigation";
+import { AdminRequestError, adminActorRequest, responseData } from "../../lib/admin-responses";
 import { businessGapLabel } from "../../lib/business-completeness";
 import { bosnianForm, msg } from "../../lib/i18n/translate";
 import {
@@ -22,7 +23,6 @@ import { useI18n } from "../i18n/LocaleProvider";
 import { Row, RowGroup, RowPill, rowStyles, ScreenBar } from "../ui/Rows";
 import { FilePicker } from "./FilePicker";
 import styles from "./preregistration-import.module.css";
-import { AdminRequestError, adminActorRequest, responseData } from "./responses";
 
 const problemText: Record<PreregistrationProblem["code"], string> = {
   FILE_TOO_LARGE: msg("Datoteka je veća od 12 MB."),

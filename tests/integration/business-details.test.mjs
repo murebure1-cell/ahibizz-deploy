@@ -190,6 +190,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       const [owner, member, other] = actors;
       const { createDirectoryService, createPublicDirectoryService, DirectoryAccessError } =
         await import("../../src/server/directory/index.ts");
+      const { hoursNow } = await import("../../src/lib/business-hours.ts");
       const accounts = createAccountService({ auth, pool });
       const directory = createDirectoryService({
         accounts,
@@ -446,6 +447,108 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             for (instant of ["2026-10-25T01:30:00Z", "2026-03-29T01:00:00Z"]) {
               assert.equal((await read({ q: "hoursqa fold" })).total, 0);
             }
+          } finally {
+            await client.query("ROLLBACK");
+            client.release();
+          }
+        },
+      );
+      await t.test(
+        "the open-now filter and hoursNow agree on breaks, days off and nights past midnight",
+        async () => {
+          const client = await pool.connect();
+          try {
+            await client.query("BEGIN");
+            let instant;
+            const service = createPublicDirectoryService({ database: client, now: () => instant });
+            const week = (windows) =>
+              Array.from({ length: 7 }, (_, index) => ({
+                weekday: index + 1,
+                windows: windows(index + 1).map(([startMinute, endMinute]) => ({
+                  startMinute,
+                  endMinute,
+                })),
+              }));
+            const pause = (weekdays, startMinute, endMinute) => ({
+              name: "Pauza",
+              weekdays,
+              startMinute,
+              endMinute,
+            });
+            const weekend = [{ name: "Praznik", from: "2026-11-21", to: "2026-11-22" }];
+            const night = () => [
+              [0, 120],
+              [1080, 1440],
+            ];
+            const kept = {
+              shop: { hours: week(() => [[480, 1200]]), breaks: [pause([5], 720, 810)] },
+              bar: { hours: week(night), closures: weekend },
+              // Breaks on both sides of midnight, and two days off that touch.
+              late: {
+                timezone: "America/New_York",
+                hours: week(night),
+                breaks: [pause([1, 2, 6, 7], 30, 60), pause([5, 7], 1380, 1440)],
+                closures: [
+                  { name: "Praznik", from: "2026-11-20", to: "2026-11-20" },
+                  { name: "Godišnji", from: "2026-11-21", to: "2026-11-21" },
+                ],
+              },
+              always: { hours: week(() => [[0, 1440]]), closures: weekend },
+              // A long morning after an evening to midnight is a day of its own, not its night.
+              market: {
+                hours: week((day) => (day % 2 ? [[600, 1440]] : [[0, 700]])),
+                closures: [{ name: "Praznik", from: "2026-11-20", to: "2026-11-20" }],
+              },
+            };
+            const read = new Map();
+            for (const [name, details] of Object.entries(kept)) {
+              const id = randomUUID();
+              await client.query(
+                `INSERT INTO directory_business(id,owner_user_id,title,category_id,city,status,version,published_at,latitude,longitude)
+                 VALUES ($1,$2,$3,$4,'Tuzla','published',2,now(),44.5,18.6)`,
+                [id, owner.user.id, `agreeqa ${name}`, category.id],
+              );
+              await client.query(
+                `INSERT INTO directory_business_details(business_id,timezone,hours,business_version,breaks,closures)
+                 VALUES($1,$2,$3::jsonb,2,$4::jsonb,$5::jsonb)`,
+                [
+                  id,
+                  details.timezone ?? "Europe/Sarajevo",
+                  JSON.stringify(details.hours),
+                  JSON.stringify(details.breaks ?? []),
+                  JSON.stringify(details.closures ?? []),
+                ],
+              );
+              // What a client gets is enough to say the same as the server.
+              read.set(name, (await service.readPublic(id)).details);
+              const pin = (await service.mapPins()).find((item) => item.id === id);
+              assert.deepEqual(pin.details, read.get(name));
+            }
+            const filtered = async (at) => {
+              instant = new Date(at);
+              const { items } = await service.listPublic({ q: "agreeqa", openNow: true });
+              return items.map((item) => item.title.split(" ")[1]).sort();
+            };
+            const shown = (at) =>
+              [...read.keys()].filter((name) => hoursNow(read.get(name), new Date(at)).open).sort();
+            for (const [at, expected] of [
+              ["2026-11-20T11:59+01:00", ["always", "shop"]],
+              ["2026-11-20T12:00+01:00", ["always"]],
+              ["2026-11-20T13:30+01:00", ["always", "shop"]],
+              ["2026-11-20T23:59+01:00", ["always", "bar"]],
+              // Saturday is a day off, also for what is left of Friday's night.
+              ["2026-11-21T00:30+01:00", ["market"]],
+              ["2026-11-22T23:30+01:00", ["market"]],
+              // Sunday's night would have begun on a day off; New York still has its Sunday.
+              ["2026-11-23T00:30+01:00", ["always", "late"]],
+              ["2026-11-30T00:30+01:00", ["always", "bar", "late"]],
+            ]) {
+              assert.deepEqual(await filtered(at), expected, at);
+              assert.deepEqual(shown(at), expected, at);
+            }
+            const from = Date.parse("2026-11-19T00:00Z");
+            for (let at = from; at < from + 6 * 86_400_000; at += 1_800_000)
+              assert.deepEqual(await filtered(at), shown(at), new Date(at).toISOString());
           } finally {
             await client.query("ROLLBACK");
             client.release();

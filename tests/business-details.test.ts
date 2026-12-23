@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   type BusinessDetails,
-  businessOpenState,
   businessTimeLabel,
   emptyBusinessDetails,
   readBusinessDetails,
 } from "../src/lib/business-details";
 import { businessDetailsRequest } from "../src/lib/business-details-client";
+import { hoursNow } from "../src/lib/business-hours";
 import { DirectoryRequestError } from "../src/lib/directory-create-submission";
 import { createBusinessDetailsHttpHandler } from "../src/server/business-details-http";
 import { DirectoryAccessError } from "../src/server/directory/types";
@@ -16,6 +16,10 @@ function day(details: BusinessDetails, index: number) {
   const value = details.hours?.[index];
   assert.ok(value);
   return value;
+}
+function businessOpenState(details: BusinessDetails, now: Date) {
+  const state = hoursNow(details, now);
+  return state && (state.open ? "open" : "closed");
 }
 const week = (timezone = "Europe/Sarajevo"): BusinessDetails => ({
   timezone,

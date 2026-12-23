@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Pool } from "pg";
+import { mailTries } from "../system-log";
 import type { ApprovalEmailSender } from "./mail";
 
 /** Claim one committed decision. The lease survives process loss and excludes concurrent senders. */
@@ -13,7 +14,7 @@ export async function deliverNextApprovalEmail(
     `WITH candidate AS (
        SELECT n.user_id, u.email
        FROM account_approval_email n JOIN auth_user u ON u.id = n.user_id
-       WHERE n.accepted_at IS NULL AND n.failures < 12 AND n.next_attempt_at <= now()
+       WHERE n.accepted_at IS NULL AND n.failures < ${mailTries} AND n.next_attempt_at <= now()
          AND u."emailVerified" AND u.approval = 'approved'
        ORDER BY n.next_attempt_at, n.user_id
        LIMIT 1 FOR UPDATE OF n SKIP LOCKED

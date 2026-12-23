@@ -301,6 +301,7 @@ test("the administration's menu follows the drawing and each screen goes back to
     "Zahtjevi i prijave",
   ]);
   assert.deepEqual(titles("AdminSystem"), [
+    "Stanje sistema",
     "Email poruke",
     "Email o otvaranju",
     "Prijave investitora",

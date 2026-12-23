@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { decisionHref } from "../../src/components/admin/decision-actions.ts";
 import { createAccountBlocksService } from "../../src/server/account-blocks.ts";
+import { readAdminAlertItems } from "../../src/server/admin-alerts.ts";
 import { readAdminDecisionRows } from "../../src/server/admin-decisions.ts";
 import { emailContent } from "../../src/server/auth/mail.ts";
 import { createMessagingService } from "../../src/server/messaging/service.ts";
@@ -12,6 +13,13 @@ import {
   recordSignInDevice,
 } from "../../src/server/notice-mail.ts";
 import { createSupportRequests } from "../../src/server/support-requests.ts";
+import {
+  readFaults,
+  recordFault,
+  tellProblems,
+  watchPool,
+  writeFaults,
+} from "../../src/server/system-log.ts";
 import { createVerificationService } from "../../src/server/verification.ts";
 
 /**
@@ -185,6 +193,90 @@ export async function testNoticeMail(
         );
       },
     );
+
+    await t.test("a held payment and a fault of the server reach the administration", async () => {
+      const event = (
+        await pool.query(
+          `INSERT INTO billing_webhook_inbox(mode,event_id,event_type,event_at,body,body_sha256)
+           VALUES('test',$1,'payment.succeeded',now(),'{}',$2) RETURNING id`,
+          [`evt_${randomUUID().slice(0, 8)}`, "0".repeat(64)],
+        )
+      ).rows[0].id;
+      const hold = () =>
+        pool.query(
+          "UPDATE billing_webhook_inbox SET status='held',outcome='amount_mismatch' WHERE id=$1",
+          [event],
+        );
+      const told = async (what) =>
+        (await drain()).filter(
+          (message) =>
+            message.kind === "admin-waiting" &&
+            message.what === what &&
+            message.to === owner.user.email,
+        );
+      await hold();
+      const [payment, ...more] = await told("payment");
+      assert.equal(more.length, 0);
+      assert.equal(payment.subject, "iznos se ne slaže");
+      assert.equal(payment.business, null);
+      assert.equal(payment.url, `${baseURL}/administracija?odjeljak=clanarine`);
+      // It stands among the alerts until somebody deals with it, and only then goes away.
+      const alert = async () =>
+        (await readAdminAlertItems(pool)).find((item) => item.id === `uplata:${event}`);
+      assert.equal((await alert())?.detail, "iznos se ne slaže");
+      await pool.query(
+        "UPDATE billing_webhook_inbox SET resolved_at=now(),resolved_by=$2,resolution_note='Vraćeno.' WHERE id=$1",
+        [event, owner.user.id],
+      );
+      assert.equal(await alert(), undefined);
+      // The same fault is told once a day, also after a restart, which forgets what it told.
+      const problem = { key: "mail", title: "Slanje emailova", detail: "Ne radi" };
+      const day = Date.parse("2026-12-23T10:00:00Z");
+      await tellProblems(pool, [problem], day);
+      await tellProblems(pool, [problem], day);
+      assert.equal((await told("problem")).length, 1);
+      await tellProblems(pool, [problem], day + 86_400_000);
+      assert.equal((await told("problem")).length, 1);
+      // Faults add up in one row each.
+      const place = `Proba ${randomUUID().slice(0, 8)}`;
+      recordFault("server", place, "Error 55P03");
+      recordFault("server", place, "Error 55P03");
+      await writeFaults(pool);
+      recordFault("server", place, "Error 55P03");
+      // Longer than a row may hold, and cut in the middle of a character of two halves.
+      recordFault("app", place, `${"a".repeat(239)}${"🙂".repeat(9)}`, "1.1.0");
+      await writeFaults(pool);
+      assert.deepEqual(
+        (await readFaults(pool))
+          .filter((fault) => fault.place === place)
+          .map((fault) => [fault.source, fault.seen, [...fault.cause].length])
+          .sort(),
+        [
+          ["app", 1, 240],
+          ["server", 3, 11],
+        ],
+      );
+      await pool.query("DELETE FROM system_error WHERE place=$1", [place]);
+      // A statement the database cannot run leaves its reason, whoever catches the error; a rule
+      // that refuses somebody's action does not.
+      const watched = watchPool(new pool.constructor(pool.options));
+      const mark = `proba_${randomUUID().slice(0, 8)}`;
+      await assert.rejects(watched.query(`SELECT 1\n  FROM ${mark} WHERE id=$1`, ["pero"]));
+      await assert.rejects(
+        watched.query(`INSERT INTO auth_user(id,name,email) /* ${mark} */ VALUES($1,'x','x')`, [
+          owner.user.id,
+        ]),
+      );
+      await watched.end();
+      await writeFaults(pool);
+      assert.deepEqual(
+        (await readFaults(pool))
+          .filter((fault) => fault.place.includes(mark))
+          .map((fault) => [fault.place, fault.cause]),
+        [[`SELECT 1 FROM ${mark} WHERE id=$1`, `error 42P01 relation "${mark}" does not exist`]],
+      );
+      await pool.query("DELETE FROM system_error WHERE place LIKE '%proba_%'");
+    });
 
     await t.test("publication closes earlier submission and return notices", async () => {
       const draft = await create(holder, `Brzi pregled ${randomUUID().slice(0, 8)}`);
@@ -491,7 +583,7 @@ export async function testNoticeMail(
           (row) => row.thread_id === thread.threadId && row.message_sequence === eighth.sequence,
         );
         await pool.query(
-          "UPDATE account_notice_mail SET failures=10,next_attempt_at=now() WHERE id=$1",
+          "UPDATE account_notice_mail SET failures=38,next_attempt_at=now() WHERE id=$1",
           [queued.id],
         );
         const refuse = async () => {
@@ -501,14 +593,14 @@ export async function testNoticeMail(
         const retry = (await rows("new-message", holder.user.id)).find(
           (row) => row.id === queued.id,
         );
-        assert.equal(retry.failures, 11);
+        assert.equal(retry.failures, 39);
         assert.equal(retry.skipped_at, null);
         await due();
         assert.equal(await deliverNextNoticeMail(pool, baseURL, refuse, false), "failed");
         const closed = (await rows("new-message", holder.user.id)).find(
           (row) => row.id === queued.id,
         );
-        assert.equal(closed.failures, 12);
+        assert.equal(closed.failures, 40);
         assert.ok(closed.skipped_at);
         assert.equal(closed.accepted_at, null);
         await messaging.markRead(bound(holder), thread.threadId, {

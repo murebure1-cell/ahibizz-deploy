@@ -11,6 +11,27 @@ Ovaj dokument opisuje kod, ne trenutno stanje produkcijskih postavki. Live prist
 - `GET /api/health/live` provjerava proces; `/api/health/ready` provjerava spremnost baze. Uspješan live odgovor sam ne dokazuje spremnost baze, prijave ili transakcija.
 - `instrumentation.ts` u runtimeu pokreće radnike email odobrenja i push dostave; u produkcijskom buildu ih ne pokreće. Za testove koristiti memorijske transportne implementacije i izolirane postavke.
 
+## Nadzor (migracija 0132)
+
+`src/server/system-log.ts` broji greške i pamti šta je kojem poslu zadnji put uspjelo;
+`src/server/system-watch.ts` to jednom u minuti upiše u `system_error` i, kad nešto ne radi, javi
+administraciji (zvonce, push, email; jednom dnevno po kvaru). Pregled je na `/administracija/stanje`.
+
+- Posao po satu (email, push, naplata, akcije, bedževi…) ne radi kad predugo nije uspio nijednom:
+  10 minuta, a 40 za provjeru članarina i objave za mreže. Novi pozadinski posao se pokreće kroz
+  `runJob("ime", …)`, a ime i rok se upišu u `src/lib/system-watch.ts`.
+- Slanje (email, Android, preglednik) ne radi nakon tri greške zaredom koje traju 15 minuta.
+- Server često odgovara greškom: deset odgovora 500 ili više u pet minuta.
+- Javna adresa se svakih pet minuta pogleda izvana (`/api/health/ready`), od DNS-a do zaštite ulaza.
+- Upit koji baza odbije iz neočekivanog razloga (nema tabele, predugo čekanje) upiše se s početkom
+  upita, i kad stranica kaže samo „nije dostupno” (`watchPool`). Zauzet termin i pravila tabela su
+  namjerna odbijanja i ne broje se.
+- Zapis drži vrstu greške, šifru baze, poznatu poruku i naš upit bez vrijednosti. Tekst drugih
+  grešaka se ne čuva.
+
+Šta ovo ne može: ugašen server ili server bez baze ne može nikome javiti da ne radi. Za to treba
+provjera izvan njega (npr. cron na drugom hostingu koji poziva `/api/health/ready`); nije postavljena.
+
 ## Konfiguracija
 
 Nazivi i namjene su u inventuri; `.env.example` je primjer, a ne skup produkcijskih vrijednosti. Tajne se ne verzioniraju. Donacije koriste zasebnu postojeću konfiguraciju.

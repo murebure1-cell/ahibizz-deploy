@@ -4,8 +4,8 @@ import { inventorySelection } from "./inventory-appointments";
 import type { RentalService } from "./rentals/service";
 import type { StayService } from "./stays/service";
 
-function reply(body: unknown, status = 200) {
-  return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
+function reply(body: unknown, status = 200, headers: Record<string, string> = {}) {
+  return Response.json(body, { status, headers: { "Cache-Control": "no-store", ...headers } });
 }
 
 function calendarRange(query: URLSearchParams, invalid: () => never) {
@@ -103,7 +103,12 @@ export function createInventoryHttpHandler(
         return reply({ entry: await service.request(headers, businessId, resourceId, input) }, 201);
       return reply({ entry: await service.decide(headers, businessId, resourceId, input) });
     } catch (error) {
-      if (error instanceof AccountAccessError) return reply({ code: error.code }, error.status);
+      if (error instanceof AccountAccessError)
+        return reply(
+          { code: error.code },
+          error.status,
+          error.retryAfter ? { "Retry-After": String(error.retryAfter) } : {},
+        );
       return reply({ code: options.unavailableCode }, 503);
     }
   };

@@ -133,6 +133,8 @@ export async function testVehicleRentals(
     return writes;
   }
   const holdPackage = (account, pkg) => holdPackageFixture(pool, account, pkg, operator);
+  // The guests of these cases have used up most of their hour in the cases before.
+  await pool.query("DELETE FROM auth_attempt_limit WHERE key LIKE 'booking-request:%'");
   let first, second, third, secondFields, winner, winnerActor, loserActor, winningInput;
   await t.test(
     "rental catalogue verifies the owner's session and grants cars by package under concurrency",

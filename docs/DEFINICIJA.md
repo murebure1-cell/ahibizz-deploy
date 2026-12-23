@@ -194,6 +194,12 @@ Nova cjelina dobija isti raspored: `src/lib/<ime>.ts` (tipovi i putanje),
 - **Pozadinski poslovi:** push, istek Reelsa, email odobrenja i emailovi opomena rade u istom
   procesu kao stranice.
   Zato aplikacija radi kao jedna kopija dok se ovo ne razdvoji.
+- **Nadzor (od 23. 12. 2026., migracija 0132):** server jednom u minuti provjeri svaki pozadinski
+  posao, slanje emaila i obavijesti i svoje odgovore. Kad nešto stane ili kad uplata bude zadržana,
+  administracija dobije zvonce, push i email, jednom dnevno po kvaru. Šta radi, šta ne radi i greške
+  u zadnjih 30 dana piše na `/administracija/stanje` (Alati → Stanje sistema). Ekran koji pukne u
+  pregledniku ili u aplikaciji sam se javi serveru, bez podatka ko ga je gledao. Email koji se ne
+  može poslati pokušava se oko sedam dana, a ne više 20 sati.
 - **Jezici:** bosanski je izvor; engleski, njemački, arapski (zdesna nalijevo) i turski su prevodi u
   `src/lib/i18n`. Svaki tekst postoji na jednom mjestu sa sva četiri prevoda.
 

@@ -38,8 +38,3 @@ export function bosnianFormatter(
 ) {
   return { format: (value: number) => bosnianNumber(value, options) };
 }
-
-/** Amount in minor units with exactly two decimals, e.g. 1500 → "15,00". */
-export function bosnianMoney(minor: number): string {
-  return bosnianNumber(minor / 100, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { adminActorRequest, errorMessage, responseData } from "./responses";
+import { adminActorRequest, errorMessage, responseData } from "../../lib/admin-responses";
 
 export type Resource<T> = {
   data: T | null;

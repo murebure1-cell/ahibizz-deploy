@@ -1,6 +1,15 @@
 "use client";
 
 import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  type AdminRequest,
+  AdminRequestError,
+  adminAccessDenied,
+  adminActorRequest,
+  browserAdminRequest,
+  errorMessage,
+  responseData,
+} from "../../lib/admin-responses";
 import { accountDate } from "../../lib/display-date";
 import {
   type AccountPackageSnapshot,
@@ -13,15 +22,6 @@ import {
 import { Icon } from "../Icon";
 import shared from "./admin.module.css";
 import styles from "./profile-verification.module.css";
-import {
-  type AdminRequest,
-  AdminRequestError,
-  adminAccessDenied,
-  adminActorRequest,
-  browserAdminRequest,
-  errorMessage,
-  responseData,
-} from "./responses";
 
 type Props = {
   actorId: string;

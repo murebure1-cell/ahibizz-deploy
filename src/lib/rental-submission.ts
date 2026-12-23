@@ -67,6 +67,9 @@ export function createRentalSubmissions(storage: () => SubmissionStorage | null)
         "INVALID_RENTAL_INTERVAL",
         "RENTAL_OFFER_VERSION_CHANGED",
         "SELF_BOOKING_NOT_ALLOWED",
+        "MESSAGING_BLOCKED",
+        "TOO_MANY_WAITING_REQUESTS",
+        "TOO_MANY_REQUESTS",
       ].includes(code),
   });
 }

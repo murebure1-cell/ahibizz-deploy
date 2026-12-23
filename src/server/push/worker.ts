@@ -4,6 +4,7 @@ import { type ActivityRow, activityLabel, activityText } from "../../lib/activit
 import { translator } from "../../lib/i18n/translate-catalog";
 import { activityListSql } from "../account-activity";
 import { getAuthDatabasePool, readAuthConfiguration } from "../auth/service";
+import { failed, runJob, unavailableCause, worked } from "../system-log";
 import { type FcmOutcome, type FcmPayload, getFcmSender } from "./fcm";
 import { readPushSubscription, signingKeys } from "./service";
 
@@ -35,6 +36,7 @@ async function noticeOf(pool: Pool, accountId: unknown, activityId: unknown) {
   ).rows[0];
   return row ? { notice: pushNotice(row) } : {};
 }
+const pushBatch = 8;
 type NativeSend = (token: string, payload: FcmPayload) => Promise<FcmOutcome>;
 export async function dispatchDuePush(
   pool: Pool,
@@ -50,7 +52,7 @@ export async function dispatchDuePush(
     WHERE test_id=expired.id AND test_state='scheduled'`);
   const jobs = (
     await pool.query<Job>(`WITH batch AS (
-    SELECT id FROM push_delivery WHERE due_at<=clock_timestamp() ORDER BY due_at,id LIMIT 8 FOR UPDATE SKIP LOCKED
+    SELECT id FROM push_delivery WHERE due_at<=clock_timestamp() ORDER BY due_at,id LIMIT ${pushBatch} FOR UPDATE SKIP LOCKED
   ) UPDATE push_delivery q SET due_at=clock_timestamp()+interval '1 minute', attempts=attempts+1
     FROM batch WHERE q.id=batch.id RETURNING q.id,q.device_id,q.kind,q.attempts`)
   ).rows;
@@ -187,6 +189,7 @@ export async function dispatchDuePush(
           vapidDetails: { subject: `mailto:${contact}`, ...signer },
         });
         outcome = "accepted";
+        worked("browser");
       } catch (error) {
         const status =
           typeof error === "object" && error !== null && "statusCode" in error
@@ -196,6 +199,7 @@ export async function dispatchDuePush(
           await pool.query("DELETE FROM push_device WHERE id=$1", [job.device_id]);
           return;
         }
+        failed("browser", status ? `HTTP ${status}` : unavailableCause(error));
         if ((status === 429 || status === 0 || status >= 500) && job.attempts < 3) return;
       }
       if (job.kind === "test")
@@ -223,15 +227,16 @@ export function startPushWorker() {
   runtime.__ahiPushWorker = setInterval(async () => {
     if (running) return;
     running = true;
-    try {
+    await runJob("push", async () => {
       const pool = getAuthDatabasePool(),
         config = readAuthConfiguration();
-      if (pool && config) await dispatchDuePush(pool, config.smtp.from);
-    } catch {
-      console.error("Push delivery worker unavailable.");
-    } finally {
-      running = false;
-    }
+      if (!pool || !config) return;
+      // A full batch means more is waiting (an offer to many people), and what waits ten minutes
+      // is dropped.
+      for (let batch = 0; batch < 25; batch++)
+        if ((await dispatchDuePush(pool, config.smtp.from)) < pushBatch) break;
+    });
+    running = false;
   }, 5000);
   runtime.__ahiPushWorker.unref();
 }

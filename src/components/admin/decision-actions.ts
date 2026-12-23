@@ -6,7 +6,7 @@ import {
   investorApplicationsPath,
 } from "../../lib/admin-navigation";
 import type { DecisionKind, DecisionRow } from "../../lib/admin-overview";
-import { AdminRequestError, adminActorRequest, responseData } from "./responses";
+import { AdminRequestError, adminActorRequest, responseData } from "../../lib/admin-responses";
 
 export const kindLabels: Record<DecisionKind, string> = {
   nalog: "Nalog",

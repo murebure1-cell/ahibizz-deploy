@@ -3,7 +3,6 @@
  * checked. Shared by the server and any screen that sends them; migration 0112 checks the same
  * bounds again. Nothing here depends on a membership and nothing grants a mark.
  */
-import { msg } from "./i18n/translate";
 
 export const jobWorkTimes = ["full", "part", "weekend", "seasonal"] as const;
 export type JobWorkTime = (typeof jobWorkTimes)[number];
@@ -36,24 +35,6 @@ export const jobLimits = {
   applicationsPerDay: 20,
   pageSize: 20,
 } as const;
-
-export const jobWorkTimeLabel: Record<JobWorkTime, string> = {
-  full: msg("Puno radno vrijeme"),
-  part: msg("Pola radnog vremena"),
-  weekend: msg("Vikendom"),
-  seasonal: msg("Sezonski"),
-};
-export const jobExperienceLabel: Record<JobExperience, string> = {
-  none: msg("Bez iskustva"),
-  preferred: msg("Iskustvo je prednost"),
-  required: msg("Potrebno iskustvo"),
-};
-export const jobApplicationStatusLabel: Record<JobApplicationStatus, string> = {
-  waiting: msg("Čeka odgovor"),
-  talking: msg("U razgovoru"),
-  declined: msg("Nije izabrano"),
-  withdrawn: msg("Povučena prijava"),
-};
 
 export type JobAdInput = {
   title: string;

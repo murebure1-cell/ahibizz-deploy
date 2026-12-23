@@ -4,6 +4,7 @@ import { type GuestReviewSent, readGuestReview } from "../../lib/reviews";
 import { type AttemptRule, countAttempt } from "../auth/attempt-limit";
 import { queueModerationMail, reviewTokenHash } from "../moderation/mail";
 import { queueReviewNotice } from "../notice-mail";
+import { mailTries } from "../system-log";
 import { reviewBusinessEligibility } from "./projection";
 import { deleteGuestReviews, normalizedProof, storeProof, transaction } from "./service";
 import { fail } from "./validation";
@@ -122,7 +123,7 @@ export function createGuestReviews(pool: Pool, options: { secret: string; now?: 
                WHERE kind='review-confirmation' AND review_id=$1
                  AND ((accepted_at IS NOT NULL
                        AND accepted_at < now() - make_interval(mins => $2))
-                      OR (accepted_at IS NULL AND failures >= 12))`,
+                      OR (accepted_at IS NULL AND failures >= ${mailTries}))`,
               [existing.id, guestRepeatMinutes],
             );
           return decoy();

@@ -428,6 +428,46 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       );
 
       await t.test(
+        "the card waits for a message being sent in the same conversation and is then written",
+        async () => {
+          const appointment = await entry(member, "2031-03-16T09:00:00.000Z");
+          const sending = await pool.connect();
+          let card;
+          try {
+            // The locks of a sent message, in its order: both people, then the business.
+            await sending.query("BEGIN");
+            await sending.query(
+              "SELECT id FROM auth_user WHERE id=ANY($1::text[]) ORDER BY id FOR UPDATE",
+              [[member.id, owner.id]],
+            );
+            card = writeBookingMessage(pool, appointment);
+            card.catch(() => {});
+            const { pid } = (await sending.query("SELECT pg_backend_pid() AS pid")).rows[0];
+            for (let tries = 0; ; tries++) {
+              const waiting = await count(
+                "SELECT count(*)::integer AS n FROM pg_stat_activity WHERE $1=ANY(pg_blocking_pids(pid))",
+                [pid],
+              );
+              if (waiting) break;
+              assert.ok(tries < 200, "The card never reached the held rows.");
+              await new Promise((resolve) => setTimeout(resolve, 5));
+            }
+            await sending.query("SET LOCAL lock_timeout='300ms'");
+            await sending.query("SELECT id FROM directory_business WHERE id=$1 FOR UPDATE", [
+              studio,
+            ]);
+            await sending.query("COMMIT");
+          } finally {
+            await sending.query("ROLLBACK");
+            sending.release();
+          }
+          const mine = readChatConversation(await messaging.read(member.headers, thread, {}));
+          assert.equal(mine.items.at(-1).id, await card);
+          assert.equal(mine.items.at(-1).booking.entryId, appointment);
+        },
+      );
+
+      await t.test(
         "the owner's first answer to a review tells its author once, under her choice for messages",
         async () => {
           const review = async (who) => {

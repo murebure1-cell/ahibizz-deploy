@@ -1,10 +1,6 @@
 "use client";
 
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { DirectoryCategory } from "../../server/directory/types";
-import { Icon } from "../Icon";
-import { LoadingSkeleton } from "../LoadingSkeleton";
-import styles from "./admin.module.css";
 import {
   type AdminRequest,
   AdminRequestError,
@@ -17,7 +13,11 @@ import {
   categorySlug,
   errorMessage,
   responseData,
-} from "./responses";
+} from "../../lib/admin-responses";
+import type { DirectoryCategory } from "../../server/directory/types";
+import { Icon } from "../Icon";
+import { LoadingSkeleton } from "../LoadingSkeleton";
+import styles from "./admin.module.css";
 
 type Props = { expectedAccountId?: string; request?: AdminRequest };
 export function CategoryManager(props: Props) {

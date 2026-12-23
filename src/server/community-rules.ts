@@ -10,7 +10,7 @@ export function createCommunityRulesService(auth: AuthService, pool: Pool) {
   return async (headers: Headers, accept = false) => {
     const current = await access.session(headers);
     return accountTransaction(pool, async (client) => {
-      const actor = await access.authority(client, current);
+      const actor = await access.authority(client, current, false, accept ? "write" : "read");
       if (accept) {
         await client.query(
           "INSERT INTO community_rules_acceptance(account_id,rules_version) VALUES($1,$2) ON CONFLICT DO NOTHING",
