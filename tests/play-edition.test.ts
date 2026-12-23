@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createNextConfig } from "../next.config";
 import { GET, HEAD, POST } from "../src/app/store-unavailable/route";
-import { reelResubmissionNotice } from "../src/lib/reels";
 
 test("Play build closes every web-only route while the web build keeps its routes", async () => {
   const play = createNextConfig("google-play");
@@ -78,10 +77,4 @@ test("Play API, writes and React navigation errors remain non-cacheable JSON", a
     assert.equal(response.headers.get("cache-control"), "private, no-store");
     assert.deepEqual(await response.json(), { error: "NOT_FOUND" });
   }
-});
-
-test("Reels can be resubmitted from the web and the Play edition alike", () => {
-  assert.match(reelResubmissionNotice(false), /pošalji ga ponovo/);
-  assert.doesNotMatch(reelResubmissionNotice(false), /cijene|kupi|plati/);
-  assert.match(reelResubmissionNotice(true), /Vlasnik treba ponovo/);
 });

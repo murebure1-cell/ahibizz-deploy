@@ -5,7 +5,6 @@ import {
   activityArrival,
   activityKey,
   inboxShows,
-  inboxWatched,
   pulledIn,
   showInboxThreads,
   unreadArrival,
@@ -80,15 +79,16 @@ test("rows wait for a pull only while one is in progress", () => {
 });
 
 test("the messages screen marks itself open and closed once", () => {
-  assert.equal(inboxWatched(), false);
+  showInboxThreads(["a"]);
+  assert.equal(inboxShows("a"), false);
   const close = watchInbox();
   const second = watchInbox();
-  assert.equal(inboxWatched(), true);
+  assert.equal(inboxShows("a"), true);
   close();
   close();
-  assert.equal(inboxWatched(), true);
+  assert.equal(inboxShows("a"), true);
   second();
-  assert.equal(inboxWatched(), false);
+  assert.equal(inboxShows("a"), false);
 });
 
 test("the bell stays quiet only for conversations the open messages screen lists", () => {

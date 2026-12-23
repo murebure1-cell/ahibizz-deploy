@@ -115,9 +115,3 @@ export function compactCount(locale: Locale, value: number) {
   const shown = Math.floor(scaled * 10) / 10;
   return `${localNumber(locale, shown, { maximumFractionDigits: 1 })}${unit}`;
 }
-
-export function reelResubmissionNotice(admin: boolean) {
-  if (admin) return "Vlasnik treba ponovo poslati reel.";
-  // Reels can be sent from the web and from the Play edition alike.
-  return "Povuci ovaj reel i pošalji ga ponovo.";
-}

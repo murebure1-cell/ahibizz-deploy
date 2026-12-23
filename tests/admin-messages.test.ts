@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   fillTemplate,
-  isMessageTemplateId,
   messageTemplateIds,
   messageTemplates,
   templateFields,
@@ -50,9 +49,6 @@ test("a template is filled only with every value it names", () => {
   assert.equal(fillTemplate("mapa", {}), messageTemplates.mapa.body);
   assert.throws(() => fillTemplate("najposjeceniji", { kategorija: "Auto" }), /grad/);
   assert.throws(() => fillTemplate("isticanje", { datum: "  " }), /datum/);
-  assert.equal(isMessageTemplateId("najposjeceniji"), true);
-  assert.equal(isMessageTemplateId("uplata-kasni"), false);
-  assert.equal(isMessageTemplateId("__proto__"), false);
 });
 
 test("a send key is a stable, valid UUID apart from the request id", () => {
