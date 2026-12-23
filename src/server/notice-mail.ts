@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
 import { accountSectionPath } from "../lib/account-return";
 import { adminActivityPath } from "../lib/activity";
+import { heldReasons } from "../lib/admin-billing";
 import { helpTicketLabel } from "../lib/help-center";
 import { messageLink } from "../lib/messaging";
 import { openingState } from "../lib/opening";
@@ -9,13 +10,19 @@ import { shortReviewName } from "../lib/reviews";
 import { type SupportSubject, supportSubjects } from "../lib/support-requests";
 import { accountTransaction } from "./auth/accounts";
 import { describeUserAgent } from "./auth/my-logins";
-import type { NoticeEmail, NoticeEmailKind, NoticeEmailSender } from "./mail/notice";
+import type {
+  AdminWaitingEmail,
+  NoticeEmail,
+  NoticeEmailKind,
+  NoticeEmailSender,
+} from "./mail/notice";
+import { mailTries, watchedNow } from "./system-log";
 
 /**
  * The notice queue (migration 0077, table account_notice_mail). An event queues one row in its
  * own transaction; the moderation mail worker (moderation/mail-worker.ts) claims a due row with a
  * five-minute lease, reads the content from the referenced rows at send time and closes the row,
- * or backs off 2^failures minutes (at most six hours) and gives up after twelve failures.
+ * or backs off 2^failures minutes (at most six hours) and gives up after forty failures.
  *
  * Who gets mail: an approved account with a confirmed address that is not erased. A rejected
  * registration goes to the confirmed address of the suspended account; "profile-deleted" goes to
@@ -228,24 +235,44 @@ async function compose(
         reel_title: string | null;
         review_body: string | null;
         business_id: string | null;
+        held_reason: string | null;
         still_waiting: boolean;
       }>(
         // A thing decided before the mail goes out is not told any more.
         `SELECT a.action, b.title, r.title AS reel_title, rv.body AS review_body, a.business_id,
+           held.outcome AS held_reason,
            CASE a.action WHEN 'business' THEN b.status='pending'
              WHEN 'changes' THEN b.editorial_revision IS NOT NULL
              WHEN 'reel' THEN r.status='pending'
              WHEN 'review' THEN rv.id IS NOT NULL AND NOT rv.hidden AND NOT rv.withdrawn
+             WHEN 'payment' THEN held.id IS NOT NULL
              ELSE true END AS still_waiting
          FROM account_activity a
          LEFT JOIN directory_business b ON b.id=a.business_id
          LEFT JOIN business_reel r ON a.action IN ('reel','published','rejected') AND r.id=a.subject_id
          LEFT JOIN business_review rv ON a.action='review' AND rv.id=a.subject_id
+         LEFT JOIN billing_webhook_inbox held ON a.action='payment' AND held.status='held'
+           AND held.resolved_at IS NULL AND md5('billing-event:' || held.id)::uuid=a.subject_id
          WHERE a.id=$1 AND a.recipient_id=$2`,
         [item.activity_id, item.recipient_user_id],
       );
       const row = rows[0];
       if (!row || (item.kind === "admin-waiting" && !row.still_waiting)) return null;
+      const what = row.action as AdminWaitingEmail["what"];
+      if (item.kind === "admin-waiting" && (what === "problem" || what === "payment"))
+        return {
+          kind: item.kind,
+          ...common,
+          url: href(adminActivityPath(what), baseURL),
+          what,
+          business: null,
+          subject:
+            what === "payment"
+              ? (heldReasons[row.held_reason ?? ""] ?? row.held_reason)
+              : watchedNow()
+                  .problems.map(({ title }) => title)
+                  .join(", ") || null,
+        };
       const business = row.title?.replace(/\s+/gu, " ").trim() || "Djelatnost";
       if (item.kind === "reel-decided")
         return {
@@ -256,7 +283,6 @@ async function compose(
           title: row.reel_title?.trim() || "Reel",
           business,
         };
-      const what = row.action as "business" | "changes" | "reel" | "review";
       return {
         kind: item.kind,
         ...common,
@@ -528,7 +554,7 @@ export async function deliverNextNoticeMail(
   const { rows } = await pool.query<Claimed>(
     `WITH candidate AS (
        SELECT m.id FROM account_notice_mail m
-       WHERE m.accepted_at IS NULL AND m.skipped_at IS NULL AND m.failures < 12
+       WHERE m.accepted_at IS NULL AND m.skipped_at IS NULL AND m.failures < ${mailTries}
          AND m.next_attempt_at <= now()
          -- Only the administration may receive mail before opening (entersBeforeOpening).
          -- Everyone else's notice keeps its place until the app opens. The two security
@@ -570,10 +596,10 @@ export async function deliverNextNoticeMail(
   const failed = async () => {
     await pool.query(
       `UPDATE account_notice_mail SET failures = failures + 1, claim_id = NULL,
-           skipped_at = CASE WHEN failures + 1 >= 12 THEN now() ELSE skipped_at END,
+           skipped_at = CASE WHEN failures + 1 >= ${mailTries} THEN now() ELSE skipped_at END,
            next_attempt_at = now() + interval '1 minute' * LEAST(360, power(2, failures)),
-           recipient_email = CASE WHEN failures + 1 >= 12 THEN NULL ELSE recipient_email END,
-           device_label = CASE WHEN failures + 1 >= 12 THEN NULL ELSE device_label END
+           recipient_email = CASE WHEN failures + 1 >= ${mailTries} THEN NULL ELSE recipient_email END,
+           device_label = CASE WHEN failures + 1 >= ${mailTries} THEN NULL ELSE device_label END
        WHERE id = $1 AND claim_id = $2`,
       [item.id, claimId],
     );

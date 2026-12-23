@@ -179,6 +179,8 @@ test("statistics have one bar per day of the period and only 7, 30 or 90 days", 
 const now = Date.parse("2026-11-30T10:00:00.000Z");
 const hoursAgo = (hours: number) => new Date(now - hours * 3_600_000).toISOString();
 const facts: AlertFacts = {
+  problems: [],
+  held: [],
   waiting: [
     { kind: "nalog", id: "a", title: "Novi nalog", since: hoursAgo(47) },
     { kind: "djelatnost", id: id, title: "Pekara", since: hoursAgo(50) },

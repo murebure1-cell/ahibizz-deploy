@@ -13,6 +13,7 @@ import {
 import { errorMessages } from "../lib/i18n/error-messages";
 import { errorPageLocale, isRtl, type Locale, localeCookie } from "../lib/i18n/locales";
 import { messagesTranslator } from "../lib/i18n/translate";
+import { reportFault } from "../lib/report-fault";
 import "./globals.css";
 import "./motion.css";
 
@@ -47,6 +48,7 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
     setLocale(chosenLocale());
     setTheme(chosenTheme());
     console.error(error);
+    reportFault(error);
   }, [error]);
   const t = messagesTranslator(locale, errorMessages[locale] ?? null);
   return (

@@ -3,11 +3,21 @@
  * becomes an alert: there are no članarina payments or periods in the database, so nothing here
  * says a članarina is late or ends (docs/ADMIN.md). A prepared message is offered, never sent.
  */
+
+import { heldReasons } from "./admin-billing";
 import { type MessageTemplateId, messageTemplates } from "./admin-messages";
 import type { DecisionKind, MembershipRow, PositiveItem, PromotionItem } from "./admin-overview";
 import { type PackageId, packageReels } from "./packages";
+import type { SystemProblem } from "./system-watch";
 
-export const alertGroups = ["ceka", "istice", "podaci", "clanarina", "pozitivno"] as const;
+export const alertGroups = [
+  "sistem",
+  "ceka",
+  "istice",
+  "podaci",
+  "clanarina",
+  "pozitivno",
+] as const;
 export type AlertGroup = (typeof alertGroups)[number];
 
 export const alertRules = {
@@ -38,8 +48,9 @@ export type AlertItem = {
   template: MessageTemplateId | null;
   values: Record<string, string>;
   /** Where the work is done when there is nothing to send. */
-  section: "odluke" | "clanarine" | "ljudi" | null;
+  section: (typeof alertSections)[number] | null;
 };
+const alertSections = ["odluke", "clanarine", "ljudi", "stanje"] as const;
 
 export type MissingFacts = {
   businessId: string;
@@ -51,6 +62,9 @@ export type MissingFacts = {
   since: string | null;
 };
 export type AlertFacts = {
+  /** What does not work right now, and the payments held for a person to look at (0132). */
+  problems: SystemProblem[];
+  held: { id: string; reason: string | null; name: string | null; since: string }[];
   waiting: { kind: DecisionKind; id: string; title: string; since: string }[];
   unconfirmed: { id: string; name: string; since: string }[];
   promotions: (PromotionItem & { published: boolean })[];
@@ -154,7 +168,38 @@ function positiveAlert(item: PositiveItem): AlertItem {
 }
 
 export function buildAlerts(facts: AlertFacts, now: number): AlertItem[] {
-  const items: AlertItem[] = [];
+  const plain = {
+    since: null,
+    urgent: true,
+    businessId: null,
+    published: false,
+    recipient: null,
+    template: null,
+    values: {},
+  };
+  const items: AlertItem[] = [
+    ...facts.problems.map(
+      ({ key, title, detail }): AlertItem => ({
+        ...plain,
+        id: `sistem:${key}`,
+        group: "sistem",
+        title,
+        detail,
+        section: "stanje",
+      }),
+    ),
+    ...facts.held.map(
+      ({ id, reason, name, since }): AlertItem => ({
+        ...plain,
+        id: `uplata:${id}`,
+        group: "sistem",
+        title: "Uplata čeka provjeru",
+        detail: [heldReasons[reason ?? ""] ?? reason ?? "", name ?? ""].filter(Boolean).join(" · "),
+        since,
+        section: "clanarine",
+      }),
+    ),
+  ];
   for (const row of facts.waiting) {
     const limit = row.kind === "prijava" ? alertRules.reportHours : alertRules.decisionHours;
     const age = (now - Date.parse(row.since)) / hour;
@@ -253,17 +298,11 @@ export function buildAlerts(facts: AlertFacts, now: number): AlertItem[] {
     });
   }
   for (const item of facts.positive) items.push(positiveAlert(item));
-  const order: Record<AlertGroup, number> = {
-    ceka: 0,
-    istice: 1,
-    podaci: 2,
-    clanarina: 3,
-    pozitivno: 4,
-  };
+  const order = (item: AlertItem) => alertGroups.indexOf(item.group);
   return items.sort(
     (a, b) =>
       Number(b.urgent) - Number(a.urgent) ||
-      order[a.group] - order[b.group] ||
+      order(a) - order(b) ||
       (a.since && b.since ? Date.parse(a.since) - Date.parse(b.since) : 0),
   );
 }
@@ -316,7 +355,7 @@ export function readAdminAlerts(value: unknown): AlertItem[] {
       !row.values ||
       typeof row.values !== "object" ||
       Object.values(row.values).some((value) => typeof value !== "string") ||
-      (row.section !== null && !["odluke", "clanarine", "ljudi"].includes(row.section)) ||
+      (row.section !== null && !alertSections.includes(row.section)) ||
       (row.template !== null && (!row.businessId || !row.recipient))
     )
       bad();

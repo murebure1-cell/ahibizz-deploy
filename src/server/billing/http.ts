@@ -5,6 +5,7 @@ import { readAuthConfiguration } from "../auth";
 import { AccountAccessError, accountTransaction, createAccountAccess } from "../auth/accounts";
 import { type AuthService, getAuthDatabasePool, getAuthService } from "../auth/service";
 import { readFlatJson } from "../flat-json";
+import { logUnavailable, recordFault } from "../system-log";
 import { type AdminBilling, readAdminBilling, resolveHeldEvent } from "./admin";
 import { type BillingConfig, billingConfiguration } from "./config";
 import {
@@ -87,8 +88,11 @@ export function createWebhookHandler(
       if (!raw) return reply({ code: "REQUEST_TOO_LARGE" }, 413);
       if (!pool) return reply({ code: "BILLING_UNAVAILABLE" }, 503);
       const result = await receiveWebhook({ pool, config }, request.headers, raw, now());
+      // A wrong key would refuse every payment without anyone hearing of it.
+      if (result.status === 401) recordFault("server", "Dodo webhook", "Signature refused");
       return reply(result.body, result.status);
-    } catch {
+    } catch (error) {
+      logUnavailable("Dodo webhook", error);
       return reply({ code: "BILLING_UNAVAILABLE" }, 503);
     }
   };

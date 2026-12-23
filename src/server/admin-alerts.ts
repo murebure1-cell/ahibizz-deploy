@@ -3,6 +3,7 @@ import { type AlertItem, alertRules, buildAlerts } from "../lib/admin-alerts";
 import { readAdminDecisionRows } from "./admin-decisions";
 import { readAdminMembershipRows } from "./admin-memberships";
 import { readEndingPromotions, readPositive } from "./admin-overview";
+import { watchedNow } from "./system-log";
 
 type Query = Pick<PoolClient, "query">;
 
@@ -30,9 +31,21 @@ export async function readAdminAlertItems(client: Query): Promise<AlertItem[]> {
      ORDER BY b.published_at NULLS LAST, b.id LIMIT 200`,
     [alertRules.shortDescription],
   );
+  const held = await client.query<{
+    id: string;
+    reason: string | null;
+    name: string | null;
+    since: Date;
+  }>(
+    `SELECT i.id::text, i.outcome AS reason, u.name, i.received_at AS since
+     FROM billing_webhook_inbox i LEFT JOIN auth_user u ON u.id=i.user_id AND u.erased_at IS NULL
+     WHERE i.status='held' AND i.resolved_at IS NULL ORDER BY i.received_at LIMIT 50`,
+  );
   const memberships = await readAdminMembershipRows(client);
   return buildAlerts(
     {
+      problems: watchedNow().problems,
+      held: held.rows.map((row) => ({ ...row, since: row.since.toISOString() })),
       waiting: decisions.rows
         .filter((row) => row.column === "novo")
         .map((row) => ({ kind: row.kind, id: row.id, title: row.title, since: row.at })),

@@ -308,7 +308,7 @@ CREATE TABLE moderation_mail (
   account_suspension_id uuid REFERENCES account_suspension(id) ON DELETE CASCADE,
   created_at timestamptz NOT NULL DEFAULT now(),
   next_attempt_at timestamptz NOT NULL DEFAULT now(),
-  failures integer NOT NULL DEFAULT 0 CHECK (failures BETWEEN 0 AND 12),
+  failures integer NOT NULL DEFAULT 0 CHECK (failures BETWEEN 0 AND 12), -- 40 since 0132,
   claim_id uuid,
   accepted_at timestamptz,
   CHECK (recipient_user_id IS NOT NULL),           -- relaxed in 0072 for guest mail
@@ -636,8 +636,8 @@ Add each kind to the `Outgoing` union, `mailKinds`, `messageIdentity`
 (`<moderation-{id}@domain>`) and `emailContent` in `src/server/auth/mail.ts`, and an example to
 `src/server/mail/examples.ts` (group "Opomene i recenzije"). Queue worker
 `deliverNextModerationMail(pool, baseURL, send)` copies `approval-email.ts`: claim with
-`FOR UPDATE SKIP LOCKED`, 5-minute lease, backoff `2^failures` minutes up to 360, at most 12
-failures; started by `startModerationMailWorker()` in `src/instrumentation.ts` (15 s tick, 10 per
+`FOR UPDATE SKIP LOCKED`, 5-minute lease, backoff `2^failures` minutes up to 360, at most 40
+failures (`mailTries`, about a week); started by `startModerationMailWorker()` in `src/instrumentation.ts` (15 s tick, 10 per
 tick). Content is read from the referenced rows at send time. A recipient account that is erased
 or has no confirmed e-mail is marked accepted without sending. Tests inject a fake sender only.
 

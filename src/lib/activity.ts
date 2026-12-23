@@ -63,7 +63,10 @@ export type ActivityAction =
   | "answered"
   | "declined"
   | "hidden"
-  | "earned";
+  | "earned"
+  /** For the administration (0132): something stopped working, a payment was held. */
+  | "problem"
+  | "payment";
 export type ActivityRow = {
   id: string;
   version: number;
@@ -123,6 +126,8 @@ export function activityLabel({ kind, action }: Pick<ActivityRow, "kind" | "acti
     if (action === "business") return msg("Nova djelatnost čeka pregled");
     if (action === "changes") return msg("Izmjene djelatnosti čekaju pregled");
     if (action === "reel") return msg("Reel čeka pregled");
+    if (action === "problem") return msg("Nešto na AhiBizzu ne radi");
+    if (action === "payment") return msg("Uplata čeka provjeru");
     return msg("Nova recenzija");
   }
   if (kind === "business")
@@ -167,6 +172,9 @@ export function activityText(row: ActivityRow, t: Translate, locale: Locale = "b
       ? t("Tvoj zahtjev za prijateljstvo je prihvaćen.")
       : t("Neko želi da te doda u prijatelje.");
   if (row.kind === "social_post") return t("Pregledaj objavu, pa je odobri ili vrati.");
+  if (row.action === "problem") return t("Otvori Stanje sistema i vidi šta ne radi i otkad.");
+  if (row.action === "payment")
+    return t("Otvori Članarine i provjeri je: član možda nema ono što je platio.");
   if (!business) return titled;
   if (row.kind === "business")
     return row.action === "published"
@@ -215,6 +223,8 @@ function calendarDay(startsAt: string | null, timezone: string | null) {
 export function adminActivityPath(action: ActivityAction | string): string {
   if (action === "reel") return "/administracija/reels";
   if (action === "review") return "/administracija?odjeljak=recenzije";
+  if (action === "problem") return "/administracija/stanje";
+  if (action === "payment") return "/administracija?odjeljak=clanarine";
   return "/administracija?odjeljak=pregled";
 }
 

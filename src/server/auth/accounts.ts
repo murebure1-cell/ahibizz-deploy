@@ -12,7 +12,7 @@ import { readAdminTodayQueues } from "../admin-today";
 import { readBusinessToday } from "../business-today";
 import { deviceLabel, queueNotice } from "../notice-mail";
 import { recordFirstAccess } from "../preregistration/access";
-import { logUnavailable } from "../unavailable-log";
+import { logUnavailable } from "../system-log";
 import { clearAttempts, countAttempt } from "./attempt-limit";
 import { bootstrapInitialOwnerRecord, InitialOwnerError } from "./initial-owner";
 import { authMailOutcome } from "./mail";

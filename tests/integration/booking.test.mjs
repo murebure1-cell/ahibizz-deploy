@@ -2465,7 +2465,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           for (const kind of ["service", "rental", "stay"]) {
             const request = (
               await pool.query(
-                `SELECT a.subject_id,a.version,u.email FROM account_activity a
+                `SELECT a.subject_id,a.version,u.email,EXISTS(SELECT 1 FROM account_activity l
+                   WHERE l.kind=a.kind AND l.subject_id=a.subject_id AND l.version>a.version) AS changed
+                 FROM account_activity a
                  JOIN auth_user u ON u.id=a.recipient_id
                  WHERE a.kind=$1 AND a.action='request' AND a.owner_side
                    AND u.approval='approved' AND u."emailVerified"
@@ -2475,20 +2477,25 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             ).rows[0];
             assert.ok(request, kind);
             const mails = [];
-            await sendBookingMail(
-              pool,
-              baseURL,
-              async (message) => {
-                mails.push(message);
-              },
-              {
-                category: kind,
-                bookingId: request.subject_id,
-                version: request.version,
-                previousStatus: null,
-              },
-              false,
-            );
+            const mail = (again) =>
+              sendBookingMail(
+                pool,
+                baseURL,
+                async (message) => {
+                  mails.push(message);
+                },
+                {
+                  category: kind,
+                  bookingId: request.subject_id,
+                  version: request.version,
+                  previousStatus: null,
+                },
+                false,
+                again,
+              );
+            // Tried again later, a mail about a request that has changed since is not sent.
+            if (request.changed) assert.equal(await mail(true), "none");
+            await mail(false);
             assert.deepEqual(
               mails.map((message) => [message.to, message.event]),
               [[request.email, "owner-requested"]],

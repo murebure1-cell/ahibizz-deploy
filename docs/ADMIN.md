@@ -25,6 +25,8 @@ Pregled · Odluke · Ljudi i djelatnosti · Sadržaj · Članarine · Statistika
 | Članarine | `COALESCE(account_package.package,'basic')` for personal member accounts that keep a business; last `account_package_decision`; units over `packageUnitLimit`; Reels this week/today against `packageReels` (information only) |
 | Statistika | `auth_user."createdAt"` per day; `business_view_day` (top 10, categories, funnel); `business_source_day` source `search` by city; `business_touch_day` kind `message`; bookings created (`booking_entry`, request events of rentals and stays); `business_view_hour` by weekday and hour |
 | Upozorenja | decisions waiting over 48 h (reports over 24 h); accounts not confirming e-mail after 3 days; sponsored placements ending within 7 days (urgent within 2); published businesses without a map point, photos or 80 characters of description; accounts over their članarina; the good news above |
+| Upozorenja: Sistem i uplate | what does not work at this moment (`watchedNow()`, src/server/system-log.ts) and payments held for a check (`billing_webhook_inbox` held and not resolved); always urgent, first in the list |
+| Alati: Stanje sistema (`/administracija/stanje`) | problems of the moment, every job with its last success, `system_error` of the last 30 days (migration 0132); rules in `src/lib/system-watch.ts`, tests in `tests/system-log.test.ts` |
 
 Rules are in `src/lib/admin-alerts.ts`; queries in `src/server/admin-*.ts`; tests in `tests/admin-overview.test.ts`, `tests/admin-messages.test.ts` and `tests/integration/admin-dashboard.test.mjs` (real PostgreSQL).
 
@@ -43,7 +45,7 @@ The "Dopuni profil" wording is a draft; the owner has not written it yet.
 - Pregledam column and assignees: one administration account, no field.
 - Automatske poruke and scheduled sending: every message is reviewed and sent by hand.
 - Pretrage po gradu: searches are not logged; shown instead as "Pregledi iz pretrage po gradu".
-- Ctrl K, "Sve radi", "isključi u Postavkama": an extra front or no source.
+- Ctrl K, "isključi u Postavkama": an extra front or no source.
 - Account expiry: no account expires; only the e-mail-confirmation age is shown.
 - Map tiles and photo thumbnails in the drawer: counts and the map point are shown; the photos stay on the business's own screen.
 
