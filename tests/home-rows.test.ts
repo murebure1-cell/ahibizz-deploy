@@ -165,11 +165,11 @@ test("every home row comes from one LATERAL query with public conditions, blocks
   assert.match(sql, /promotion\.kind='category'[\s\S]*AS sponsored/);
   assert.match(sql, /ORDER BY k\.ord, x\.sponsored DESC/);
   assert.match(sql, /NOT EXISTS \(SELECT 1 FROM people_block pb WHERE pb\.actor_id=\$\d+/);
-  assert.match(sql, /ILIKE \$\d+/);
+  assert.match(sql, /~\* \$\d+/);
   assert.equal(values.at(-1), homeRowLimit);
   assert.equal(homeRowLimit, 7);
   assert.ok(values.includes("viewer-1"));
-  assert.ok(values.includes("%Tuzla%"));
+  assert.ok(values.includes("^Tuzla($|[^[:alpha:]])"));
   // Only a paid Sponzorisano place moves a card forward (owner, 2026-12-07); no package or payment.
   assert.doesNotMatch(
     sql,

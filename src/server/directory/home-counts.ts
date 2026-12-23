@@ -1,10 +1,5 @@
 import { type Database, getDatabase } from "../db";
-import {
-  type DirectoryReadDatabase,
-  foldedSearch,
-  publicBusinessWhere,
-  searchPattern,
-} from "./read-service";
+import { type DirectoryReadDatabase, inCity, publicBusinessWhere } from "./read-service";
 
 /** Published businesses on the wide home: all of them and per main category. */
 export type HomeCounts = { total: number; byCategory: Map<string, number> };
@@ -21,7 +16,7 @@ export async function readHomeCounts(
 ): Promise<HomeCounts> {
   const values: unknown[] = [];
   const filters = [publicBusinessWhere];
-  if (place) filters.push(`${foldedSearch("b.city")} ILIKE $${values.push(searchPattern(place))}`);
+  if (place) filters.push(inCity("b.city", place, values));
   if (blockViewer)
     filters.push(
       `NOT EXISTS (SELECT 1 FROM people_block pb WHERE pb.actor_id=$${values.push(blockViewer)} AND pb.target_id=b.owner_user_id AND pb.blocked)`,

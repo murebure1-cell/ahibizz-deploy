@@ -1442,16 +1442,18 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           try {
             const ids = (items) => items.map((row) => row.id).sort();
             const expected = [target.id, wrongCategory.id].sort();
-            for (const literal of ["%", "_", "\\", "  50%_\\ gRaD  "]) {
+            for (const literal of ["Fixture 50%", "  fixture 50%_\\ gRaD  "]) {
               assert.deepEqual(
                 ids((await directory.listPublic({ city: literal })).items),
                 expected,
               );
             }
+            for (const elsewhere of ["%", "_", "\\", ".*", "50%_\\ Grad", "Fixtur"])
+              assert.deepEqual((await directory.listPublic({ city: elsewhere })).items, []);
             assert.deepEqual((await directory.listPublic({ city: "%' OR true --" })).items, []);
             const combined = new URLSearchParams({
               q: "City-proof",
-              city: "  50%_\\ gRaD  ",
+              city: "  fixture 50%_\\ gRaD  ",
               categoryId: root.id,
               subcategoryId: child.id,
             });
@@ -1472,7 +1474,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
               (
                 await directory.listPublic({
                   q: "other location",
-                  city: "50%_\\",
+                  city: "Fixture 50%_\\",
                   categoryId: root.id,
                   subcategoryId: child.id,
                 })
@@ -1830,6 +1832,41 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           assert.deepEqual(await titles("c++"), ["C++ škola"]);
           assert.deepEqual(await titles("a.to"), []);
           await pool.query("DELETE FROM directory_business WHERE city='Rijeci QA'");
+        },
+      );
+      await t.test(
+        "a chosen city finds its own name and its parts, on every list and count alike",
+        async () => {
+          const { readHomeCounts } = await import("../../src/server/directory/home-counts.ts");
+          const cities = [
+            "Živinice",
+            " živinice",
+            "ZIVINICE - Centar",
+            "Živinice, Bašigovci",
+            "Živinice 75270",
+            "Donje Živinice",
+            "Živinicea",
+            "Đurđevik",
+            "Djurdjevik (Živinice)",
+          ];
+          for (const city of cities)
+            await pool.query(
+              "INSERT INTO directory_business(id,owner_user_id,title,category_id,city,status,published_at) VALUES($1,$2,'Gradqa',$3,$4,'published',now())",
+              [randomUUID(), member.user.id, root.id, city],
+            );
+          for (const [asked, expected] of [
+            ["Živinice", cities.slice(0, 5)],
+            [" zivinice ", cities.slice(0, 5)],
+            ["Živinice - centar", [cities[2]]],
+            ["đurđevik", cities.slice(7)],
+            ["Centar", []],
+          ]) {
+            const { items } = await directory.listPublic({ q: "Gradqa", city: asked });
+            assert.deepEqual(items.map((item) => item.city).sort(), [...expected].sort(), asked);
+            const { total } = await readHomeCounts(pool, { place: asked });
+            assert.equal(total, expected.length, asked);
+          }
+          await pool.query("DELETE FROM directory_business WHERE title='Gradqa'");
         },
       );
       await t.test(

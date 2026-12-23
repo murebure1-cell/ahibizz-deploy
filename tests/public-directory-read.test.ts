@@ -182,7 +182,7 @@ test("public search retains prepared literal filters and page bounds", async () 
     ["%50\\%\\_\\\\%"],
     // The same word for the description, where it has to stand on its own.
     ["(^|[^[:alnum:]])50\\%\\_\\\\[[:alpha:]]{0,2}($|[^[:alnum:]])"],
-    "%Town\\_\\%%",
+    "^Town\\_\\%($|[^[:alpha:]])",
     21,
     20,
   ]);

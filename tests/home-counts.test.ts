@@ -25,9 +25,9 @@ test("home counts group the public businesses by category with the rows' place a
     /b\.deleted_at IS NULL AND b\.status = 'published' AND u\.approval = 'approved'/,
   );
   assert.match(sql, /GROUP BY b\.category_id/);
-  assert.match(sql, /ILIKE \$1/);
+  assert.match(sql, /~\* \$1/);
   assert.match(sql, /NOT EXISTS \(SELECT 1 FROM people_block pb WHERE pb\.actor_id=\$2/);
-  assert.deepEqual(values, ["%zivinice%", "viewer-1"]);
+  assert.deepEqual(values, ["^zivinice($|[^[:alpha:]])", "viewer-1"]);
   assert.doesNotMatch(sql, /promotion_order|wallet_|paypal/);
   assert.equal(counts.total, 10);
   assert.deepEqual(

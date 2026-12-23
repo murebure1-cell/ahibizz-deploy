@@ -172,10 +172,19 @@ const folded = (text: string) =>
 export function searchPattern(text: string) {
   return `%${folded(text).replace(/[\\%_]/g, (character) => `\\${character}`)}%`;
 }
+const literal = (text: string) =>
+  folded(text).replace(/[^\p{L}\p{N}]/gu, (character) => `\\${character}`);
 /** The word on its own, with room for a Bosnian ending: "restoran" finds "restorane". */
 export function wordPattern(word: string) {
-  const literal = folded(word).replace(/[^\p{L}\p{N}]/gu, (character) => `\\${character}`);
-  return `(^|[^[:alnum:]])${literal}[[:alpha:]]{0,2}($|[^[:alnum:]])`;
+  return `(^|[^[:alnum:]])${literal(word)}[[:alpha:]]{0,2}($|[^[:alnum:]])`;
+}
+/**
+ * The one rule for a chosen city, folded as the search is: the place carries that name, alone or
+ * with more after it. "Sarajevo" finds "Sarajevo - Ilidža", never "Istočno Sarajevo".
+ */
+export function inCity(column: string, city: string, values: unknown[]) {
+  const pattern = values.push(`^${literal(city.trim())}($|[^[:alpha:]])`);
+  return `${foldedSearch(`btrim(${column})`)} ~* $${pattern}`;
 }
 
 /** What a private list searches: the fields, their waiting changes and the owner's name and address. */
@@ -267,10 +276,7 @@ export async function listDirectory(
     } else filters.push(`${foldedSearch(privateSearchable)} ILIKE ALL ($${index}::text[])`);
     order = `(${foldedSearch("b.title")} ILIKE ALL ($${index}::text[])) DESC, ${order}`;
   }
-  if (city) {
-    const index = values.push(searchPattern(city));
-    filters.push(`${foldedSearch("b.city")} ILIKE $${index}`);
-  }
+  if (city) filters.push(inCity("b.city", city, values));
   if (sisterLed) filters.push("b.sister_led");
   if (womenOnlyService) filters.push("b.women_only_service");
   if (openNow) {

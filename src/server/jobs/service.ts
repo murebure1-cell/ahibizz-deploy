@@ -16,7 +16,7 @@ import { AccountAccessError, accountTransaction, createAccountAccess } from "../
 import { countAttempt } from "../auth/attempt-limit";
 import type { AuthService } from "../auth/service";
 import { businessMediaOf } from "../business-media/service";
-import { foldedSearch, publicBusinessWhere, searchPattern } from "../directory/read-service";
+import { inCity, publicBusinessWhere } from "../directory/read-service";
 import { openConsentedPersonThread } from "../messaging/service";
 import { shortName } from "../offers/service";
 import { businessReviewsProjection } from "../reviews/projection";
@@ -118,11 +118,11 @@ function pageOf(value: string | null): number {
   if (!/^[1-9]\d{0,3}$/.test(value)) fail(400, "INVALID_REQUEST", "page");
   return Number(value);
 }
-/** A place as the directory matches it: folded letters, anywhere in the town's name. */
+/** A place as the directory matches it. */
 function cityFilter(column: string, city: string | null, values: unknown[]): string {
   if (city === null || !city.trim()) return "";
   if (city.length > 80) fail(400, "INVALID_REQUEST", "city");
-  return ` AND ${foldedSearch(column)} ILIKE $${values.push(searchPattern(city.trim()))}`;
+  return ` AND ${inCity(column, city, values)}`;
 }
 
 export type PublicAdQuery = {
