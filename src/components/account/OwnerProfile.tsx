@@ -542,7 +542,9 @@ function BusinessPhoto({ business, manage }: { business: DirectoryBusiness; mana
       )}
       {(!live || state.tone) && <em data-tone={state.tone}>{t(state.text)}</em>}
       <span className={styles.caption}>
-        <strong dir="auto">{business.title}</strong>
+        <strong>
+          <bdi>{business.title}</bdi>
+        </strong>
         <span>
           {business.reviews && business.reviews.count > 0 && (
             <b>
