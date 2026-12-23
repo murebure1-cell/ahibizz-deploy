@@ -1,5 +1,6 @@
 import { reelMaxDuration, reelMinDuration, reelPartBytes, reelPosterEdge } from "../../lib/reels";
 import { AccountAccessError } from "../auth/accounts";
+import { readBytes } from "../flat-json";
 import { normalizeRasterImage, RasterImageError } from "../media/normalize-image";
 
 const invalidVideo = () => new AccountAccessError(422, "REEL_VIDEO_INVALID");
@@ -156,31 +157,12 @@ export function verifyReelVideo(bytes: Buffer): { durationMs: number; metadataPa
 }
 
 export async function readReelPart(request: Request, length: number | null): Promise<Buffer> {
-  const declared = request.headers.get("content-length");
-  const limit = length ?? reelPartBytes;
-  if (declared !== null && (!/^\d+$/.test(declared) || Number(declared) > limit))
+  const bytes = await readBytes(request, length ?? reelPartBytes, () => {
     throw new AccountAccessError(413, "REEL_PART_SIZE");
-  const reader = request.body?.getReader();
-  if (!reader) throw new AccountAccessError(400, "REEL_PART_SIZE");
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      size += value.byteLength;
-      if (size > limit) {
-        await reader.cancel().catch(() => {});
-        throw new AccountAccessError(413, "REEL_PART_SIZE");
-      }
-      chunks.push(value);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-  if (!size || (length !== null && size !== length))
+  });
+  if (!bytes.length || (length !== null && bytes.length !== length))
     throw new AccountAccessError(400, "REEL_PART_SIZE");
-  return Buffer.concat(chunks, size);
+  return Buffer.from(bytes.buffer);
 }
 
 export async function normalizeReelPoster(input: Buffer) {

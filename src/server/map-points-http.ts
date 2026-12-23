@@ -1,5 +1,6 @@
 import { readAuthConfiguration } from "./auth";
 import { DirectoryAccessError, type DirectoryService, getDirectoryService } from "./directory";
+import { readJson } from "./flat-json";
 
 function reply(body: unknown, status = 200) {
   return Response.json(body, {
@@ -8,36 +9,17 @@ function reply(body: unknown, status = 200) {
   });
 }
 
-async function input(request: Request): Promise<unknown> {
-  const reader = request.body?.getReader();
-  if (!reader) throw new DirectoryAccessError(400, "INVALID_DIRECTORY_INPUT");
-  const parts: Uint8Array[] = [];
-  let length = 0;
-  try {
-    while (true) {
-      const part = await reader.read();
-      if (part.done) break;
-      length += part.value.length;
-      if (length > 16384) {
-        await reader.cancel();
-        throw new DirectoryAccessError(413, "REQUEST_TOO_LARGE");
-      }
-      parts.push(part.value);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-  const bytes = new Uint8Array(length);
-  let offset = 0;
-  for (const part of parts) {
-    bytes.set(part, offset);
-    offset += part.length;
-  }
-  try {
-    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
-  } catch {
-    throw new DirectoryAccessError(400, "INVALID_DIRECTORY_INPUT");
-  }
+function input(request: Request) {
+  return readJson(
+    request,
+    16_384,
+    () => {
+      throw new DirectoryAccessError(400, "INVALID_DIRECTORY_INPUT");
+    },
+    () => {
+      throw new DirectoryAccessError(413, "REQUEST_TOO_LARGE");
+    },
+  );
 }
 
 /**

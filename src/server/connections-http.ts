@@ -13,6 +13,7 @@ import {
   type ConnectionsService,
   getConnectionsService,
 } from "./connections";
+import { readFlatJson } from "./flat-json";
 import { readOwnerStoryBusiness } from "./reels/service";
 
 const noCache = { "Cache-Control": "no-store", Pragma: "no-cache" };
@@ -32,32 +33,6 @@ function unsafeSearch(value: string) {
       (code >= 0x2066 && code <= 0x2069)
     );
   });
-}
-function duplicateKeys(text: string) {
-  const seen = new Set<string>();
-  let depth = 0,
-    keyExpected = false;
-  for (let index = 0; index < text.length; index++) {
-    const character = text[index];
-    if (character === '"') {
-      const start = index;
-      while (++index < text.length) {
-        if (text[index] === "\\") index++;
-        else if (text[index] === '"') break;
-      }
-      if (depth === 1 && keyExpected) {
-        const key = JSON.parse(text.slice(start, index + 1)) as string;
-        if (seen.has(key)) return true;
-        seen.add(key);
-        keyExpected = false;
-      }
-    } else if (character === "{" || character === "[") {
-      depth++;
-      if (depth === 1) keyExpected = true;
-    } else if (character === "}" || character === "]") depth--;
-    else if (character === "," && depth === 1) keyExpected = true;
-  }
-  return false;
 }
 function query(url: URL, allowed: string[]) {
   const result: Record<string, string | number> = {};
@@ -80,38 +55,9 @@ function query(url: URL, allowed: string[]) {
   return result;
 }
 async function input(request: Request, fields: string[]) {
-  const reader = request.body?.getReader();
-  if (!reader) invalid();
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      size += value.byteLength;
-      if (size > 4096) {
-        await reader.cancel();
-        throw new ConnectionsAccessError(413, "REQUEST_TOO_LARGE");
-      }
-      chunks.push(value);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-  const bytes = new Uint8Array(size);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  let value: unknown;
-  let text: string;
-  try {
-    text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-    value = JSON.parse(text);
-  } catch {
-    invalid();
-  }
+  const value = await readFlatJson(request, invalid, () => {
+    throw new ConnectionsAccessError(413, "REQUEST_TOO_LARGE");
+  });
   if (
     !value ||
     typeof value !== "object" ||
@@ -119,7 +65,6 @@ async function input(request: Request, fields: string[]) {
     Object.keys(value).some((key) => !fields.includes(key))
   )
     invalid();
-  if (duplicateKeys(text)) invalid();
   const body = value as Record<string, unknown>;
   if (
     typeof body.idempotencyKey !== "string" ||

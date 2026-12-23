@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
-import { readFlatJson, readText } from "../src/server/flat-json";
+import { readBytes, readFlatJson, readJson, readText } from "../src/server/flat-json";
 
 const refuse = (code: string) => () => {
   throw new Error(code);
@@ -49,4 +49,35 @@ test("no interface reads a whole body before it looks at its size", () => {
     read.filter((name) => /\brequest\.(text|json)\(\)/.test(readFileSync(name, "utf8"))),
     [],
   );
+  assert.deepEqual(
+    read.filter((name) => /\brequest\.body\?\.getReader\(\)/.test(readFileSync(name, "utf8"))),
+    [join("src", "server", "flat-json.ts")],
+  );
+});
+
+test("a body said to be too large is refused before any of it is read", async () => {
+  let sent = 0;
+  const body = new ReadableStream({ pull: () => void sent++ }, { highWaterMark: 0 });
+  const headers = { "content-length": "101" };
+  const request = new Request("https://fixture.invalid/api", {
+    method: "POST",
+    headers,
+    body,
+    duplex: "half",
+  } as never);
+  await assert.rejects(readBytes(request, 100, refuse("TOO_LARGE")), /TOO_LARGE/);
+  assert.equal(sent, 0);
+});
+
+test("JSON is read within its limit, and a command may not say a key twice", async () => {
+  const read = (body: string, max = 100) =>
+    readJson(post(body), max, refuse("INVALID"), refuse("TOO_LARGE"));
+  assert.deepEqual(await read('{"a":1}'), { a: 1 });
+  assert.deepEqual(await read('{"a":1,"a":2}'), { a: 2 });
+  for (const wrong of ["", "{", "[1,]"]) await assert.rejects(read(wrong), /INVALID/);
+  await assert.rejects(read('{"a":1}', 6), /TOO_LARGE/);
+  const command = (body: string, max?: number) =>
+    readFlatJson(post(body), refuse("INVALID"), refuse("TOO_LARGE"), max);
+  await assert.rejects(command('{"a":1,"a":2}'), /INVALID/);
+  await assert.rejects(command('{"a":1}', 6), /TOO_LARGE/);
 });

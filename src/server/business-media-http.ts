@@ -12,6 +12,7 @@ import {
   type BusinessMediaService,
   getBusinessMediaService,
 } from "./business-media";
+import { readBytes } from "./flat-json";
 
 const noCache = { "Cache-Control": "no-store", Pragma: "no-cache" };
 // A public image address carries its version, so the bytes behind one address never change.
@@ -79,31 +80,10 @@ function writeVersion(request: Request): number {
   return version;
 }
 async function readImageBytes(request: Request) {
-  const reader = request.body?.getReader();
-  if (!reader) invalid();
-  const chunks: Uint8Array[] = [];
-  let length = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      length += value.byteLength;
-      if (length > 4 * 1024 * 1024) {
-        await reader.cancel();
-        throw new BusinessMediaAccessError(413, "REQUEST_TOO_LARGE");
-      }
-      chunks.push(value);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-  if (length === 0) invalid();
-  const bytes = new Uint8Array(length);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
+  const bytes = await readBytes(request, 4 * 1024 * 1024, () => {
+    throw new BusinessMediaAccessError(413, "REQUEST_TOO_LARGE");
+  });
+  if (!bytes.length) invalid();
   return bytes;
 }
 

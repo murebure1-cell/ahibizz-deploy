@@ -11,6 +11,7 @@ import { readAuthConfiguration } from "./auth";
 import { AccountAccessError } from "./auth/accounts";
 import { authIpAddressHeaders } from "./auth/ingress";
 import { getAuthDatabasePool } from "./auth/service";
+import { readFlatJson } from "./flat-json";
 import { getModerationServices } from "./moderation";
 import { ModerationError } from "./moderation/validation";
 import { readModerationImage } from "./moderation-http";
@@ -33,66 +34,15 @@ function reply(body: unknown, status = 200) {
 function invalid(): never {
   throw new ReviewsAccessError(400, "INVALID_REVIEW_INPUT");
 }
-function duplicateKeys(text: string) {
-  const seen = new Set<string>();
-  let depth = 0,
-    keyExpected = false;
-  for (let index = 0; index < text.length; index++) {
-    const c = text[index];
-    if (c === '"') {
-      const start = index;
-      while (++index < text.length) {
-        if (text[index] === "\\") index++;
-        else if (text[index] === '"') break;
-      }
-      if (depth === 1 && keyExpected) {
-        const key = JSON.parse(text.slice(start, index + 1)) as string;
-        if (seen.has(key)) return true;
-        seen.add(key);
-        keyExpected = false;
-      }
-    } else if (c === "{" || c === "[") {
-      depth++;
-      if (depth === 1) keyExpected = true;
-    } else if (c === "}" || c === "]") depth--;
-    else if (c === "," && depth === 1) keyExpected = true;
-  }
-  return false;
-}
-async function input(request: Request) {
-  const reader = request.body?.getReader();
-  if (!reader) invalid();
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      size += value.byteLength;
-      if (size > 12288) {
-        await reader.cancel();
-        throw new ReviewsAccessError(413, "REQUEST_TOO_LARGE");
-      }
-      chunks.push(value);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-  const bytes = new Uint8Array(size);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.length;
-  }
-  try {
-    const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-    const value: unknown = JSON.parse(text);
-    if (duplicateKeys(text)) invalid();
-    return value;
-  } catch (error) {
-    if (error instanceof ReviewsAccessError) throw error;
-    invalid();
-  }
+function input(request: Request) {
+  return readFlatJson(
+    request,
+    invalid,
+    () => {
+      throw new ReviewsAccessError(413, "REQUEST_TOO_LARGE");
+    },
+    12_288,
+  );
 }
 function sameOrigin(request: Request, baseURL: string) {
   if (request.headers.get("origin") !== new URL(baseURL).origin)

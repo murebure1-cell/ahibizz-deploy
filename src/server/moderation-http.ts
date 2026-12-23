@@ -1,7 +1,7 @@
 import { openingState } from "../lib/opening";
 import { readAuthConfiguration } from "./auth/config";
 import { authIpAddressHeaders } from "./auth/ingress";
-import { readFlatJson } from "./flat-json";
+import { readBytes, readFlatJson } from "./flat-json";
 import { getModerationServices } from "./moderation";
 import type { InspectionService } from "./moderation/inspection";
 import type { OwnWarnings } from "./moderation/own";
@@ -63,33 +63,8 @@ async function emptyBody(request: Request) {
 }
 export async function readModerationImage(request: Request): Promise<Uint8Array> {
   if (!imageTypes.has(contentType(request))) refuse(415, "INVALID_CONTENT_TYPE");
-  const declared = Number(request.headers.get("content-length") ?? "0");
-  if (Number.isFinite(declared) && declared > maxImage) refuse(413, "REQUEST_TOO_LARGE");
-  const reader = request.body?.getReader();
-  if (!reader) refuse(400, "INVALID_REQUEST");
-  const chunks: Uint8Array[] = [];
-  let length = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      length += value.byteLength;
-      if (length > maxImage) {
-        await reader.cancel();
-        refuse(413, "REQUEST_TOO_LARGE");
-      }
-      chunks.push(value);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-  if (length === 0) refuse(400, "INVALID_REQUEST");
-  const bytes = new Uint8Array(length);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
+  const bytes = await readBytes(request, maxImage, () => refuse(413, "REQUEST_TOO_LARGE"));
+  if (!bytes.length) refuse(400, "INVALID_REQUEST");
   return bytes;
 }
 /** Query keys allowed on a GET; each at most once. */

@@ -1,37 +1,14 @@
 import { readAuthConfiguration } from "./auth";
 import { AccountAccessError } from "./auth/accounts";
+import { readBytes, readJson } from "./flat-json";
 import { getPeopleService, PeopleAccessError, type PeopleService } from "./people";
 
 const noCache = { "Cache-Control": "no-store", Pragma: "no-cache" };
 function reply(body: unknown, status = 200) {
   return Response.json(body, { status, headers: noCache });
 }
-async function readBytes(request: Request, maximum: number) {
-  const reader = request.body?.getReader();
-  if (!reader) throw new PeopleAccessError(400, "INVALID_PROFILE_INPUT");
-  const parts: Uint8Array[] = [];
-  let length = 0;
-  try {
-    while (true) {
-      const next = await reader.read();
-      if (next.done) break;
-      length += next.value.byteLength;
-      if (length > maximum) {
-        await reader.cancel();
-        throw new PeopleAccessError(413, "REQUEST_TOO_LARGE");
-      }
-      parts.push(next.value);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-  const bytes = new Uint8Array(length);
-  let offset = 0;
-  for (const part of parts) {
-    bytes.set(part, offset);
-    offset += part.length;
-  }
-  return bytes;
+function tooLarge(): never {
+  throw new PeopleAccessError(413, "REQUEST_TOO_LARGE");
 }
 export function createPeopleHttpHandler({
   service,
@@ -96,13 +73,14 @@ export function createPeopleHttpHandler({
       const type = request.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase();
       if (me) {
         if (type !== "application/json") return reply({ code: "INVALID_CONTENT_TYPE" }, 415);
-        let input: unknown;
-        const bytes = await readBytes(request, 8192);
-        try {
-          input = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
-        } catch {
-          return reply({ code: "INVALID_PROFILE_INPUT" }, 400);
-        }
+        const input = await readJson(
+          request,
+          8192,
+          () => {
+            throw new PeopleAccessError(400, "INVALID_PROFILE_INPUT");
+          },
+          tooLarge,
+        );
         return reply({ profile: await service.update(request.headers, input) });
       }
       const expected = /^"(\d{1,10})"$/.exec(request.headers.get("if-match") ?? "");
@@ -120,7 +98,8 @@ export function createPeopleHttpHandler({
       }
       if (!type || !["image/jpeg", "image/png", "image/webp"].includes(type))
         return reply({ code: "INVALID_CONTENT_TYPE" }, 415);
-      const bytes = await readBytes(request, 4 * 1024 * 1024);
+      const bytes = await readBytes(request, 4 * 1024 * 1024, tooLarge);
+      if (!bytes.length) return reply({ code: "INVALID_PROFILE_INPUT" }, 400);
       return reply({
         profile: await service.saveMedia(request.headers, kind as "photo" | "cover", {
           expectedVersion,
