@@ -991,6 +991,15 @@ export async function openConsentedPersonThread(
  */
 export async function writeBookingMessage(pool: Pool, entryId: string): Promise<string | null> {
   return transaction(pool, async (client) => {
+    // Both people before the business, as `context` locks them: the other way round this and a
+    // message sent at the same moment wait for each other, and the card is lost.
+    const people = await client.query<{ id: string }>(
+      `SELECT id FROM auth_user WHERE id IN (
+         SELECT unnest(ARRAY[e.customer_user_id,b.owner_user_id])
+         FROM booking_entry e JOIN directory_business b ON b.id=e.business_id WHERE e.id=$1)
+       ORDER BY id FOR UPDATE`,
+      [uuid(entryId)],
+    );
     const entry = (
       await client.query<{ customer: string; owner: string; business: string }>(
         `SELECT e.customer_user_id AS customer,b.owner_user_id AS owner,b.id AS business
@@ -1004,7 +1013,8 @@ export async function writeBookingMessage(pool: Pool, entryId: string): Promise<
         [uuid(entryId)],
       )
     ).rows[0];
-    if (!entry || (await contactBlocked(client, entry.customer, entry.owner))) return null;
+    if (!entry || !people.rows.some((person) => person.id === entry.owner)) return null;
+    if (await contactBlocked(client, entry.customer, entry.owner)) return null;
     let id = (
       await client.query<{ id: string }>(
         "SELECT id FROM message_thread WHERE kind='business' AND business_id=$1 AND left_user_id=$2 AND right_user_id=$3 FOR UPDATE",
