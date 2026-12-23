@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { type AdminToolBack, adminMailPath, systemBack } from "../../lib/admin-navigation";
+import { adminMailPath } from "../../lib/admin-navigation";
 import { AdminRequestError, adminActorRequest, responseData } from "../../lib/admin-responses";
 import { businessGapLabel } from "../../lib/business-completeness";
 import { bosnianForm, msg } from "../../lib/i18n/translate";
@@ -20,7 +20,9 @@ import type {
   RunLine,
 } from "../../server/preregistration/service";
 import { useI18n } from "../i18n/LocaleProvider";
-import { Row, RowGroup, RowPill, rowStyles, ScreenBar } from "../ui/Rows";
+import { panel } from "../ui/Panel";
+import { Row, RowGroup, RowPill } from "../ui/Rows";
+import { AdminScreen } from "./AdminScreen";
 import { FilePicker } from "./FilePicker";
 import styles from "./preregistration-import.module.css";
 
@@ -119,12 +121,10 @@ function MailPreview({ mail, label }: { mail: NoticePreview; label: string }) {
 export function PreregistrationImport({
   operatorId,
   notices: initialNotices,
-  back = systemBack,
   fixture,
 }: {
   operatorId: string;
   /** Djelatnosti, under which the tool stands. */
-  back?: AdminToolBack;
   notices: NoticeStatus | null;
   fixture?: {
     fileName: string;
@@ -300,9 +300,8 @@ export function PreregistrationImport({
       : `${t("Email")} · ${mail.name}`;
   };
   return (
-    <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="preregistrations">
-      <ScreenBar title={t("Pretprijave")} backHref={back.href} backLabel={t(back.label)} />
-      <p className={rowStyles.lead}>
+    <AdminScreen design="preregistrations">
+      <p className={panel.lead}>
         {t(
           "Svaka osoba iz datoteke dobija odobren nalog i objavljenu djelatnost. Do otvaranja djelatnosti vidi samo administracija i niko drugi ne ulazi.",
         )}
@@ -711,6 +710,6 @@ export function PreregistrationImport({
           </p>
         )}
       </details>
-    </main>
+    </AdminScreen>
   );
 }

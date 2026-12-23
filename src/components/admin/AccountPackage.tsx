@@ -61,7 +61,7 @@ function limitLabel(id: PackageId) {
   return limit === 1 ? "1 djelatnost" : `do ${limit} djelatnosti`;
 }
 
-function PackageDialog({
+export function PackageDialog({
   actorId,
   id,
   onAccessDenied,

@@ -9,7 +9,6 @@ import {
   adminAccountQuery,
   readAdminAccountPage,
 } from "../../lib/admin-accounts";
-import { adminSectionPath } from "../../lib/admin-navigation";
 import { adminActorRequest, responseData } from "../../lib/admin-responses";
 import { msg } from "../../lib/i18n/translate";
 import {
@@ -21,12 +20,13 @@ import {
   moderationPaths,
 } from "../../lib/moderation";
 import { withRequestTimeout } from "../../lib/timeout-signal";
+import { AdminScreen } from "../admin/AdminScreen";
 import table from "../admin/admin-table.module.css";
 import investor from "../admin/investor-applications.module.css";
 import { ConfirmButton } from "../ConfirmButton";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
-import { Row, RowGroup, RowPill, rowStyles, ScreenBar } from "../ui/Rows";
+import { Row, RowGroup, RowPill } from "../ui/Rows";
 import { Switch } from "../ui/Switch";
 import { moderationErrorText } from "./errors";
 import styles from "./moderation.module.css";
@@ -76,12 +76,7 @@ export function InspectorList({
   }
   const marked = new Set(inspectors.map((inspector) => inspector.id));
   return (
-    <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="inspectors">
-      <ScreenBar
-        title={t("Inspektori")}
-        backHref={adminSectionPath("rules")}
-        backLabel={t("Prijave i pravila")}
-      />
+    <AdminScreen design="inspectors">
       {/* As drawn on "Računar": the inspectors in one table, each opening its own screen. */}
       <ul className={`${table.box} ${table.inset}`} aria-label={t("Inspektori")}>
         <li className={`${table.tr} ${table.th}`} aria-hidden="true">
@@ -165,7 +160,7 @@ export function InspectorList({
         </RowGroup>
       )}
       <p className={styles.note}>{t(note)}</p>
-    </main>
+    </AdminScreen>
   );
 }
 
@@ -247,12 +242,11 @@ export function InspectorEditor({ account }: { account: InspectorAccount }) {
   }
   const canMark = account.eligible || account.marked;
   return (
-    <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="inspector">
-      <ScreenBar
-        title={t("Nalog")}
-        backHref={moderationPaths.inspectors}
-        backLabel={t("Inspektori")}
-      />
+    <AdminScreen
+      title={t("Nalog")}
+      back={{ href: moderationPaths.inspectors, label: t("Inspektori") }}
+      design="inspector"
+    >
       <div className={styles.who}>
         <span className={styles.avatar} aria-hidden="true">
           {account.initials}
@@ -373,6 +367,6 @@ export function InspectorEditor({ account }: { account: InspectorAccount }) {
         </div>
       )}
       <p className={styles.note}>{t(note)}</p>
-    </main>
+    </AdminScreen>
   );
 }

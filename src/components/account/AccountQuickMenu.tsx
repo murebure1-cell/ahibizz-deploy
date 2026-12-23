@@ -1,17 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { type ReactNode, useCallback, useState } from "react";
+import { type ReactNode, useCallback } from "react";
 import { accountShortcuts as path } from "../../lib/account-shortcuts";
 import { type ActivityRow, activityTarget } from "../../lib/activity";
 import { inboxShows } from "../../lib/arrivals";
 import type { HeaderMenuAccount } from "../../lib/header-access";
 import type { NavigationDestination } from "../../lib/header-navigation";
 import { msg } from "../../lib/i18n/translate";
-import { forgetRememberedArea } from "../../lib/location-area-storage";
-import { clearBrowserMessagingRecovery } from "../../lib/messaging-recovery-storage";
 import { moderationPaths } from "../../lib/moderation";
-import { useAppAppearance } from "../appearance/AppAppearance";
 import { Icon } from "../Icon";
 import { LanguagePicker } from "../i18n/LanguagePicker";
 import { useT } from "../i18n/LocaleProvider";
@@ -20,6 +17,7 @@ import { AccountSwitch } from "./AccountSwitch";
 import styles from "./account-quick-menu.module.css";
 import { useActivityWatch } from "./activity-watch";
 import { UnreadDot } from "./UnreadDot";
+import { useSignOut } from "./use-sign-out";
 
 type QuickMenuProps = {
   account: HeaderMenuAccount;
@@ -211,42 +209,19 @@ export function AccountMenuFooter({
   close: () => void;
 }) {
   const t = useT();
-  const { resetAppearance } = useAppAppearance();
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-  async function logout() {
-    if (saving) return;
-    setSaving(true);
-    setError("");
-    try {
-      const response = await fetch("/api/auth/sign-out", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: "{}",
-      });
-      if (!response.ok || (await response.json()).ok !== true) throw new Error("logout");
-      clearBrowserMessagingRecovery(account.id);
-      forgetRememberedArea();
-      resetAppearance();
-      close();
-      window.location.assign("/prijava");
-    } catch {
-      setError(t("Odjava nije uspjela. Pokušaj ponovo."));
-      setSaving(false);
-    }
-  }
+  const { leaving, failed, signOut } = useSignOut(account.id);
   return (
     <div className={styles.preferences}>
       <LanguagePicker className={styles.language} />
       <button
         type="button"
         className={styles.logout}
-        disabled={saving}
-        onClick={() => void logout()}
+        disabled={leaving}
+        onClick={() => void signOut().then((left) => left && close())}
       >
         <Icon name="external" /> {t("Odjavi se")}
       </button>
-      {error && <p role="alert">{error}</p>}
+      {failed && <p role="alert">{t("Odjava nije uspjela. Pokušaj ponovo.")}</p>}
     </div>
   );
 }

@@ -1,10 +1,10 @@
 import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { AdminScreen } from "../../../../components/admin/AdminScreen";
 import { ReelManager } from "../../../../components/reels/ReelManager";
 import styles from "../../../../components/reels/reels.module.css";
-import { ScreenBar } from "../../../../components/ui/Rows";
-import { adminSectionPath } from "../../../../lib/admin-navigation";
+import { contentBack } from "../../../../lib/admin-navigation";
 import { AccountAccessError } from "../../../../server/auth/accounts";
 import { getTranslator } from "../../../../server/i18n";
 import { requireOpen } from "../../../../server/opening-gate";
@@ -19,7 +19,7 @@ export default async function ReelModerationPage({
   searchParams: Promise<{ stranica?: string | string[] }>;
 }) {
   await requireOpen();
-  const [{ stranica }, t] = await Promise.all([searchParams, getTranslator()]);
+  const [{ stranica }, _t] = await Promise.all([searchParams, getTranslator()]);
   const page =
     typeof stranica === "string" && /^[1-9]\d{0,2}$/.test(stranica) ? Number(stranica) : 1;
   const list = await manageReels(await headers(), true, (page - 1) * 30).catch((error: unknown) => {
@@ -30,12 +30,7 @@ export default async function ReelModerationPage({
     return null;
   });
   return (
-    <main id="glavni-sadrzaj" className={styles.page}>
-      <ScreenBar
-        title="Pregled reelova"
-        backHref={adminSectionPath("content")}
-        backLabel={t("Sadržaj")}
-      />
+    <AdminScreen title="Reels" back={contentBack}>
       {list ? (
         <ReelManager
           key={list.accountId}
@@ -56,6 +51,6 @@ export default async function ReelModerationPage({
           )}
         </nav>
       )}
-    </main>
+    </AdminScreen>
   );
 }

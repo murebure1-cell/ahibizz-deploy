@@ -2,9 +2,9 @@ import Form from "next/form";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import admin from "../../../../components/admin/admin-screens.module.css";
-import { rowStyles, ScreenBar } from "../../../../components/ui/Rows";
-import { adminMailPath, adminSectionPath } from "../../../../lib/admin-navigation";
+import { AdminScreen } from "../../../../components/admin/AdminScreen";
+import { panel } from "../../../../components/ui/Panel";
+import { adminMailPath, systemBack } from "../../../../lib/admin-navigation";
 import { readEligibleNavigationRole } from "../../../../lib/session-navigation";
 import {
   AccountAccessError,
@@ -36,19 +36,14 @@ export default async function AdminMailPage({
     if (error instanceof AccountAccessError && [401, 403].includes(error.status)) redirect(login);
   }
   if (profile && readEligibleNavigationRole(profile) !== "owner") redirect("/nalog");
-  const t = await getTranslator();
+  const _t = await getTranslator();
   if (!profile) {
     return (
-      <main id="glavni-sadrzaj" className={rowStyles.screen}>
-        <ScreenBar
-          title="Email poruke"
-          backHref={adminSectionPath("system")}
-          backLabel={t("Alati")}
-        />
-        <p className={rowStyles.lead} role="alert">
+      <AdminScreen title="Pregled emailova" back={systemBack}>
+        <p className={panel.lead} role="alert">
           Administracija trenutno nije dostupna. <Link href={login}>Na prijavu</Link>
         </p>
-      </main>
+      </AdminScreen>
     );
   }
 
@@ -63,13 +58,8 @@ export default async function AdminMailPage({
   const groups = [...new Set(mailExamples.map((example) => example.group))];
 
   return (
-    <main id="glavni-sadrzaj" className={admin.wide}>
-      <ScreenBar
-        title="Email poruke"
-        backHref={adminSectionPath("system")}
-        backLabel={t("Alati")}
-      />
-      <div className={`${styles.page} ${admin.flush}`}>
+    <AdminScreen title="Pregled emailova" back={systemBack}>
+      <div>
         <Form action={adminMailPath} scroll={false} className={styles.picker}>
           <label htmlFor="mail-example">Vrsta poruke</label>
           <div className={styles.controls}>
@@ -152,6 +142,6 @@ export default async function AdminMailPage({
           </section>
         </div>
       </div>
-    </main>
+    </AdminScreen>
   );
 }

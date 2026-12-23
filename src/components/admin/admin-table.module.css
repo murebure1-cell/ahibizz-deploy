@@ -146,13 +146,13 @@
 }
 /* A table inside a list screen stands on the same inset as its groups. */
 .inset {
-  margin: 20px var(--rows-inset, var(--space-4)) 0;
+  margin: var(--rows-gap, 20px) var(--rows-inset, var(--space-4)) 0;
 }
 /* One search row under a table, as drawn: the field and its button side by side. */
 .searchRow {
   display: flex;
   gap: 10px;
-  margin: 14px var(--rows-inset, var(--space-4)) 0;
+  margin: var(--rows-gap, 14px) var(--rows-inset, var(--space-4)) 0;
 }
 .searchRow input {
   flex: 1;

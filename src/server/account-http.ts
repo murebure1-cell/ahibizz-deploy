@@ -68,13 +68,7 @@ export function createAccountHttpHandler({
           return reply(await service.businessToday(request.headers, id));
         }
         if (pathname === "/api/admin/today" && !url.search)
-          return reply({ queues: await service.adminToday(request.headers) });
-        if (pathname === "/api/admin/overview" && !url.search)
-          return reply({ overview: await service.adminOverview(request.headers) });
-        if (pathname === "/api/admin/decisions" && !url.search)
-          return reply({ decisions: await service.adminDecisions(request.headers) });
-        if (pathname === "/api/admin/alerts" && !url.search)
-          return reply({ alerts: await service.adminAlerts(request.headers) });
+          return reply(await service.adminToday(request.headers));
         if (pathname === "/api/admin/clanarine") {
           const download = url.search === "?izvoz=csv";
           if (url.search && !download) throw new AccountAccessError(400, "INVALID_ACCOUNT_QUERY");

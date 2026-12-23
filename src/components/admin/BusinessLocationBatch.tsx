@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { type AdminToolBack, businessesBack } from "../../lib/admin-navigation";
+import { mapBack } from "../../lib/admin-navigation";
 import { AdminRequestError } from "../../lib/admin-responses";
 import { type ImportStorage, importActor } from "../../lib/business-import";
 import {
@@ -20,8 +20,7 @@ import {
 } from "../../lib/business-location-batch";
 import { accountDate } from "../../lib/display-date";
 import { useT } from "../i18n/LocaleProvider";
-import { ScreenBar } from "../ui/Rows";
-import admin from "./admin-screens.module.css";
+import { AdminScreen } from "./AdminScreen";
 import styles from "./business-import.module.css";
 import { FilePicker } from "./FilePicker";
 
@@ -43,13 +42,11 @@ function errorText(error: unknown): string {
 export function BusinessLocationBatch({
   expectedAccountId,
   apiFactory = locationBatchClient,
-  back = businessesBack,
   storage: suppliedStorage,
   lock = browserLocationBatchLock,
 }: {
   expectedAccountId: string;
   /** Djelatnosti, under which the tool stands. */
-  back?: AdminToolBack;
   apiFactory?: (actor: string, signal: AbortSignal) => LocationBatchApi;
   storage?: ImportStorage;
   lock?: typeof browserLocationBatchLock;
@@ -61,7 +58,7 @@ export function BusinessLocationBatch({
     [denied, setDenied] = useState(false),
     [error, setError] = useState(""),
     [fileName, setFileName] = useState("");
-  const t = useT();
+  const _t = useT();
   const controller = useRef<AbortController | null>(null),
     generation = useRef(0),
     running = useRef(false),
@@ -223,9 +220,8 @@ export function BusinessLocationBatch({
     }
   }
   return (
-    <main id="glavni-sadrzaj" className={admin.wide}>
-      <ScreenBar title="Lokacije djelatnosti" backHref={back.href} backLabel={t(back.label)} />
-      <div className={`${styles.layout} ${admin.flush}`}>
+    <AdminScreen title="Lokacije iz datoteke" back={mapBack}>
+      <div className={styles.layout}>
         <section className={styles.panel}>
           <label className={styles.label} htmlFor="location-batch-file">
             Pregledane lokacije
@@ -325,6 +321,6 @@ export function BusinessLocationBatch({
           </section>
         )}
       </div>
-    </main>
+    </AdminScreen>
   );
 }

@@ -134,4 +134,5 @@ export const migrationVersions = [
   "0131_sponsored_reach.sql",
   "0132_system_watch.sql",
   "0133_indexes_and_reel_views.sql",
+  "0134_member_notes_and_answers.sql",
 ];

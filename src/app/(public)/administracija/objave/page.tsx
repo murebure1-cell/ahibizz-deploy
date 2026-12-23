@@ -1,11 +1,12 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { CSSProperties } from "react";
+import { AdminScreen } from "../../../../components/admin/AdminScreen";
 import table from "../../../../components/admin/admin-table.module.css";
 import { CopyPostText } from "../../../../components/marketing/CopyPostText";
 import styles from "../../../../components/marketing/social-posts.module.css";
-import { rowStyles, ScreenBar } from "../../../../components/ui/Rows";
-import { adminSectionPath } from "../../../../lib/admin-navigation";
+import { panel } from "../../../../components/ui/Panel";
+import { contentBack } from "../../../../lib/admin-navigation";
 import { bosnianDateTime } from "../../../../lib/display-date";
 import { msg } from "../../../../lib/i18n/translate";
 import { socialPostsAdminPath } from "../../../../lib/social-posts";
@@ -66,12 +67,7 @@ export default async function SocialPostsAdminPage({
     if (error instanceof AccountAccessError && error.status === 403) redirect("/nalog");
   }
   return (
-    <main id="glavni-sadrzaj" className={rowStyles.screen}>
-      <ScreenBar
-        title={t("Objave za mreže")}
-        backHref={adminSectionPath("content")}
-        backLabel={t("Sadržaj")}
-      />
+    <AdminScreen title={t("Objave za mreže")} back={contentBack}>
       {!data ? (
         <p className={styles.notice} data-bad="" role="alert">
           {t(
@@ -80,7 +76,7 @@ export default async function SocialPostsAdminPage({
         </p>
       ) : (
         <>
-          <p className={rowStyles.lead}>
+          <p className={panel.lead}>
             {t(
               "Objave koje su vlasnici odobrili. Kopiraj tekst, preuzmi sliku, objavi na AhiBizz Facebooku i Instagramu, pa označi kao objavljeno. Čeka vlasnike: {count}.",
               { count: data.waiting },
@@ -174,6 +170,6 @@ export default async function SocialPostsAdminPage({
           </ul>
         </>
       )}
-    </main>
+    </AdminScreen>
   );
 }

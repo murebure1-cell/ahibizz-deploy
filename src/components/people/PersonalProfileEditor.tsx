@@ -16,12 +16,13 @@ import {
   type PersonalProfileFields,
   profileCountries,
   profileImageUrl,
+  profileInitials,
   type WorkStatus,
   workStatusLabels,
 } from "../../lib/people";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
-import { personalProfileImage, profileInitials } from "./PersonalProfileCard";
+import { personalProfileImage } from "./PersonalProfileCard";
 import styles from "./profile.module.css";
 
 type Props = {

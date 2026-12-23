@@ -1,11 +1,11 @@
-import { adminSectionPath } from "../../lib/admin-navigation";
 import { bosnianDateTime } from "../../lib/display-date";
 import { msg } from "../../lib/i18n/translate";
 import { countryLabel } from "../../lib/people";
 import { reachNames } from "../../lib/sponsored";
 import { getLocale, getTranslator } from "../../server/i18n";
 import type { PendingBanner } from "../../server/promotions/sponsored";
-import { rowStyles, ScreenBar } from "../ui/Rows";
+import { panel } from "../ui/Panel";
+import { AdminScreen } from "./AdminScreen";
 import styles from "./home-banner-admin.module.css";
 import own from "./sponsored-admin.module.css";
 
@@ -35,12 +35,7 @@ export async function SponsoredBannersAdmin({
   const [t, locale] = await Promise.all([getTranslator(), getLocale()]);
   const shown = notice ? notices[notice] : undefined;
   return (
-    <main id="glavni-sadrzaj" className={rowStyles.screen}>
-      <ScreenBar
-        title={t("Sponzorisani baneri")}
-        backHref={adminSectionPath("memberships")}
-        backLabel={t("Članarine i brojke")}
-      />
+    <AdminScreen>
       {!data ? (
         <p className={styles.notice} data-bad="" role="alert">
           {t(
@@ -49,7 +44,7 @@ export async function SponsoredBannersAdmin({
         </p>
       ) : (
         <>
-          <p className={rowStyles.lead}>
+          <p className={panel.lead}>
             {t(
               "Baner plaćen Ahi kreditima stoji na početnoj tek kad ga odobriš. Odbijen baner vraća kredite vlasniku.",
             )}
@@ -64,7 +59,7 @@ export async function SponsoredBannersAdmin({
             </p>
           )}
           {data.banners.length === 0 ? (
-            <p className={rowStyles.lead}>{t("Nijedan baner ne čeka odobrenje.")}</p>
+            <p className={panel.lead}>{t("Nijedan baner ne čeka odobrenje.")}</p>
           ) : (
             /* As drawn on "Računar": the banners as cards, picture first, the decision under it. */
             <ul className={own.grid} aria-label={t("Čekaju odobrenje")}>
@@ -116,6 +111,6 @@ export async function SponsoredBannersAdmin({
           )}
         </>
       )}
-    </main>
+    </AdminScreen>
   );
 }

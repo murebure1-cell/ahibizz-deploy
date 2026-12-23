@@ -3,7 +3,7 @@
  * and the rows are the list screens' own (ui/rows.module.css); this holds the rest.
  */
 .notice {
-  margin: 14px 20px 0;
+  margin: var(--rows-gap, 14px) var(--rows-inset, 20px) 0;
   padding: 10px 14px;
   border-radius: var(--ui-radius-sm);
   background: var(--ui-success-soft);
@@ -21,7 +21,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 14px 20px 0;
+  padding: var(--rows-gap, 14px) var(--rows-inset, 20px) 0;
 }
 .states a,
 .pages a {
@@ -50,21 +50,21 @@
 }
 .empty {
   margin: 0;
-  padding: 18px 24px 0;
+  padding: var(--rows-gap, 18px) var(--rows-inset, 24px) 0;
   color: var(--ui-muted);
   font-size: 14px;
   line-height: 20px;
 }
 .link {
   margin: 0;
-  padding: 6px 24px 0;
+  padding: var(--rows-gap, 6px) var(--rows-inset, 24px) 0;
 }
 .form,
 .remove {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin: 18px 20px 0;
+  margin: var(--rows-gap, 18px) var(--rows-inset, 20px) 0;
   padding: 16px;
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius-lg);
@@ -150,7 +150,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin: 14px 20px 0;
+  margin: var(--rows-gap, 14px) var(--rows-inset, 20px) 0;
 }
 .search label {
   color: var(--ui-muted);

@@ -1,15 +1,17 @@
 "use client";
 
+import Link from "next/link";
 import type { CSSProperties } from "react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { adminSectionPath } from "../../lib/admin-navigation";
+import { contentPaths } from "../../lib/admin-navigation";
 import {
   AdminRequestError,
   adminActorRequest,
   record,
   responseData,
 } from "../../lib/admin-responses";
-import { rowStyles, ScreenBar } from "../ui/Rows";
+import { panel } from "../ui/Panel";
+import { AdminScreen } from "./AdminScreen";
 import table from "./admin-table.module.css";
 import styles from "./business-category.module.css";
 
@@ -132,13 +134,14 @@ export function BusinessCategory({ operatorId }: { operatorId: string }) {
     (business) => !onlyBare || !business.subcategoryId || saved === business.id,
   );
   return (
-    <main id="glavni-sadrzaj" className={rowStyles.screen}>
-      <ScreenBar
-        title="Kategorije djelatnosti"
-        backHref={adminSectionPath("businesses")}
-        backLabel="Djelatnosti"
-      />
-      <p className={rowStyles.lead}>
+    <AdminScreen
+      tools={
+        <Link href={contentPaths.categories} prefetch={false} className={panel.quiet}>
+          Uredi kategorije
+        </Link>
+      }
+    >
+      <p className={panel.lead}>
         Promijeni kategoriju ili potkategoriju objavljene djelatnosti. Vlasnik ne dobija poruku.
       </p>
       <form
@@ -173,9 +176,9 @@ export function BusinessCategory({ operatorId }: { operatorId: string }) {
           {error}
         </p>
       )}
-      {businesses === null && !error && <p className={rowStyles.lead}>Učitavanje…</p>}
+      {businesses === null && !error && <p className={panel.lead}>Učitavanje…</p>}
       {businesses !== null && shown.length === 0 && (
-        <p className={rowStyles.lead}>Nema djelatnosti za prikaz.</p>
+        <p className={panel.lead}>Nema djelatnosti za prikaz.</p>
       )}
       {/* As drawn on "Računar": one table, the category and subcategory chosen in the row. */}
       <ul className={`${table.box} ${table.inset}`}>
@@ -233,6 +236,6 @@ export function BusinessCategory({ operatorId }: { operatorId: string }) {
           </li>
         ))}
       </ul>
-    </main>
+    </AdminScreen>
   );
 }

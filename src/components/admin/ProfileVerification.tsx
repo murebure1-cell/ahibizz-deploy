@@ -49,7 +49,7 @@ export function ProfileVerification(props: Props) {
         Verifikacija profila
       </button>
       {open && (
-        <DecisionDialog
+        <VerificationDialog
           key={`${props.actorId}/${props.kind}/${props.id}`}
           {...props}
           close={() => setOpen(false)}
@@ -59,7 +59,7 @@ export function ProfileVerification(props: Props) {
   );
 }
 
-function DecisionDialog({
+export function VerificationDialog({
   actorId,
   kind,
   id,

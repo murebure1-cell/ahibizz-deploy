@@ -83,7 +83,22 @@ export function supportScreenTitle(subject: SupportSubject): string {
 /** What the owner reads once his appeal against a warning is received. */
 export const appealSentMessage = msg("Žalba je zaprimljena. Odgovor stiže na email.");
 
-/** The heading of one request in the administration's queue: an appeal is named as one. */
-export function supportQueueHeading(subject: SupportSubject): string {
-  return subject === "warning" ? supportScreenTitle(subject) : supportSubjects[subject];
-}
+/** What one request is, in the administration's list: who asks, or what was reported. */
+const caseTitles: Record<SupportSubject, (name: string) => string> = {
+  help: (name) => `${name} pita za pomoć`,
+  verification: (name) => `${name} traži verifikaciju`,
+  deletion: (name) => `${name} traži brisanje naloga`,
+  // An appeal is named as one (the owner's decisions of 2026-12-01 and 2026-12-02).
+  warning: () => supportScreenTitle("warning"),
+  person: () => "Prijavljena osoba",
+  business: () => "Prijavljena djelatnost",
+  review: () => "Prijavljena recenzija",
+  conversation: () => "Prijavljen razgovor",
+  reel: () => "Prijavljen Reel",
+  reel_comment: () => "Prijavljen komentar na Reel",
+  job_ad: () => "Prijavljen oglas za posao",
+  job_profile: () => "Prijavljen profil za posao",
+  partner_rating: () => "Prijavljena ocjena partnera",
+};
+export const supportCaseTitle = (subject: SupportSubject, name: string): string =>
+  caseTitles[subject](name);

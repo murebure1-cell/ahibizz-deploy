@@ -6,7 +6,7 @@
 .items {
   display: grid;
   gap: var(--space-3);
-  padding: var(--space-4) var(--rows-inset, var(--space-4)) 0;
+  padding: var(--rows-gap, var(--space-4)) var(--rows-inset, var(--space-4)) 0;
 }
 .item {
   display: grid;
@@ -52,7 +52,7 @@
 }
 /* A state line at the top of the list: done in accent, a problem in the danger colour. */
 .notice {
-  margin: var(--space-4) var(--rows-inset, var(--space-4)) 0;
+  margin: var(--rows-gap, var(--space-4)) var(--rows-inset, var(--space-4)) 0;
   padding: var(--space-3) var(--space-4);
   border-radius: var(--ui-radius-md);
   background: var(--ui-accent-soft);

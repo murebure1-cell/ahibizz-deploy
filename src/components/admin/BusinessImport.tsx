@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { type AdminToolBack, businessesBack } from "../../lib/admin-navigation";
 import { AdminRequestError } from "../../lib/admin-responses";
 import {
   BusinessImportError,
@@ -25,8 +24,7 @@ import {
   runBusinessImport,
 } from "../../lib/business-import-runner";
 import { useT } from "../i18n/LocaleProvider";
-import { ScreenBar } from "../ui/Rows";
-import admin from "./admin-screens.module.css";
+import { AdminScreen } from "./AdminScreen";
 import styles from "./business-import.module.css";
 import { FilePicker } from "./FilePicker";
 
@@ -55,13 +53,11 @@ function failureText(error: unknown): string {
 export function BusinessImport({
   expectedAccountId,
   apiFactory = businessImportClient,
-  back = businessesBack,
   storage: suppliedStorage,
   lock = browserImportLock,
 }: {
   expectedAccountId: string;
   /** Djelatnosti, under which the tool stands. */
-  back?: AdminToolBack;
   apiFactory?: (actor: string, signal: AbortSignal) => ImportApi;
   storage?: ImportStorage;
   lock?: ImportLock;
@@ -73,7 +69,7 @@ export function BusinessImport({
     [error, setError] = useState(""),
     [denied, setDenied] = useState(false),
     [selectedName, setSelectedName] = useState("");
-  const t = useT();
+  const _t = useT();
   const input = useRef<HTMLInputElement>(null),
     controller = useRef<AbortController | null>(null),
     generation = useRef(0),
@@ -244,9 +240,8 @@ export function BusinessImport({
   const finished =
     !!file && !!journal && journal.rows.every((r) => ["done", "existing"].includes(r.stage));
   return (
-    <main id="glavni-sadrzaj" className={admin.wide}>
-      <ScreenBar title="Uvoz djelatnosti" backHref={back.href} backLabel={t(back.label)} />
-      <div className={`${styles.layout} ${admin.flush}`}>
+    <AdminScreen>
+      <div className={styles.layout}>
         <section className={styles.panel} aria-label="Pripremljeni javni podaci">
           <label className={styles.label} htmlFor="business-import-file">
             Pripremljena JSON datoteka
@@ -376,6 +371,6 @@ export function BusinessImport({
           </>
         )}
       </div>
-    </main>
+    </AdminScreen>
   );
 }

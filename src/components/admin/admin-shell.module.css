@@ -1,288 +1,190 @@
-/* The wide web administration: a fixed sidebar and a wide working area (drawn 2026-11-30). */
+/*
+ * The one frame of the administration (drawings approved on 2026-12-23): on a computer a sidebar
+ * of 252 px beside the working area, without a bar above; on a phone a floating dock of five. The
+ * site's own header and footer are hidden around it (globals.css).
+ */
 .layout {
   display: grid;
-  grid-template-columns: 264px minmax(0, 1fr);
+  grid-template-columns: 252px minmax(0, 1fr);
   align-items: start;
   min-height: 100dvh;
 }
-
 .sidebar {
   position: sticky;
   top: 0;
   display: flex;
-  flex-direction: column;
-  height: 100dvh;
-  padding: 22px 14px 16px;
   box-sizing: border-box;
-  overflow-y: auto;
-  border-right: 1px solid var(--ui-border);
-  background: var(--ui-surface);
-}
-
-.identity {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-md);
-}
-.identity > span:first-child {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--ui-inverse);
-  color: var(--ui-on-inverse);
-}
-.identity svg {
-  width: 18px;
-  height: 18px;
-}
-.identity > span:last-child {
-  display: flex;
-  min-width: 0;
+  height: 100dvh;
   flex-direction: column;
+  gap: 20px;
+  padding: 24px 14px 18px;
+  overflow-y: auto;
+  background: var(--ui-side);
 }
-.identity strong {
-  overflow-wrap: anywhere;
-  font-size: 14px;
-  line-height: 18px;
+.logo {
+  align-self: flex-start;
+  padding: 0 12px;
+  border-radius: 8px;
+  color: var(--ui-text);
+  font-size: 22px;
+  line-height: 26px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  text-decoration: none;
+}
+.logo b {
+  color: var(--ui-accent);
   font-weight: 800;
 }
-.identity small {
-  color: var(--ui-muted);
-  font-size: 12px;
-  line-height: 16px;
-}
-
-.toggle {
-  display: none;
-}
-
 .nav {
   display: flex;
-  flex: 1;
   flex-direction: column;
   gap: 2px;
-  margin-top: 8px;
 }
 .nav a {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 50px;
-  padding: 6px 12px;
-  box-sizing: border-box;
-  border-radius: 14px;
-  color: var(--ui-text);
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  color: var(--ui-text-secondary);
+  font-size: 15px;
+  font-weight: 600;
   text-decoration: none;
   transition: background-color var(--motion-fast) var(--ease-out);
 }
-.nav a > svg {
-  flex: none;
-  width: 19px;
-  height: 19px;
+.nav svg {
   color: var(--ui-muted);
 }
-.nav a:hover {
-  background: var(--ui-surface-hover);
+.nav a > span {
+  flex: 1;
 }
-.nav a:focus-visible {
-  outline: 2px solid var(--ui-focus);
-  outline-offset: 2px;
+.nav a > b {
+  color: var(--ui-muted);
+  font-size: 14px;
+  font-weight: 600;
 }
 .nav a[aria-current="page"] {
-  background: var(--ui-accent-soft);
-  color: var(--ui-accent-text);
+  background: var(--ui-surface-hover);
+  color: var(--ui-text);
+  font-weight: 700;
 }
-.nav a[aria-current="page"] > svg,
-.nav a[aria-current="page"] small {
-  color: var(--ui-accent-text);
+.nav a[aria-current="page"] > svg {
+  color: var(--ui-accent);
 }
-.itemText {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  flex-direction: column;
+.nav a[aria-current="page"] > b {
+  color: var(--ui-text);
 }
-.itemText > span {
-  font-size: 14px;
-  line-height: 19px;
-  font-weight: 650;
-}
-.nav a[aria-current="page"] .itemText > span {
-  font-weight: 800;
-}
-.itemText small {
-  color: var(--ui-muted);
-  font-size: 12px;
-  line-height: 16px;
-}
-.count {
-  display: grid;
-  flex: none;
-  place-items: center;
-  min-width: 24px;
-  height: 22px;
-  padding: 0 7px;
-  box-sizing: border-box;
-  border-radius: 999px;
-  background: var(--ui-accent);
-  color: var(--ui-on-accent);
-  font-size: 12px;
-  font-weight: 800;
-}
-.alertCount {
-  flex: none;
-  padding: 0 8px 0 7px;
-  border-radius: 999px;
-  background: var(--ui-danger-soft);
-  color: var(--ui-danger);
-  font-size: 12px;
-  font-weight: 800;
-  line-height: 22px;
-}
-
-.foot {
-  padding-top: 12px;
-  border-top: 1px solid var(--ui-border);
-}
-.switch {
+.account {
   display: flex;
   align-items: center;
   gap: 10px;
   width: 100%;
-  min-height: 44px;
-  padding: 0 12px;
+  margin-top: auto;
+  padding: 8px 12px;
   border: 0;
-  border-radius: var(--ui-radius-sm);
+  border-radius: 12px;
   background: transparent;
   color: var(--ui-text);
   font: inherit;
-  font-size: 14px;
-  font-weight: 650;
+  text-align: start;
   cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-out);
 }
-.switch:hover {
-  background: var(--ui-surface-hover);
-}
-
-.content {
+.account > span:last-child {
+  display: flex;
   min-width: 0;
-  padding: 26px 32px 64px;
+  flex-direction: column;
+}
+.account strong {
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 19px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.account small {
+  color: var(--ui-muted);
+  font-size: 12px;
+  line-height: 17px;
+  font-weight: 500;
+}
+@media (hover: hover) and (pointer: fine) {
+  .nav a:not([aria-current="page"]):hover,
+  .account:hover {
+    background: var(--ui-hover);
+  }
+}
+.content {
+  /* The pages that still stand in the phone's own screen use the whole working area. */
+  --screen-width: 1120px;
+  --screen-inline: 0;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 34px 44px 44px;
 }
 
-.bell {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 1px solid var(--ui-border);
-  border-radius: 50%;
-  background: var(--ui-surface);
-  color: var(--ui-text);
-  cursor: pointer;
+.dock {
+  display: none;
 }
-.bell > svg {
-  width: 20px;
-  height: 20px;
-}
-.bellCount {
-  position: absolute;
-  top: -4px;
-  right: -4px;
-  display: grid;
-  place-items: center;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 5px;
-  box-sizing: border-box;
-  border-radius: 999px;
-  background: var(--ui-danger);
-  color: var(--ui-surface);
-  font-size: 11px;
-  font-weight: 800;
-}
-.bellRing {
-  position: absolute;
-  inset: 0;
-  border-radius: 999px;
-  background: var(--ui-danger);
-  z-index: -1;
+:is(.logo, .nav a, .account, .dock a):focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
 }
 
 @media (max-width: 900px) {
   .layout {
-    grid-template-columns: minmax(0, 1fr);
+    display: block;
   }
   .sidebar {
-    position: static;
-    height: auto;
-    padding: 14px 16px;
-    border-right: 0;
-    border-bottom: 1px solid var(--ui-border);
-  }
-  .identity {
-    margin-top: 12px;
-  }
-  .toggle {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 44px;
-    margin-top: 10px;
-    padding: 0 14px;
-    border: 1px solid var(--ui-border);
-    border-radius: var(--ui-radius-sm);
-    background: var(--ui-surface);
-    color: var(--ui-text);
-    font: inherit;
-    font-weight: 700;
-    cursor: pointer;
-  }
-  .toggle svg {
-    width: 18px;
-    height: 18px;
-  }
-  .toggleCount {
-    margin-left: auto;
-    padding: 0 8px;
-    border-radius: 999px;
-    background: var(--ui-danger-soft);
-    color: var(--ui-danger);
-    font-size: 12px;
-    line-height: 22px;
-  }
-  .nav[data-open="false"] {
     display: none;
-  }
-  .foot {
-    margin-top: 8px;
   }
   .content {
-    padding: 18px 16px 56px;
+    padding: max(20px, env(safe-area-inset-top, 0px)) 16px
+      calc(110px + env(safe-area-inset-bottom, 0px));
   }
-}
-
-/* Around a tool page (AdminToolFrame) the sidebar is for a computer only: on a phone and a small
-   tablet the page stands exactly as it did, with its own way back. */
-.layout[data-admin-tools] > .content {
-  padding: 0 var(--space-8) var(--space-10);
-}
-@media (max-width: 900px) {
-  .layout[data-admin-tools] {
-    display: block;
-    min-height: 0;
+  .dock {
+    position: fixed;
+    z-index: 20;
+    inset-inline: 16px;
+    bottom: max(22px, env(safe-area-inset-bottom, 0px));
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    max-width: 460px;
+    height: 60px;
+    margin-inline: auto;
+    border-radius: 30px;
+    background: var(--ui-dock);
+    box-shadow: 0 12px 32px var(--ui-shadow);
   }
-  .layout[data-admin-tools] > .sidebar {
-    display: none;
+  /* While something is being typed the phone's keyboard needs the room. */
+  .layout:has(:is(textarea, input:not([type="checkbox"], [type="radio"], [type="file"])):focus)
+    > .dock {
+    visibility: hidden;
   }
-  .layout[data-admin-tools] > .content {
-    padding: 0;
+  .dock a {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    color: var(--ui-muted);
+  }
+  .dock a[aria-current="page"] {
+    color: var(--ui-accent);
+  }
+  .dock i {
+    position: absolute;
+    top: 10px;
+    inset-inline-end: 10px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ui-danger);
   }
 }
 
@@ -296,120 +198,4 @@
   clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
-}
-
-/*
- * On a computer (drawing "Računar", 2026-12-16): the administration's own top bar in place of the
- * site's header, "ahibizz. | Administracija" with the account and "Moj profil"; the sidebar lies
- * on the page's ground, items without icons, and the account card and switch move to the bar.
- */
-.topbar {
-  display: none;
-}
-@media (min-width: 901px) {
-  .layout {
-    grid-template-rows: auto minmax(0, 1fr);
-  }
-  .topbar {
-    position: sticky;
-    z-index: 10;
-    top: 0;
-    grid-column: 1 / -1;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
-    height: 64px;
-    padding: 0 28px;
-    box-sizing: border-box;
-    border-bottom: 1px solid var(--ui-border);
-    background: var(--ui-surface);
-  }
-  .sidebar {
-    top: 64px;
-    height: calc(100dvh - 64px);
-    padding: 18px 12px;
-    background: transparent;
-  }
-  .identity,
-  .foot,
-  .nav a > svg {
-    display: none;
-  }
-  .nav {
-    margin-top: 0;
-  }
-  .nav a {
-    min-height: 54px;
-    padding: 0 14px;
-  }
-  .itemText > span {
-    font-size: 15px;
-    font-weight: 700;
-  }
-  .content {
-    padding: 28px 36px 64px;
-  }
-  /* The tool pages use the whole working area, from its start, as drawn. */
-  .layout[data-admin-tools] > .content {
-    --screen-width: 1120px;
-    --screen-inline: 0;
-    padding: 12px 36px var(--space-10);
-  }
-}
-.brand {
-  display: flex;
-  align-items: center;
-}
-.logo {
-  color: var(--ui-text);
-  font-size: 22px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  text-decoration: none;
-}
-.logo b {
-  color: var(--ui-accent);
-  font-weight: 800;
-}
-.area {
-  margin-left: 14px;
-  padding-left: 14px;
-  border-left: 1px solid var(--ui-border);
-  color: var(--ui-muted);
-  font-size: 13px;
-  font-weight: 700;
-}
-.topEnd {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.topName {
-  color: var(--ui-muted);
-  font-size: 13px;
-}
-.pill {
-  display: inline-flex;
-  align-items: center;
-  height: 38px;
-  padding: 0 16px;
-  box-sizing: border-box;
-  border: 1px solid var(--ui-border);
-  border-radius: 999px;
-  background: var(--ui-surface-soft);
-  color: var(--ui-text);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  text-decoration: none;
-  cursor: pointer;
-}
-.pill:hover {
-  background: var(--ui-surface-hover);
-}
-.pill:focus-visible,
-.logo:focus-visible {
-  outline: 2px solid var(--ui-focus);
-  outline-offset: 2px;
 }

@@ -1,4 +1,3 @@
-import { adminSectionPath } from "../../lib/admin-navigation";
 import {
   type HomeFeaturedAdmin,
   type HomeFeaturedCandidate,
@@ -9,7 +8,9 @@ import {
   homeFeaturedQueryMax,
 } from "../../lib/home-featured";
 import { getTranslator } from "../../server/i18n";
-import { RowPill, rowStyles, ScreenBar } from "../ui/Rows";
+import { panel } from "../ui/Panel";
+import { RowPill } from "../ui/Rows";
+import { AdminScreen } from "./AdminScreen";
 import table from "./admin-table.module.css";
 import banner from "./home-banner-admin.module.css";
 import styles from "./home-featured-admin.module.css";
@@ -56,12 +57,7 @@ export async function HomeFeaturedAdminScreen({
   const t = await getTranslator();
   const full = (data?.featured.length ?? 0) >= homeFeaturedLimit;
   return (
-    <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="home-featured-admin">
-      <ScreenBar
-        title={t("Istaknute na početnoj")}
-        backHref={adminSectionPath("businesses")}
-        backLabel={t("Djelatnosti")}
-      />
+    <AdminScreen design="home-featured-admin">
       {!data ? (
         <p className={banner.notice} data-bad="" role="alert">
           {t(
@@ -70,7 +66,7 @@ export async function HomeFeaturedAdminScreen({
         </p>
       ) : (
         <>
-          <p className={rowStyles.lead}>
+          <p className={panel.lead}>
             {t(
               "Istaknute djelatnosti bira samo administracija, najviše tri. Ne naplaćuje se, ne dolazi s članarinom i nije oznaka provjere.",
             )}
@@ -142,9 +138,7 @@ export async function HomeFeaturedAdminScreen({
           </ul>
 
           {full ? (
-            <p className={rowStyles.lead}>
-              {t("Na početnoj mogu stajati najviše tri djelatnosti.")}
-            </p>
+            <p className={panel.lead}>{t("Na početnoj mogu stajati najviše tri djelatnosti.")}</p>
           ) : (
             <>
               <form action={homeFeaturedPath} method="get" className={table.searchRow}>
@@ -218,6 +212,6 @@ export async function HomeFeaturedAdminScreen({
           )}
         </>
       )}
-    </main>
+    </AdminScreen>
   );
 }

@@ -18,9 +18,9 @@ import {
   warningLimit,
   warningSources,
 } from "../../lib/moderation";
+import { AdminScreen } from "../admin/AdminScreen";
 import investor from "../admin/investor-applications.module.css";
 import { useI18n } from "../i18n/LocaleProvider";
-import { rowStyles, ScreenBar } from "../ui/Rows";
 import { Sheet } from "../ui/Sheet";
 import { idempotencyKey, moderationErrorText } from "./errors";
 import styles from "./moderation.module.css";
@@ -105,19 +105,16 @@ export function NewWarning({ draft }: { draft: WarningDraft }) {
   }
 
   // Opened from a finding in the queue it returns there; otherwise from the account's warnings.
-  const bar = draft.inspection ? (
-    <ScreenBar
-      title={t("Nova opomena")}
-      backHref={moderationPaths.queue}
-      backLabel={t("Nalazi i prijave")}
-    />
-  ) : (
-    <ScreenBar title={t("Nova opomena")} backHref={back} backLabel={t("Nalog")} />
-  );
+  const frame = {
+    title: t("Nova opomena"),
+    back: draft.inspection
+      ? { href: moderationPaths.queue, label: t("Nalazi i prijave") }
+      : { href: back, label: t("Nalog") },
+    design: "new-warning",
+  };
   if (result)
     return (
-      <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="new-warning">
-        {bar}
+      <AdminScreen {...frame}>
         <p className={investor.notice} role="status">
           {result.suspended
             ? t("Treća opomena je data i djelatnost je suspendovana. Vlasnik dobija email.")
@@ -138,22 +135,20 @@ export function NewWarning({ draft }: { draft: WarningDraft }) {
             {t("Nalazi i prijave")}
           </Link>
         </div>
-      </main>
+      </AdminScreen>
     );
   if (business.suspended || (inspection && !fromInspection))
     return (
-      <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="new-warning">
-        {bar}
+      <AdminScreen {...frame}>
         <p className={investor.notice} data-bad="" role="alert">
           {business.suspended
             ? t("Djelatnost je suspendovana. Nova opomena nije moguća.")
             : t("Ovaj nalaz više ne čeka opomenu.")}
         </p>
-      </main>
+      </AdminScreen>
     );
   return (
-    <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="new-warning">
-      {bar}
+    <AdminScreen {...frame}>
       <form
         className={styles.form}
         onSubmit={(event) => {
@@ -302,6 +297,6 @@ export function NewWarning({ draft }: { draft: WarningDraft }) {
           </button>
         </div>
       </Sheet>
-    </main>
+    </AdminScreen>
   );
 }

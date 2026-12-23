@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { adminSectionPath } from "../../lib/admin-navigation";
+import { businessLocationBatchPath } from "../../lib/admin-navigation";
 import {
   AdminRequestError,
   adminActorRequest,
@@ -19,7 +20,9 @@ import {
 } from "../../lib/map-points";
 import { type GooglePlaceApi, readGeocoderResults } from "../../lib/place-search";
 import { useI18n } from "../i18n/LocaleProvider";
-import { Row, RowGroup, RowPill, rowStyles, ScreenBar } from "../ui/Rows";
+import { panel } from "../ui/Panel";
+import { Row, RowGroup, RowPill } from "../ui/Rows";
+import { AdminScreen } from "./AdminScreen";
 import styles from "./map-points.module.css";
 
 const api = "/api/admin/map-points";
@@ -221,13 +224,14 @@ export function MapPoints({
 
   const title = (business: MapPointBusiness) => <span dir="auto">{business.title}</span>;
   return (
-    <main id="glavni-sadrzaj" className={rowStyles.screen}>
-      <ScreenBar
-        title={t("Tačke na mapi")}
-        backHref={adminSectionPath("businesses")}
-        backLabel={t("Djelatnosti")}
-      />
-      <p className={rowStyles.lead}>
+    <AdminScreen
+      tools={
+        <Link href={businessLocationBatchPath} prefetch={false} className={panel.quiet}>
+          Lokacije iz datoteke
+        </Link>
+      }
+    >
+      <p className={panel.lead}>
         {t(
           "Objavljene djelatnosti s adresom, a bez tačke na mapi. Tačku dobija samo ona čija je adresa tačna: ulica i kućni broj u navedenom gradu.",
         )}
@@ -396,6 +400,6 @@ export function MapPoints({
           </button>
         </div>
       )}
-    </main>
+    </AdminScreen>
   );
 }

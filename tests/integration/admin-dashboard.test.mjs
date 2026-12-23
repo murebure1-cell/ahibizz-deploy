@@ -5,13 +5,13 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { loadMigrations, runMigrations } from "../../scripts/migrate.mjs";
 import { readAnalytics } from "../../src/server/account-analytics.ts";
-import { readAdminAlertItems } from "../../src/server/admin-alerts.ts";
-import { readAdminDecisionRows } from "../../src/server/admin-decisions.ts";
+import { readAdminHome } from "../../src/server/admin/home.ts";
 import { membershipsCsv, readAdminMembershipRows } from "../../src/server/admin-memberships.ts";
-import { readAdminOverviewFacts } from "../../src/server/admin-overview.ts";
+import { readPositive } from "../../src/server/admin-overview.ts";
 import { readAdminStatisticsRows, statisticsCsv } from "../../src/server/admin-statistics.ts";
 import { readAdminTodayQueues } from "../../src/server/admin-today.ts";
 import { recordView } from "../../src/server/views.ts";
+import { memberCases } from "./admin-member-cases.mjs";
 import { integrationConfiguration } from "./postgres.test.mjs";
 
 /**
@@ -117,7 +117,7 @@ async function seed(pool) {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  test("administration overview, board, članarine, statistics and alerts on real rows", {
+  test("Danas, members, članarine and statistics of the administration on real rows", {
     timeout: 120000,
   }, async () => {
     const configuration = integrationConfiguration(process.env);
@@ -134,47 +134,36 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       const { b1, b4, b5 } = await seed(pool);
       const client = await pool.connect();
       try {
-        const overview = await readAdminOverviewFacts(client);
-        assert.equal(overview.accounts.total, 4);
-        assert.ok(overview.accounts.thisWeek >= 4 && overview.accounts.thisWeek <= 6);
-        assert.deepEqual(overview.businesses, { active: 2, thisMonth: 2 });
-        assert.deepEqual(overview.views, { today: 40, yesterday: 10 });
-        assert.deepEqual(overview.bookings, { week: 1, requested: 1 });
-        assert.deepEqual(overview.promotions, []);
+        const home = await readAdminHome(client);
+        assert.equal(home.figures.members, 8);
+        assert.ok(home.figures.membersWeek >= 4 && home.figures.membersWeek <= 7);
+        assert.equal(home.figures.businesses, 2);
+        assert.equal(home.figures.viewsToday, 40);
+        assert.equal(home.figures.viewsYesterday, 10);
+        assert.equal(home.figures.bookingsWeek, 1);
+        assert.equal(home.figures.paidMonth, null);
+        // b4 has neither a pin nor a picture; m3 and m7 have not confirmed for over three days.
+        assert.deepEqual(home.attention, { noPhoto: 1, noPin: 1, unconfirmed: 2, ending: 0 });
+        assert.deepEqual(home.reminders, []);
+        assert.deepEqual(home.cases.map((item) => item.kind).sort(), [
+          "accounts",
+          "businesses",
+          "investors",
+          "report",
+        ]);
+        const waiting = (list) => list.find((item) => item.kind === "businesses");
+        assert.equal(waiting(home.cases).id, b5);
+        assert.equal(waiting(home.cases).detail, "Nova djelatnost · Zenica");
+        assert.equal(home.cases.find((item) => item.kind === "accounts").id, "m2");
         assert.deepEqual(
-          overview.positive.map((item) => [item.kind, item.businessId, item.value]),
+          (await readPositive(client)).map((item) => [item.kind, item.businessId, item.value]),
           [["najposjeceniji", b1, 40]],
         );
-
-        const decisions = await readAdminDecisionRows(client);
-        const open = decisions.rows.filter((row) => row.column === "novo");
-        assert.deepEqual(open.map((row) => row.kind).sort(), [
-          "djelatnost",
-          "investitor",
-          "nalog",
-          "nalog",
-          "prijava",
-        ]);
-        assert.equal(decisions.open, 5);
-        assert.equal(open.find((row) => row.kind === "djelatnost")?.id, b5);
-        assert.equal(open.find((row) => row.kind === "djelatnost")?.business?.package, "basic");
-        assert.equal(open.find((row) => row.kind === "nalog" && !row.readOnly)?.id, "m2");
-        const unconfirmed = open.filter((row) => row.kind === "nalog" && row.readOnly);
-        assert.deepEqual(
-          unconfirmed.map((row) => [row.id, row.detail]),
-          [["m6", "Nije potvrdio e-mail · m6@fixture.invalid"]],
-        );
-        const waiting = decisions.rows.filter((row) => row.column === "dopuna");
-        assert.deepEqual(
-          waiting.map((row) => [row.id, row.readOnly]),
-          [["m3", true]],
-        );
-        assert.equal(decisions.rows.filter((row) => row.column === "rijeseno").length, 0);
         // A request sent two days ago and changed since (hours, a mark) waits two days, not
         // "upravo": its age is the move into review, not the last change.
         await client.query(
           `INSERT INTO directory_moderation_audit(id,actor_user_id,business_id,action,previous_status,next_status,previous_version,next_version,created_at)
-           SELECT $2,owner_user_id,id,'owner-update','draft','pending',version,version+1,clock_timestamp()-interval '2 days'
+           SELECT $2,owner_user_id,id,'publish','draft','pending',version,version+1,clock_timestamp()-interval '2 days'
            FROM directory_business WHERE id=$1`,
           [b5, randomUUID()],
         );
@@ -182,11 +171,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           "UPDATE directory_business SET updated_at=clock_timestamp() WHERE id=$1",
           [b5],
         );
-        const sent = (await readAdminDecisionRows(client)).rows.find(
-          (row) => row.kind === "djelatnost" && row.column === "novo",
-        );
-        const waited = Date.now() - new Date(sent?.at ?? Number.NaN).getTime();
+        const waited =
+          Date.now() - new Date(waiting((await readAdminHome(client)).cases).at).getTime();
         assert.ok(waited > 47 * 3600_000 && waited < 49 * 3600_000, `waited ${waited} ms`);
+
+        await memberCases(client, { b1, b4 });
 
         const memberships = await readAdminMembershipRows(client);
         assert.deepEqual(memberships.counts, { basic: 3, startup: 0, business: 0 });
@@ -209,17 +198,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         assert.equal(statistics.hours.length, 1);
         assert.equal(statistics.hours[0].hour, 19);
         assert.match(statisticsCsv(statistics), /pregledi_iz_pretrage_po_gradu/);
-
-        const alerts = await readAdminAlertItems(client);
-        const ids = alerts.map((item) => item.id);
-        assert.ok(ids.includes(`podaci:${b4}`));
-        assert.equal(alerts.find((item) => item.id === `podaci:${b4}`)?.template, "mapa");
-        assert.ok(ids.some((item) => item.startsWith("ceka:prijava:")));
-        assert.ok(ids.includes("email:m3"));
-        assert.ok(ids.includes(`pozitivno:najposjeceniji:${b1}`));
-        assert.equal(ids.includes(`podaci:${b1}`), false);
-        for (const item of alerts)
-          assert.doesNotMatch(`${item.title} ${item.detail}`, /uplat|naplat|članarina ističe/i);
 
         // "Danas" (0123): reels that wait for review are a queue; a reel still uploading is not.
         const reel = (status, hours) =>

@@ -3,12 +3,9 @@ import type { Pool, PoolClient } from "pg";
 import type { StatisticsPeriod } from "../../lib/admin-overview";
 import { authReturnLinks } from "../../lib/auth-return";
 import { readOwnerOverview } from "../account-overview";
-import { readAdminAlertItems } from "../admin-alerts";
-import { readAdminDecisionRows } from "../admin-decisions";
 import { readAdminMembershipRows } from "../admin-memberships";
-import { readAdminOverviewFacts } from "../admin-overview";
 import { readAdminStatisticsRows } from "../admin-statistics";
-import { readAdminTodayQueues } from "../admin-today";
+import { readAdminNow } from "../admin-today";
 import { readBusinessToday } from "../business-today";
 import { deviceLabel, queueNotice } from "../notice-mail";
 import { recordFirstAccess } from "../preregistration/access";
@@ -314,7 +311,7 @@ export function createAccountService({ auth, pool }: { auth: AuthService; pool: 
     });
   }
   /**
-   * The web administration's reads. Each one is owner-only, like adminToday; a plain download
+   * The web administration's reads (src/server/admin/http.ts). Each one is owner-only; a download
    * link may come without the expected account header, the session still has to be the owner.
    */
   async function adminRead<T>(
@@ -470,19 +467,20 @@ export function createAccountService({ auth, pool }: { auth: AuthService; pool: 
         return profile(client, user.id);
       });
     },
-    async adminToday(headers: Headers) {
+    adminRead,
+    /** One change of the administration's, in a transaction that holds the administrator's row. */
+    async adminWrite<T>(
+      headers: Headers,
+      body: (client: PoolClient, actor: CurrentAuthUser) => Promise<T>,
+    ): Promise<T> {
       const current = await session(headers);
       if (!current.expectedAccountId) fail(401, "ACCOUNT_IDENTITY_CHANGED");
-      return accountTransaction(pool, async (client) => {
-        await authority(client, current, true, "read");
-        return readAdminTodayQueues(client);
-      });
+      return accountTransaction(pool, async (client) =>
+        body(client, await authority(client, current, true)),
+      );
     },
-    adminOverview(headers: Headers) {
-      return adminRead(headers, readAdminOverviewFacts);
-    },
-    adminDecisions(headers: Headers) {
-      return adminRead(headers, readAdminDecisionRows);
+    adminToday(headers: Headers) {
+      return adminRead(headers, readAdminNow);
     },
     adminMemberships(headers: Headers, download = false) {
       return adminRead(headers, readAdminMembershipRows, !download);
@@ -490,20 +488,23 @@ export function createAccountService({ auth, pool }: { auth: AuthService; pool: 
     adminStatistics(headers: Headers, days: StatisticsPeriod, download = false) {
       return adminRead(headers, (client) => readAdminStatisticsRows(client, days), !download);
     },
-    adminAlerts(headers: Headers) {
-      return adminRead(headers, readAdminAlertItems);
-    },
-    /** Owner-only check before a prepared message: the business must be published and kept. */
-    adminMessageTarget(headers: Headers, businessId: string) {
+    /** Owner-only check before a message: a published business, or a member with an account. */
+    adminMessageTarget(
+      headers: Headers,
+      { kind, targetId }: { kind: "business" | "person"; targetId: string },
+    ): Promise<void> {
       return adminRead(headers, async (client) => {
-        const row = (
-          await client.query<{ owner_name: string }>(
-            "SELECT u.name AS owner_name FROM directory_business b JOIN auth_user u ON u.id=b.owner_user_id WHERE b.id=$1 AND b.status='published' AND b.deleted_at IS NULL AND u.erased_at IS NULL",
-            [businessId],
-          )
-        ).rows[0];
-        if (!row) fail(409, "BUSINESS_NOT_PUBLISHED");
-        return { ownerName: row.owner_name };
+        const { rowCount } = await client.query(
+          kind === "business"
+            ? "SELECT 1 FROM directory_business b JOIN auth_user u ON u.id=b.owner_user_id WHERE b.id=$1 AND b.status='published' AND b.deleted_at IS NULL AND u.erased_at IS NULL"
+            : "SELECT 1 FROM auth_user WHERE id=$1 AND erased_at IS NULL",
+          [targetId],
+        );
+        if (!rowCount)
+          fail(
+            kind === "business" ? 409 : 404,
+            kind === "business" ? "BUSINESS_NOT_PUBLISHED" : "PERSON_NOT_FOUND",
+          );
       });
     },
     async listPending(headers: Headers) {

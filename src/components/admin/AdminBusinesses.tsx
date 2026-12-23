@@ -113,7 +113,8 @@ type ListState = {
 type Props = {
   expectedAccountId: string;
   active: boolean;
-  initialFilter?: AdminBusinessFilter;
+  /** Opened as the queue of what waits for a look. */
+  waiting: boolean;
   /** A business to open at once (a link from Danas or Odluke). */
   openBusinessId?: string | null;
 };
@@ -121,7 +122,7 @@ type Props = {
 export function AdminBusinesses({
   expectedAccountId,
   active,
-  initialFilter = "all",
+  waiting,
   openBusinessId = null,
 }: Props) {
   const t = useT();
@@ -129,7 +130,7 @@ export function AdminBusinesses({
     () => directoryActorRequest(expectedAccountId, directoryRequest),
     [expectedAccountId],
   );
-  const [filter, setFilter] = useState(initialFilter);
+  const [filter, setFilter] = useState<AdminBusinessFilter>(waiting ? "pending" : "all");
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [q, setQ] = useState("");

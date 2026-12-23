@@ -10,7 +10,7 @@ import { adminSectionPath } from "../../../../lib/admin-navigation";
 import { helpTicketLabel } from "../../../../lib/help-center";
 import { warningRedirectPath } from "../../../../lib/moderation";
 import { reelPath } from "../../../../lib/reel-navigation";
-import { supportQueueHeading } from "../../../../lib/support-requests";
+import { supportCaseTitle } from "../../../../lib/support-requests";
 import { getAccountErasure } from "../../../../server/account-erasure";
 import { AccountAccessError } from "../../../../server/auth/accounts";
 import { getTranslator } from "../../../../server/i18n";
@@ -192,7 +192,7 @@ export default async function SupportQueue({
           )}
           {data.requests.map((item) => (
             <article key={item.id} className={admin.item}>
-              <h2>{supportQueueHeading(item.subject)}</h2>
+              <h2>{supportCaseTitle(item.subject, item.name)}</h2>
               <p>
                 {item.name} · {item.email}
               </p>

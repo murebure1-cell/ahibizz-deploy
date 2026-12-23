@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { adminSectionPath } from "../../lib/admin-navigation";
+import { contentBack } from "../../lib/admin-navigation";
 import { bosnianDateTime } from "../../lib/display-date";
 import {
   type HomeBannerAdmin,
@@ -15,7 +15,9 @@ import {
   sarajevoField,
 } from "../../lib/home-banner";
 import { getTranslator } from "../../server/i18n";
-import { Row, RowGroup, RowPill, rowStyles, ScreenBar } from "../ui/Rows";
+import { panel } from "../ui/Panel";
+import { Row, RowGroup, RowPill } from "../ui/Rows";
+import { AdminScreen } from "./AdminScreen";
 import styles from "./home-banner-admin.module.css";
 
 type Action = (form: FormData) => Promise<void>;
@@ -66,12 +68,11 @@ export async function HomeBannerAdminScreen({
   const t = await getTranslator();
   const now = Date.now();
   return (
-    <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="home-banner-admin">
-      <ScreenBar
-        title={t("Reklamni baner")}
-        backHref={editing ? homeBannerPath : adminSectionPath("content")}
-        backLabel={editing ? t("Reklamni baner") : t("Sadržaj")}
-      />
+    <AdminScreen
+      title={editing ? t("Uredi baner") : t("Reklamni baner")}
+      back={editing ? { href: homeBannerPath, label: t("Reklamni baner") } : contentBack}
+      design="home-banner-admin"
+    >
       {!data ? (
         <p className={styles.notice} data-bad="" role="alert">
           {t(
@@ -80,7 +81,7 @@ export async function HomeBannerAdminScreen({
         </p>
       ) : (
         <>
-          <p className={rowStyles.lead}>
+          <p className={panel.lead}>
             {t(
               "Baner na početnoj postavlja samo administracija. Ne naplaćuje se i ne dolazi s članarinom.",
             )}
@@ -146,7 +147,7 @@ export async function HomeBannerAdminScreen({
           )}
         </>
       )}
-    </main>
+    </AdminScreen>
   );
 }
 

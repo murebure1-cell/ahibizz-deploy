@@ -7,7 +7,7 @@
 .tabs {
   display: flex;
   gap: 8px;
-  padding: 14px 20px 0;
+  padding: var(--rows-gap, 14px) var(--rows-inset, 20px) 0;
 }
 .tabs button {
   min-height: 40px;
@@ -31,7 +31,7 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 14px 20px 0;
+  padding: var(--rows-gap, 14px) var(--rows-inset, 20px) 0;
 }
 .card {
   display: flex;
@@ -122,14 +122,14 @@
 
 .note {
   margin: 0;
-  padding: 16px 24px 0;
+  padding: var(--rows-gap, 16px) var(--rows-inset, 24px) 0;
   color: var(--ui-muted);
   font-size: 13px;
   line-height: 18px;
 }
 .empty {
   margin: 0;
-  padding: 18px 24px 0;
+  padding: var(--rows-gap, 18px) var(--rows-inset, 24px) 0;
   color: var(--ui-muted);
   font-size: 14px;
   line-height: 20px;
@@ -140,7 +140,7 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 18px 20px 0;
+  padding: var(--rows-gap, 18px) var(--rows-inset, 20px) 0;
 }
 .sheetForm {
   display: flex;
@@ -311,7 +311,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  margin: 14px 20px 0;
+  margin: var(--rows-gap, 14px) var(--rows-inset, 20px) 0;
   padding: 14px 16px;
   border: 1px solid var(--ui-accent-border);
   border-radius: var(--ui-radius-lg);
@@ -341,7 +341,7 @@
   align-items: center;
   align-self: flex-start;
   gap: 8px;
-  margin: 14px 20px 0;
+  margin: var(--rows-gap, 14px) var(--rows-inset, 20px) 0;
   padding: 6px 12px;
   border-radius: 999px;
   background: var(--ui-surface-soft);
@@ -361,7 +361,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  margin: 16px 20px 0;
+  margin: var(--rows-gap, 16px) var(--rows-inset, 20px) 0;
 }
 .avatar {
   display: grid;
@@ -396,7 +396,7 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin: 18px 20px 0;
+  margin: var(--rows-gap, 18px) var(--rows-inset, 20px) 0;
   padding: 16px;
   border: 1px solid var(--ui-danger-border);
   border-radius: var(--ui-radius-lg);
@@ -614,6 +614,6 @@
   .tabs,
   .list,
   .form {
-    padding-inline: 20px;
+    padding-inline: var(--rows-inset, 20px);
   }
 }

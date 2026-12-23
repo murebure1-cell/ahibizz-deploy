@@ -27,7 +27,8 @@ export type Invoice = {
 // Earlier prices (2026-11-30 and 2026-12-09) by the euro cents charged, so a past invoice keeps
 // the price it was paid at after the catalogue changes (migrations 0091, 0100).
 const pastKmByCharge: Record<number, number> = { 1529: 29.9, 2551: 49.9, 4597: 89.9, 5108: 99.9 };
-function chargedKm(id: PackageId, eurMinor: number): number {
+/** The price in KM a charge of so many euro cents stood for. */
+export function chargedKm(id: PackageId, eurMinor: number): number {
   if (eurMinor === packageMonthlyChargeEurCents(id)) return packageMonthlyPrice(id);
   return pastKmByCharge[eurMinor] ?? Math.round(eurMinor * 1.95583) / 100;
 }

@@ -17,7 +17,7 @@ import {
   packageFullText,
   packageName,
 } from "../../lib/packages";
-import { type PersonalProfile, profileImageUrl } from "../../lib/people";
+import { type PersonalProfile, profileImageUrl, profileInitials } from "../../lib/people";
 import { readPersonalProfile } from "../../lib/people-client";
 import { marketingPath, socialPostsOffered } from "../../lib/social-posts";
 import { creditsPath, sponsoredPath } from "../../lib/sponsored";
@@ -25,7 +25,7 @@ import { getSupportConfig } from "../../lib/support";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import { ProfileTierCard } from "../membership/ProfileTierCard";
-import { personalProfileImage, profileInitials } from "../people/PersonalProfileCard";
+import { personalProfileImage } from "../people/PersonalProfileCard";
 import { useOptionalAppPwa } from "../pwa/AppPwa";
 import { CountUp } from "../ui/CountUp";
 import { Row, RowGroup, RowPill, rowStyles } from "../ui/Rows";

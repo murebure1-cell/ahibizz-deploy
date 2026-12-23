@@ -2,7 +2,7 @@
  * What the server watches about itself (docs/ADMIN.md, "Stanje sistema"). The facts are gathered
  * by src/server/system-log.ts; here are only the names and the rules that turn them into problems.
  */
-import { shortDate } from "./admin-alerts";
+import { shortDate } from "./display-date";
 import { clockTime } from "./display-date";
 
 const minute = 60_000;

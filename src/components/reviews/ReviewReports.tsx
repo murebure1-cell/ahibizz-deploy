@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { adminSectionPath } from "../../lib/admin-navigation";
 import { localDate } from "../../lib/display-date";
 import { msg } from "../../lib/i18n/translate";
 import { findingKinds } from "../../lib/moderation";
@@ -16,13 +15,13 @@ import {
   reviewReportLimits,
   reviewReportReasons,
 } from "../../lib/reviews";
+import { AdminScreen } from "../admin/AdminScreen";
 import table from "../admin/admin-table.module.css";
 import investor from "../admin/investor-applications.module.css";
 import { useI18n } from "../i18n/LocaleProvider";
 import { moderationErrorText } from "../moderation/errors";
 import styles from "../moderation/moderation.module.css";
 import { SendInspector } from "../moderation/SendInspector";
-import { rowStyles, ScreenBar } from "../ui/Rows";
 import { Sheet } from "../ui/Sheet";
 
 const authorKinds = {
@@ -95,12 +94,7 @@ export function ReviewReports({
 
   const date = (value: string) => localDate(value, locale);
   return (
-    <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="review-reports">
-      <ScreenBar
-        title={t("Prijavljene recenzije")}
-        backHref={adminSectionPath("rules")}
-        backLabel={t("Prijave i pravila")}
-      />
+    <AdminScreen design="review-reports">
       <div className={styles.tabs}>
         <button
           type="button"
@@ -327,7 +321,7 @@ export function ReviewReports({
           void load(state, page);
         }}
       />
-    </main>
+    </AdminScreen>
   );
 }
 

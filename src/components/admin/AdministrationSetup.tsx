@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { adminSectionPath } from "../../lib/admin-navigation";
+import { systemBack } from "../../lib/admin-navigation";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
-import { rowStyles, ScreenBar } from "../ui/Rows";
 import { useToast } from "../ui/Toast";
+import { AdminScreen } from "./AdminScreen";
 import styles from "./administration-setup.module.css";
 
 type State = {
@@ -89,12 +89,7 @@ export function AdministrationSetup({ initial }: { initial: State | null }) {
 
   const admin = state?.administration;
   return (
-    <main id="glavni-sadrzaj" className={rowStyles.screen}>
-      <ScreenBar
-        title={t("Odvojena administracija")}
-        backHref={adminSectionPath("system")}
-        backLabel={t("Alati")}
-      />
+    <AdminScreen title="Ko vodi administraciju" back={systemBack}>
       <div className={styles.body}>
         {!state && (
           <p className={styles.lead}>{t("Ovo trenutno nije dostupno. Pokušaj kasnije.")}</p>
@@ -245,6 +240,6 @@ export function AdministrationSetup({ initial }: { initial: State | null }) {
           </p>
         )}
       </div>
-    </main>
+    </AdminScreen>
   );
 }

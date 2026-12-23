@@ -118,6 +118,15 @@
   --space-8: 32px;
   --space-10: 40px;
   --tap: 44px;
+  /* The administration and the account's pages (drawings of 2026-12-23): the menu's ground, the
+     track and the thumb of a segment, a quiet button on the page, a face of initials, the dock. */
+  --ui-side: #f4f6f8;
+  --ui-track: #d9dfe6;
+  --ui-thumb: #ffffff;
+  --ui-fill: #d7dde4;
+  --ui-fill-strong: #cbd3db;
+  --ui-face: #cfd8e1;
+  --ui-dock: rgb(255 255 255 / 0.92);
   --ui-meko: #f0f2f5;
   --ui-meko-jace: #e4e8ed;
   --ui-hover: rgb(14 18 24 / 0.045);
@@ -400,6 +409,13 @@
   --ui-list-lift: none;
   --ui-bar: rgb(22 26 32 / 0.66);
   --ui-bar-line: rgb(255 255 255 / 0.1);
+  --ui-side: #101318;
+  --ui-track: #1b2027;
+  --ui-thumb: #39424e;
+  --ui-fill: #232a33;
+  --ui-fill-strong: #2d3641;
+  --ui-face: #2b3440;
+  --ui-dock: rgb(35 42 51 / 0.92);
   --ui-meko: rgb(255 255 255 / 0.08);
   --ui-meko-jace: rgb(255 255 255 / 0.13);
   --ui-hover: rgb(255 255 255 / 0.06);
@@ -618,11 +634,9 @@ a {
     display: none;
   }
 }
-/* On a computer the administration draws its own top bar (AdminShell) in place of the site's. */
-@media (min-width: 901px) {
-  body:has([data-admin-shell]) :is(.site-header, .site-footer) {
-    display: none;
-  }
+/* The administration has its own frame (AdminShell): the site's header and footer are not in it. */
+body:has([data-admin-shell]) :is(.site-header, .site-footer) {
+  display: none;
 }
 /* The world map covers the whole screen with its own close button: the page's header and footer
    under it are out of sight, so they leave the Tab order too. */
@@ -1290,10 +1304,6 @@ body:has([data-design="home-hero"]) .site-header {
   .header-action.menu-toggle[data-pending],
   .header-action.menu-link[data-member],
   .header-action.menu-link[data-pending] {
-    display: none;
-  }
-  /* The administration has its own "Meni" and its own bell; the header does not repeat them. */
-  body:has([data-admin-shell]) .site-header :is(.menu-link, .header-bell) {
     display: none;
   }
 }

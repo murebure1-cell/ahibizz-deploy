@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { adminMailPath, adminSectionPath } from "../../lib/admin-navigation";
+import { adminMailPath, systemBack } from "../../lib/admin-navigation";
 import { AdminRequestError, adminActorRequest, responseData } from "../../lib/admin-responses";
 import { bosnianForm, msg } from "../../lib/i18n/translate";
 import type { OpeningMailSending, OpeningMailStatus, OpeningVariant } from "../../lib/opening-mail";
 import { useI18n } from "../i18n/LocaleProvider";
-import { Row, RowGroup, rowStyles, ScreenBar } from "../ui/Rows";
+import { panel } from "../ui/Panel";
+import { Row, RowGroup } from "../ui/Rows";
+import { AdminScreen } from "./AdminScreen";
 import styles from "./preregistration-import.module.css";
 
 const closedText = msg("Prvo otvori aplikaciju. Dok je zatvorena, ovaj email se ne šalje.");
@@ -152,13 +154,8 @@ export function OpeningMail({
   const closed = status?.closed !== false;
   const waiting = status?.waiting ?? 0;
   return (
-    <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="opening-mail">
-      <ScreenBar
-        title={t("Email o otvaranju")}
-        backHref={adminSectionPath("system")}
-        backLabel={t("Alati")}
-      />
-      <p className={rowStyles.lead}>
+    <AdminScreen title={t("Email o otvaranju")} back={systemBack} design="opening-mail">
+      <p className={panel.lead}>
         {t(
           "Jedan email svima koji su tražili nalog: da je aplikacija otvorena i kako da uđu. Svaka osoba ga dobija jednom.",
         )}
@@ -310,6 +307,6 @@ export function OpeningMail({
           </p>
         )}
       </section>
-    </main>
+    </AdminScreen>
   );
 }

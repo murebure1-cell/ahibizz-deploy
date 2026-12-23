@@ -2,12 +2,11 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { CSSProperties } from "react";
-import admin from "../../../../components/admin/admin-screens.module.css";
+import { AdminScreen } from "../../../../components/admin/AdminScreen";
 import table from "../../../../components/admin/admin-table.module.css";
 import { ArticleEditor } from "../../../../components/content-hub/ArticleEditor";
 import styles from "../../../../components/content-hub/content-hub.module.css";
-import { ScreenBar } from "../../../../components/ui/Rows";
-import { adminSectionPath, contentPaths } from "../../../../lib/admin-navigation";
+import { contentBack, contentPaths } from "../../../../lib/admin-navigation";
 import { articleCategories, articleSlug } from "../../../../lib/content-hub";
 import { AccountAccessError } from "../../../../server/auth/accounts";
 import { getContentHub } from "../../../../server/content-hub";
@@ -42,11 +41,10 @@ export default async function ContentArticles({
       if (error.status === 403) redirect("/nalog");
     }
   }
-  const t = await getTranslator();
+  const _t = await getTranslator();
   return (
-    <main id="glavni-sadrzaj" className={admin.wide}>
-      <ScreenBar title="Članci" backHref={adminSectionPath("content")} backLabel={t("Sadržaj")} />
-      <div className={`${styles.page} ${admin.flush}`}>
+    <AdminScreen title="Blog" back={contentBack}>
+      <div className={styles.page}>
         {query.sacuvano === "1" && data?.editing && <p role="status">Članak je sačuvan.</p>}
         {data ? (
           <>
@@ -134,6 +132,6 @@ export default async function ContentArticles({
           <p role="status">Članci trenutno nisu dostupni.</p>
         )}
       </div>
-    </main>
+    </AdminScreen>
   );
 }

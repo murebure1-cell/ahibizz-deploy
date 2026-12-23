@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { adminSectionPath } from "../../lib/admin-navigation";
 import { localDate } from "../../lib/display-date";
 import { msg } from "../../lib/i18n/translate";
 import {
@@ -17,7 +16,9 @@ import {
   investorStatusPill,
 } from "../../lib/investment";
 import { getLocale, getTranslator } from "../../server/i18n";
-import { Row, RowGroup, RowPill, rowStyles, ScreenBar } from "../ui/Rows";
+import { panel } from "../ui/Panel";
+import { Row, RowGroup, RowPill } from "../ui/Rows";
+import { AdminScreen } from "./AdminScreen";
 import table from "./admin-table.module.css";
 import { InvestorSearch, type InvestorSearchAction } from "./InvestorSearch";
 import styles from "./investor-applications.module.css";
@@ -78,19 +79,14 @@ export async function InvestorApplicationList({
 }) {
   const [t, locale] = await Promise.all([getTranslator(), getLocale()]);
   return (
-    <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="investor-applications">
-      <ScreenBar
-        title={t("Prijave investitora")}
-        backHref={adminSectionPath("system")}
-        backLabel={t("Alati")}
-      />
+    <AdminScreen design="investor-applications">
       {!data ? (
         <p className={styles.notice} data-bad="" role="alert">
           {t("Prijave trenutno nisu dostupne. Osvježi stranicu ili pokušaj za nekoliko minuta.")}
         </p>
       ) : (
         <>
-          <p className={rowStyles.lead}>{t("Nove prijave: {count}", { count: data.counts.new })}</p>
+          <p className={panel.lead}>{t("Nove prijave: {count}", { count: data.counts.new })}</p>
           <Notice notice={notice} />
           <InvestorSearch find={find} operatorId={data.operatorId} />
           <nav className={styles.states} aria-label={t("Stanje prijave")}>
@@ -158,7 +154,7 @@ export async function InvestorApplicationList({
           )}
         </>
       )}
-    </main>
+    </AdminScreen>
   );
 }
 
@@ -187,12 +183,11 @@ export async function InvestorApplicationDetail({
   const [t, locale] = await Promise.all([getTranslator(), getLocale()]);
   if (!application || unavailable)
     return (
-      <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="investor-application">
-        <ScreenBar
-          title={t("Prijava investitora")}
-          backHref={investmentPaths.admin}
-          backLabel={t("Prijave investitora")}
-        />
+      <AdminScreen
+        title={t("Prijava investitora")}
+        back={{ href: investmentPaths.admin, label: t("Prijave investitora") }}
+        design="investor-application"
+      >
         {unavailable ? (
           <p className={styles.notice} data-bad="" role="alert">
             {t("Prijave trenutno nisu dostupne. Osvježi stranicu ili pokušaj za nekoliko minuta.")}
@@ -200,16 +195,15 @@ export async function InvestorApplicationDetail({
         ) : (
           <p className={styles.empty}>{t("Ove prijave više nema.")}</p>
         )}
-      </main>
+      </AdminScreen>
     );
   const mail = `mailto:${encodeURIComponent(application.email).replace("%40", "@")}`;
   return (
-    <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="investor-application">
-      <ScreenBar
-        title={t("Prijava investitora")}
-        backHref={investorListPath(application.status)}
-        backLabel={t("Prijave investitora")}
-      />
+    <AdminScreen
+      title={t("Prijava investitora")}
+      back={{ href: investorListPath(application.status), label: t("Prijave investitora") }}
+      design="investor-application"
+    >
       <Notice notice={notice} />
       <RowGroup title={t("Podaci iz prijave")}>
         <Row
@@ -299,6 +293,6 @@ export async function InvestorApplicationDetail({
           </button>
         </form>
       </details>
-    </main>
+    </AdminScreen>
   );
 }

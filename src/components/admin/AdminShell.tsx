@@ -1,223 +1,172 @@
 "use client";
 
 import Link from "next/link";
-import { type ReactNode, useRef, useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import {
+  createContext,
+  type MouseEvent,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+} from "react";
 import {
   type AdminMenuItem,
-  type AdminSection,
+  adminMenu,
+  adminPlace,
   adminSectionPath,
-  contentPaths,
 } from "../../lib/admin-navigation";
+import { type AdminNow, adminItemCount, readAdminNow } from "../../lib/admin-today";
 import { AccountSwitch } from "../account/AccountSwitch";
-import { Icon, type IconName } from "../Icon";
-import { Pulse } from "./admin-motion";
+import {
+  type PhIconData,
+  phArticle,
+  phChartBar,
+  phHouse,
+  phShieldCheck,
+  phSlidersHorizontal,
+  phSquaresFour,
+  phStorefront,
+  phUsers,
+} from "../ph-icons";
+import { PanelFace, Ph } from "../ui/Panel";
+import { useAdminResource } from "./admin-data";
 import styles from "./admin-shell.module.css";
 
-type Item = { id: AdminMenuItem; target: AdminSection; label: string; sub: string; icon: IconName };
-const items: Item[] = [
-  { id: "today", target: "today", label: "Danas", sub: "Šta čeka tebe", icon: "home" },
-  { id: "members", target: "accounts", label: "Članovi", sub: "Svi nalozi", icon: "people" },
-  {
-    id: "numbers",
-    target: "memberships",
-    label: "Članarine i brojke",
-    sub: "Članarine i statistika",
-    icon: "chart",
-  },
-  {
-    id: "businesses",
-    target: "businesses",
-    label: "Djelatnosti",
-    sub: "Pregled, kategorije, mapa, uvoz",
-    icon: "shop",
-  },
-  {
-    id: "rules",
-    target: "rules",
-    label: "Prijave i pravila",
-    sub: "Nalazi, recenzije, inspektori",
-    icon: "shield",
-  },
-  {
-    id: "content",
-    target: "content",
-    label: "Sadržaj",
-    sub: "Reels, blog, recenzije",
-    icon: "play",
-  },
-  {
-    id: "system",
-    target: "system",
-    label: "Alati",
-    sub: "Stanje, mailovi, investitori",
-    icon: "sliders",
-  },
+const icons: Record<AdminMenuItem, PhIconData> = {
+  today: phHouse,
+  members: phUsers,
+  businesses: phStorefront,
+  rules: phShieldCheck,
+  numbers: phChartBar,
+  content: phArticle,
+  system: phSlidersHorizontal,
+  more: phSquaresFour,
+};
+/** The dock holds the four items of every day; the other three stand under "Više". */
+const dock = [
+  ...adminMenu.slice(0, 4),
+  { id: "more" as const, label: "Više", short: undefined, href: adminSectionPath("more") },
 ];
 
-/** The content editing (CMS) has its own short sidebar, as drawn on "Računar" (2026-12-16). */
-const contentItems = [
-  { href: contentPaths.home, name: "Pregled" },
-  { href: contentPaths.articles, name: "Članci" },
-  { href: contentPaths.categories, name: "Kategorije" },
-  { href: contentPaths.design, name: "Izgled naslovne" },
-];
+type Shell = {
+  now: AdminNow | null;
+  refresh: () => void;
+  /** The address of a list as it was last seen, with its filter, search and page. */
+  asLeft: (href: string) => string;
+};
+const ShellContext = createContext<Shell>({
+  now: null,
+  refresh: () => {},
+  asLeft: (href) => href,
+});
+/** What waits and works, for a screen inside the frame, and a way to ask again after a decision. */
+export const useAdminShell = () => useContext(ShellContext);
 
 /**
- * The wide web administration: one sidebar with seven items in the drawn order, the open count and the alerts on
- * Danas, and the switch back to the personal profile. On a phone the menu folds
- * under one button.
+ * The one frame of the administration and of the content editing (drawings of 2026-12-23): the
+ * sidebar with seven items on a computer, the dock of five on a phone. It stands in the layout,
+ * so it stays in place while the pages change; the item that lights up follows the address.
  */
 export function AdminShell({
   accountId,
   name,
-  current,
-  decisions,
-  alerts,
-  onNavigate,
-  tools,
-  contentPath,
   children,
 }: {
   accountId: string;
   name: string;
-  current: AdminMenuItem;
-  decisions: number | null;
-  alerts: number | null;
-  onNavigate: (section: AdminSection) => void;
-  /** Around a tool page: the sidebar is only for a computer, the phone keeps the page as it is. */
-  tools?: boolean;
-  /** Under /sadrzaj: the content's own top bar and sidebar, this path lit. */
-  contentPath?: string;
   children: ReactNode;
 }) {
-  const toggle = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useState(false);
-  function go(section: AdminSection) {
-    onNavigate(section);
-    if (open && toggle.current?.getClientRects().length)
-      toggle.current.focus({ preventScroll: true });
-    setOpen(false);
+  const path = usePathname() ?? "";
+  const query = useSearchParams()?.toString() ?? "";
+  const place = useMemo(() => adminPlace(path, new URLSearchParams(query)), [path, query]);
+  const { data, reload } = useAdminResource(
+    accountId,
+    place ? "/api/admin/today" : null,
+    null,
+    readAdminNow,
+  );
+  // Counted again on every change of screen: a decision made on one page shows on the next.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the screen is the trigger.
+  useEffect(reload, [path, place?.item, place?.part]);
+  const left = useRef(new Map<string, string>());
+  useEffect(() => {
+    const part = place?.part;
+    if (part && part.split("?", 1)[0] === path) left.current.set(part, `${path}?${query}`);
+  }, [place, path, query]);
+  const asLeft = useCallback((href: string) => left.current.get(href) ?? href, []);
+  const shell = useMemo(() => ({ now: data, refresh: reload, asLeft }), [data, reload, asLeft]);
+  if (!place) return children;
+
+  /** Between the sections of /administracija nothing is loaded again: unsaved work stays. */
+  function stay(event: MouseEvent) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      return;
+    const link = (event.target as Element).closest("a[href]");
+    if (!(link instanceof HTMLAnchorElement) || (link.target && link.target !== "_self")) return;
+    const url = new URL(link.href);
+    if (url.origin !== window.location.origin || url.pathname !== "/administracija") return;
+    if (window.location.pathname !== "/administracija") return;
+    event.preventDefault();
+    if (url.search !== window.location.search)
+      window.history.pushState(null, "", `${url.pathname}${url.search}`);
+    window.scrollTo({ top: 0, behavior: "instant" });
   }
+  const number = (item: AdminMenuItem) => (data ? adminItemCount(data.counts, item) : 0);
+  // On a phone the items without a place in the dock are reached through "Više".
+  const docked = dock.some((item) => item.id === place.item) ? place.item : "more";
   return (
-    <div className={styles.layout} data-admin-shell="" data-admin-tools={tools || undefined}>
-      {/* On a computer the administration has its own top bar in place of the site's header. */}
-      <header className={styles.topbar}>
-        <span className={styles.brand}>
-          <Link href="/" className={styles.logo} aria-label="AhiBizz">
+    <ShellContext value={shell}>
+      <div className={styles.layout} data-admin-shell="" onClickCapture={stay}>
+        <aside className={styles.sidebar}>
+          <Link href="/" className={styles.logo} aria-label="AhiBizz, početna stranica">
             <b>ahi</b>bizz<b>.</b>
           </Link>
-          <span className={styles.area}>{contentPath ? "Sadržaj" : "Administracija"}</span>
-        </span>
-        <span className={styles.topEnd}>
-          {contentPath ? (
-            <Link href="/administracija" className={styles.pill}>
-              Administracija
-            </Link>
-          ) : (
-            <>
-              <span className={styles.topName}>{name}</span>
-              <AccountSwitch currentId={accountId} pillClassName={styles.pill} />
-            </>
-          )}
-        </span>
-      </header>
-      <aside className={styles.sidebar}>
-        <div className={styles.identity}>
-          <span aria-hidden="true">
-            <Icon name="shield" />
-          </span>
-          <span>
-            <strong>{name}</strong>
-            <small>Nalog za odluke</small>
-          </span>
-        </div>
-        <button
-          ref={toggle}
-          type="button"
-          className={styles.toggle}
-          aria-expanded={open}
-          aria-controls="admin-menu"
-          onClick={() => setOpen(!open)}
-        >
-          <Icon name="menu" /> Meni
-          {alerts ? <span className={styles.toggleCount}>{alerts}</span> : null}
-        </button>
-        {contentPath ? (
-          <nav id="admin-menu" aria-label="Sadržaj" data-open={open} className={styles.nav}>
-            {contentItems.map((item) => (
+          <nav className={styles.nav} aria-label="Administracija">
+            {adminMenu.map((item) => (
               <Link
-                key={item.href}
+                key={item.id}
                 href={item.href}
-                aria-current={contentPath === item.href ? "page" : undefined}
-                onClick={() => setOpen(false)}
+                prefetch={false}
+                aria-current={place.item === item.id ? "page" : undefined}
               >
-                <span className={styles.itemText}>
-                  <span>{item.name}</span>
-                </span>
+                <Ph icon={icons[item.id]} />
+                <span>{item.label}</span>
+                {number(item.id) > 0 && (
+                  <b>
+                    {number(item.id)}
+                    <span className={styles.srOnly}> čeka</span>
+                  </b>
+                )}
               </Link>
             ))}
           </nav>
-        ) : (
-          <nav id="admin-menu" aria-label="Administracija" data-open={open} className={styles.nav}>
-            {items.map((item) => (
-              <a
-                key={item.id}
-                href={adminSectionPath(item.target)}
-                aria-current={current === item.id ? "page" : undefined}
-                onClick={(event) => {
-                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0)
-                    return;
-                  event.preventDefault();
-                  go(item.target);
-                }}
-              >
-                <Icon name={item.icon} />
-                <span className={styles.itemText}>
-                  <span>{item.label}</span>
-                  <small>{item.sub}</small>
-                </span>
-                {item.id === "today" && decisions ? (
-                  <span className={styles.count}>
-                    {decisions}
-                    <span className={styles.srOnly}> čeka</span>
-                  </span>
-                ) : null}
-                {item.id === "today" && alerts ? (
-                  <span className={styles.alertCount}>
-                    <Pulse tone="danger" label={`${alerts}`} />
-                  </span>
-                ) : null}
-              </a>
-            ))}
-          </nav>
-        )}
-        <div className={styles.foot}>
-          <AccountSwitch currentId={accountId} buttonClassName={styles.switch} />
-        </div>
-      </aside>
-      <div id="admin-content" className={styles.content}>
-        {children}
+          <AccountSwitch currentId={accountId} buttonClassName={styles.account} signOut>
+            <PanelFace name={name} size={32} />
+            <span>
+              <strong>{name}</strong>
+              <small>Prebaci nalog</small>
+            </span>
+          </AccountSwitch>
+        </aside>
+        <div className={styles.content}>{children}</div>
+        <nav className={styles.dock} aria-label="Administracija">
+          {dock.map((item) => (
+            <Link
+              key={item.id}
+              href={item.href}
+              prefetch={false}
+              aria-label={`${item.short ?? item.label}${number(item.id) > 0 ? `, čeka ${number(item.id)}` : ""}`}
+              aria-current={docked === item.id ? "page" : undefined}
+            >
+              <Ph icon={icons[item.id]} size={26} />
+              {number(item.id) > 0 && <i aria-hidden="true" />}
+            </Link>
+          ))}
+        </nav>
       </div>
-    </div>
-  );
-}
-
-/** The bell over each screen: how many alerts wait, and a way to them. */
-export function AdminBell({ count, onOpen }: { count: number | null; onOpen: () => void }) {
-  return (
-    <button
-      type="button"
-      className={styles.bell}
-      onClick={onOpen}
-      aria-label={count ? `Upozorenja: ${count}` : "Upozorenja"}
-    >
-      <Icon name="bell" />
-      {count ? (
-        <span className={styles.bellCount} aria-hidden="true">
-          <span data-admin-anim="ping" className={styles.bellRing} />
-          {count}
-        </span>
-      ) : null}
-    </button>
+    </ShellContext>
   );
 }

@@ -6,6 +6,7 @@ import {
   countryLabel,
   type PersonalProfile,
   profileImageUrl,
+  profileInitials,
   workStatusLabels,
 } from "../../lib/people";
 import { Icon } from "../Icon";
@@ -13,16 +14,6 @@ import { useI18n } from "../i18n/LocaleProvider";
 import { VerificationBadge } from "../VerificationBadge";
 import { PlatformBadges } from "./PlatformBadges";
 import styles from "./profile.module.css";
-
-export function profileInitials(name: string): string {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((word) => [...word][0] ?? "")
-    .join("")
-    .toLocaleUpperCase("bs-BA");
-}
 
 /** Only application-provided local media paths and same-origin object URLs are displayed. */
 export function personalProfileImage(value: string | null): string | null {

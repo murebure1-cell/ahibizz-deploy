@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { adminSectionPath, reviewReportsPath } from "../../lib/admin-navigation";
+import { reviewReportsPath } from "../../lib/admin-navigation";
 import { localDate } from "../../lib/display-date";
 import { msg } from "../../lib/i18n/translate";
 import {
@@ -17,10 +17,10 @@ import {
   type QueueState,
 } from "../../lib/moderation";
 import { reviewReportReasons } from "../../lib/reviews";
+import { AdminScreen } from "../admin/AdminScreen";
 import table from "../admin/admin-table.module.css";
 import investor from "../admin/investor-applications.module.css";
 import { useI18n } from "../i18n/LocaleProvider";
-import { rowStyles, ScreenBar } from "../ui/Rows";
 import { Sheet } from "../ui/Sheet";
 import { moderationErrorText } from "./errors";
 import styles from "./moderation.module.css";
@@ -93,12 +93,7 @@ export function ModerationQueue({ initial }: { initial: Queue }) {
   const date = (value: string) => localDate(value, locale);
   const items = queue?.items ?? [];
   return (
-    <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="moderation-queue">
-      <ScreenBar
-        title={t("Nalazi i prijave")}
-        backHref={adminSectionPath("rules")}
-        backLabel={t("Prijave i pravila")}
-      />
+    <AdminScreen design="moderation-queue">
       <div className={styles.tabs}>
         <button
           type="button"
@@ -230,7 +225,7 @@ export function ModerationQueue({ initial }: { initial: Queue }) {
       >
         {evidence && <Evidence inspection={evidence} />}
       </Sheet>
-    </main>
+    </AdminScreen>
   );
 }
 

@@ -1,15 +1,14 @@
 .layout {
-  width: min(1180px, calc(100% - 32px));
-  margin: 40px auto 72px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
   color: var(--ui-text);
 }
 
 .panel {
-  margin-top: 20px;
-  padding: 24px;
+  padding: 22px 24px 24px;
+  border-radius: 20px;
   background: var(--ui-surface);
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-xl);
 }
 .label {
   display: block;
@@ -127,9 +126,6 @@
   min-width: 180px;
 }
 @media (max-width: 600px) {
-  .layout {
-    margin-top: 24px;
-  }
   .panel {
     padding: 18px;
   }

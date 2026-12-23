@@ -23,11 +23,11 @@ import {
   responseData,
 } from "../../lib/admin-responses";
 import { accountWarningsPath } from "../../lib/moderation";
+import { profileInitials } from "../../lib/people";
 import type { SafeAccountProfile } from "../../server/auth/accounts";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
 import { LoadingSkeleton } from "../LoadingSkeleton";
-import { profileInitials } from "../people/PersonalProfileCard";
 import { AccountPackage } from "./AccountPackage";
 import look from "./account-approvals.module.css";
 import styles from "./admin.module.css";

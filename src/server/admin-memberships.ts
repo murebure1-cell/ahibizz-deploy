@@ -1,6 +1,5 @@
 import type { PoolClient } from "pg";
-import { overPackage } from "../lib/admin-alerts";
-import { type AdminMemberships, csv, type MembershipRow } from "../lib/admin-overview";
+import { type AdminMemberships, csv, type MembershipRow, overPackage } from "../lib/admin-overview";
 import {
   isPackageId,
   type PackageId,
