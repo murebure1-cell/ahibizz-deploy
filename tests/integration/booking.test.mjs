@@ -728,7 +728,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             expectedAccountId: "invalid/actor",
           });
           assert.equal(malformed.status, 400);
-          assert.equal(malformed.data.code, "INVALID_BOOKING_INPUT");
+          assert.equal(malformed.data.code, "INVALID_PROFILE");
           assert.equal((await request("GET", publicPath)).status, 200);
         },
       );

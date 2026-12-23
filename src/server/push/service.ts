@@ -90,7 +90,12 @@ export function createPushService(auth: AuthService, pool: Pool) {
     const signed = await access.session(headers);
     if (action !== "config" && !signed.expectedAccountId) invalid();
     return accountTransaction(pool, async (db) => {
-      const actor = await access.authority(db, signed);
+      const actor = await access.authority(
+        db,
+        signed,
+        false,
+        action === "config" ? "read" : "write",
+      );
       if (action === "config")
         return { accountId: actor.id, publicKey: (await signingKeys(db)).publicKey };
       if (!data || typeof data !== "object" || !("subscription" in data)) invalid();

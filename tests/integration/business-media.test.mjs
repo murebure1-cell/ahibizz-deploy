@@ -316,11 +316,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             401,
             "ACCOUNT_IDENTITY_CHANGED",
           );
-          await deny(
-            () => media.readOwn(invalid, memberBusiness.id),
-            400,
-            "INVALID_BUSINESS_MEDIA_INPUT",
-          );
+          await deny(() => media.readOwn(invalid, memberBusiness.id), 400, "INVALID_PROFILE");
           assert.deepEqual(await counts(), before);
           assert.equal((await readMember()).version, 1);
         },

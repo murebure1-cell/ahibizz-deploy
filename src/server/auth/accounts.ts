@@ -13,6 +13,7 @@ import { readBusinessToday } from "../business-today";
 import { deviceLabel, queueNotice } from "../notice-mail";
 import { recordFirstAccess } from "../preregistration/access";
 import { logUnavailable } from "../system-log";
+import { inTransaction } from "../transaction";
 import { clearAttempts, countAttempt } from "./attempt-limit";
 import { bootstrapInitialOwnerRecord, InitialOwnerError } from "./initial-owner";
 import { authMailOutcome } from "./mail";
@@ -92,7 +93,8 @@ function fail(status: number, code: string): never {
   throw new AccountAccessError(status, code);
 }
 
-function eligible(
+/** An account that may use the app: approved, with a confirmed e-mail and a known role. */
+export function eligible(
   user: CurrentAuthUser | undefined,
   owner = false,
 ): asserts user is CurrentAuthUser {
@@ -177,38 +179,60 @@ export async function accountTransaction<T>(
   pool: Pool,
   body: (client: PoolClient) => Promise<T>,
 ): Promise<T> {
-  let client: PoolClient;
   try {
-    client = await pool.connect();
+    return await inTransaction(pool, body);
   } catch (error) {
-    logUnavailable("Account database connection", error);
-    throw new AccountAccessError(503, "ACCOUNT_UNAVAILABLE");
-  }
-  let begun = false;
-  let discard = false;
-  try {
-    await client.query("BEGIN ISOLATION LEVEL READ COMMITTED");
-    begun = true;
-    await client.query("SET LOCAL lock_timeout = '1s'");
-    await client.query("SET LOCAL statement_timeout = '2s'");
-    const result = await body(client);
-    await client.query("COMMIT");
-    begun = false;
-    return result;
-  } catch (error) {
-    if (begun) {
-      try {
-        await client.query("ROLLBACK");
-      } catch {
-        discard = true;
-      }
-    }
     if (error instanceof AccountAccessError) throw error;
     logUnavailable("Account transaction", error);
     throw new AccountAccessError(503, "ACCOUNT_UNAVAILABLE");
-  } finally {
-    client.release(discard);
   }
+}
+
+/** The session a request carries, and the account its screen was drawn for when it names one. */
+export type SignedSession = {
+  id: string;
+  userId: string;
+  token: string;
+  expectedAccountId?: string | null;
+};
+
+/**
+ * The one check of who is asking, inside the caller's transaction: the account may use the app,
+ * it is the one the screen was drawn for, and the session still stands. `others` are locked
+ * with it, always in the order of their ids, so two requests never wait for each other in a
+ * circle. A "read" shares the lock: one person's parallel reads do not wait for each other,
+ * while a suspension, a role change or a revoked session still fences them.
+ */
+export async function lockAccounts(
+  client: Pick<PoolClient, "query">,
+  signed: SignedSession,
+  others: string[] = [],
+  lock: "read" | "write" = "write",
+): Promise<{ actor: CurrentAuthUser; users: CurrentAuthUser[] }> {
+  const { rows: users } = await client.query<CurrentAuthUser>(
+    `SELECT id,name,email,"emailVerified",role,approval FROM auth_user WHERE id=ANY($1::text[]) ORDER BY id ${lockClause[lock]}`,
+    [[...new Set([signed.userId, ...others])].sort()],
+  );
+  const actor = users.find((user) => user.id === signed.userId);
+  eligible(actor);
+  if (signed.expectedAccountId != null && signed.expectedAccountId !== actor.id)
+    fail(401, "ACCOUNT_IDENTITY_CHANGED");
+  await freshSession(client, signed, lock);
+  return { actor, users };
+}
+const lockClause = { read: "FOR SHARE", write: "FOR UPDATE" } as const;
+
+/** Whether the session still stands at this moment; asked again after a wait for another row. */
+export async function freshSession(
+  client: Pick<PoolClient, "query">,
+  signed: SignedSession,
+  lock: "read" | "write" = "write",
+) {
+  const { rowCount } = await client.query(
+    `WITH locked_session AS MATERIALIZED (SELECT id,"expiresAt" FROM auth_session WHERE id=$1 AND "userId"=$2 AND token=$3 ${lockClause[lock]}) SELECT id FROM locked_session WHERE "expiresAt">clock_timestamp()`,
+    [signed.id, signed.userId, signed.token],
+  );
+  if (rowCount !== 1) fail(401, "AUTHENTICATION_REQUIRED");
 }
 
 export function createAccountAccess(auth: AuthService) {
@@ -232,26 +256,13 @@ export function createAccountAccess(auth: AuthService) {
   }
   async function authority(
     client: PoolClient,
-    current: Awaited<ReturnType<typeof session>>,
+    current: SignedSession,
     owner = false,
     lock: "read" | "write" = "write",
   ) {
-    // Independent reads share this lock; a suspension, role change or revoked session still fences them.
-    const clause = lock === "read" ? "FOR SHARE" : "FOR UPDATE";
-    const result = await client.query<CurrentAuthUser>(
-      `SELECT id, name, email, "emailVerified", role, approval FROM auth_user WHERE id = $1 ${clause}`,
-      [current.userId],
-    );
-    const user = result.rows[0];
-    eligible(user, owner);
-    const signed = await client.query(
-      `WITH locked_session AS MATERIALIZED (SELECT id,"expiresAt" FROM auth_session WHERE id=$1 AND "userId"=$2 AND token=$3 ${clause}) SELECT id FROM locked_session WHERE "expiresAt">clock_timestamp()`,
-      [current.id, current.userId, current.token],
-    );
-    if (signed.rowCount !== 1) fail(401, "AUTHENTICATION_REQUIRED");
-    if (current.expectedAccountId !== null && user.id !== current.expectedAccountId)
-      fail(401, "ACCOUNT_IDENTITY_CHANGED");
-    return user;
+    const { actor } = await lockAccounts(client, current, [], lock);
+    eligible(actor, owner);
+    return actor;
   }
   return { session, authority };
 }

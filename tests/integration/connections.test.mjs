@@ -623,7 +623,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             await denied(
               () => connections.list(malformed, { view: "contacts" }),
               400,
-              "INVALID_CONNECTION_INPUT",
+              "INVALID_PROFILE",
             );
           }
           assert.deepEqual(await snapshot(), before);

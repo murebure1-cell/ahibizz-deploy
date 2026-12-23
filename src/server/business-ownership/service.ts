@@ -9,42 +9,29 @@ import type {
 import { readBusinessAllowance } from "../account-package";
 import {
   AccountAccessError,
-  type AccountService,
+  createAccountAccess,
+  freshSession,
+  lockAccounts,
+  type SignedSession,
+} from "../auth/accounts";
+import {
   type AuthService,
   type CurrentAuthUser,
-  getAccountService,
+  getAuthDatabasePool,
   getAuthService,
-} from "../auth";
-import { getAuthDatabasePool } from "../auth/service";
+} from "../auth/service";
 import { columns, dto, type Row } from "../directory/read-service";
 import { DirectoryAccessError } from "../directory/types";
-import {
-  accountId,
-  commandInput,
-  email,
-  fail,
-  lookupInput,
-  OwnershipAccessError,
-  uuid,
-} from "./validation";
+import { inTransaction } from "../transaction";
+import { commandInput, email, fail, lookupInput, OwnershipAccessError, uuid } from "./validation";
 
-type Session = { id: string; userId: string; token: string; expectedAccountId: string | null };
 type ReceiptRow = Omit<OwnershipReceipt, "recordedAt"> & { fingerprint: string; recordedAt: Date };
-const userColumns = 'id,name,email,"emailVerified",role,approval';
 const receiptColumns =
   'request_id AS "requestId",business_id AS "businessId",previous_owner_user_id AS "previousOwnerId",target_user_id AS "targetAccountId",previous_version AS "previousVersion",result_version AS "resultVersion",created_at AS "recordedAt",fingerprint';
 function person(user: CurrentAuthUser): OwnershipPerson {
   return { id: user.id, name: user.name, email: user.email };
 }
-function eligible(user: CurrentAuthUser | undefined): asserts user is CurrentAuthUser {
-  if (!user) fail(401, "AUTHENTICATION_REQUIRED");
-  if (user.approval === "suspended") fail(403, "ACCOUNT_SUSPENDED");
-  if (user.approval !== "approved") fail(403, "ACCOUNT_PENDING_APPROVAL");
-  if (!user.emailVerified) fail(403, "EMAIL_NOT_VERIFIED");
-  if (!["member", "owner"].includes(user.role)) fail(403, "ACCOUNT_ACCESS_DENIED");
-}
-function admin(user: CurrentAuthUser | undefined): asserts user is CurrentAuthUser {
-  eligible(user);
+function admin(user: CurrentAuthUser): void {
   if (user.role !== "owner") fail(403, "OWNER_REQUIRED");
 }
 function targetEligible(user: CurrentAuthUser | undefined): asserts user is CurrentAuthUser {
@@ -66,34 +53,8 @@ async function safe<T>(body: () => Promise<T>): Promise<T> {
     throw new OwnershipAccessError(503, "OWNERSHIP_UNAVAILABLE");
   }
 }
-async function transaction<T>(pool: Pool, body: (client: PoolClient) => Promise<T>): Promise<T> {
-  return safe(async () => {
-    const client = await pool.connect();
-    let begun = false,
-      discard = false;
-    try {
-      await client.query("BEGIN ISOLATION LEVEL READ COMMITTED");
-      begun = true;
-      await client.query("SET LOCAL lock_timeout='1s'");
-      await client.query("SET LOCAL statement_timeout='2s'");
-      const result = await body(client);
-      await client.query("COMMIT");
-      begun = false;
-      return result;
-    } catch (error) {
-      if (begun) {
-        try {
-          await client.query("ROLLBACK");
-        } catch {
-          discard = true;
-        }
-      }
-      throw error;
-    } finally {
-      client.release(discard);
-    }
-  });
-}
+const transaction = <T>(pool: Pool, body: (client: PoolClient) => Promise<T>): Promise<T> =>
+  safe(() => inTransaction(pool, body));
 function receiptDto(row: ReceiptRow): OwnershipReceipt {
   return {
     requestId: row.requestId,
@@ -115,35 +76,20 @@ async function receipt(client: PoolClient, actor: string, requestId: string) {
     ).rows[0] ?? null
   );
 }
-async function freshSession(client: PoolClient, signed: Session) {
-  const fresh = await client.query(
-    'WITH locked AS MATERIALIZED (SELECT id,"expiresAt" FROM auth_session WHERE id=$1 AND "userId"=$2 AND token=$3 FOR UPDATE) SELECT id FROM locked WHERE "expiresAt">clock_timestamp()',
-    [signed.id, signed.userId, signed.token],
-  );
-  if (fresh.rowCount !== 1) fail(401, "AUTHENTICATION_REQUIRED");
-}
-async function context(client: PoolClient, signed: Session, id: string, targetId?: string) {
+async function context(client: PoolClient, signed: SignedSession, id: string, targetId?: string) {
   const hint = (
     await client.query<{ owner_user_id: string }>(
       "SELECT owner_user_id FROM directory_business WHERE id=$1 AND deleted_at IS NULL",
       [id],
     )
   ).rows[0];
-  if (!hint) fail(404, "BUSINESS_NOT_FOUND");
-  const ids = [
-    ...new Set([signed.userId, hint.owner_user_id, ...(targetId ? [targetId] : [])]),
-  ].sort();
-  const users = (
-    await client.query<CurrentAuthUser>(
-      `SELECT ${userColumns} FROM auth_user WHERE id=ANY($1::text[]) ORDER BY id FOR UPDATE`,
-      [ids],
-    )
-  ).rows;
-  const actor = users.find((user) => user.id === signed.userId);
+  // Who asks comes first: nobody else learns whether the business exists.
+  const { actor, users } = await lockAccounts(client, signed, [
+    ...(hint ? [hint.owner_user_id] : []),
+    ...(targetId ? [targetId] : []),
+  ]);
   admin(actor);
-  if (signed.expectedAccountId !== null && signed.expectedAccountId !== actor.id)
-    fail(401, "ACCOUNT_IDENTITY_CHANGED");
-  await freshSession(client, signed);
+  if (!hint) fail(404, "BUSINESS_NOT_FOUND");
   const row = (
     await client.query<Row>(
       `SELECT ${columns} FROM directory_business b WHERE b.id=$1 AND b.deleted_at IS NULL FOR UPDATE`,
@@ -159,58 +105,15 @@ async function context(client: PoolClient, signed: Session, id: string, targetId
   if (!currentOwner) fail(503, "OWNERSHIP_UNAVAILABLE");
   return { actor, users, business: dto(row), currentOwner: person(currentOwner) };
 }
-export function createBusinessOwnershipService({
-  accounts,
-  auth,
-  pool,
-}: {
-  accounts: AccountService;
-  auth: AuthService;
-  pool: Pool;
-}) {
-  async function session(headers: Headers): Promise<Session> {
-    return safe(async () => {
-      const expected = headers.get("X-AhiBizz-Account-ID");
-      if (expected !== null) accountId(expected);
-      const identity = await accounts.read(headers);
-      admin(identity);
-      const signed = await auth.api.getSession({
-        headers,
-        query: { disableCookieCache: true, disableRefresh: true },
-      });
-      if (
-        !signed?.session ||
-        signed.session.userId !== identity.id ||
-        signed.user.id !== identity.id
-      )
-        fail(401, "AUTHENTICATION_REQUIRED");
-      return {
-        id: signed.session.id,
-        userId: identity.id,
-        token: signed.session.token,
-        expectedAccountId: expected,
-      };
-    });
-  }
+export function createBusinessOwnershipService({ auth, pool }: { auth: AuthService; pool: Pool }) {
+  const access = createAccountAccess(auth);
+  const session = (headers: Headers) => safe(() => access.session(headers));
   async function authenticate(headers: Headers) {
     const signed = await session(headers);
-    return transaction(pool, async (client) => {
-      const actor = (
-        await client.query<CurrentAuthUser>(
-          `SELECT ${userColumns} FROM auth_user WHERE id=$1 FOR UPDATE`,
-          [signed.userId],
-        )
-      ).rows[0];
-      admin(actor);
-      if (signed.expectedAccountId !== null && signed.expectedAccountId !== actor.id)
-        fail(401, "ACCOUNT_IDENTITY_CHANGED");
-      const fresh = await client.query(
-        'WITH locked AS MATERIALIZED (SELECT id,"expiresAt" FROM auth_session WHERE id=$1 AND "userId"=$2 AND token=$3 FOR UPDATE) SELECT id FROM locked WHERE "expiresAt">clock_timestamp()',
-        [signed.id, actor.id, signed.token],
-      );
-      if (fresh.rowCount !== 1) fail(401, "AUTHENTICATION_REQUIRED");
-      return actor.id;
-    });
+    return transaction(
+      pool,
+      async (client) => (await access.authority(client, signed, true, "read")).id,
+    );
   }
   return {
     authenticate,
@@ -330,10 +233,9 @@ export type BusinessOwnershipService = ReturnType<typeof createBusinessOwnership
 let singleton: BusinessOwnershipService | undefined;
 export function getBusinessOwnershipService(): BusinessOwnershipService | null {
   if (singleton) return singleton;
-  const accounts = getAccountService(),
-    auth = getAuthService(),
+  const auth = getAuthService(),
     pool = getAuthDatabasePool();
-  if (!accounts || !auth || !pool) return null;
-  singleton = createBusinessOwnershipService({ accounts, auth, pool });
+  if (!auth || !pool) return null;
+  singleton = createBusinessOwnershipService({ auth, pool });
   return singleton;
 }

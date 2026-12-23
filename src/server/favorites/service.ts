@@ -3,14 +3,13 @@ import type { Pool, PoolClient } from "pg";
 import { type FavoriteCommand, favoriteId } from "../../lib/favorites";
 import {
   AccountAccessError,
-  type AccountService,
-  type AuthService,
-  type CurrentAuthUser,
-  getAccountService,
-  getAuthService,
-} from "../auth";
-import { getAuthDatabasePool } from "../auth/service";
+  createAccountAccess,
+  freshSession,
+  lockAccounts,
+} from "../auth/accounts";
+import { type AuthService, getAuthDatabasePool, getAuthService } from "../auth/service";
 import { listDirectory, publicDto } from "../directory/read-service";
+import { inTransaction } from "../transaction";
 
 export class FavoritesAccessError extends Error {
   constructor(
@@ -54,97 +53,34 @@ export function favoriteCommand(value: unknown): FavoriteCommand {
     idempotencyKey: v.idempotencyKey.toLowerCase(),
   };
 }
-type Session = { id: string; userId: string; token: string; expected: string | null };
 type State = { businessId: string; saved: boolean; version: number };
-function eligible(user: CurrentAuthUser | undefined): asserts user is CurrentAuthUser {
-  if (!user) fail(401, "AUTHENTICATION_REQUIRED");
-  if (
-    user.approval !== "approved" ||
-    !user.emailVerified ||
-    !["member", "owner"].includes(user.role)
-  )
-    fail(403, "ACCOUNT_ACCESS_DENIED");
-}
-async function transaction<T>(pool: Pool, body: (client: PoolClient) => Promise<T>) {
-  const client = await pool.connect();
-  let begun = false,
-    discard = false;
+async function safe<T>(body: () => Promise<T>): Promise<T> {
   try {
-    await client.query("BEGIN ISOLATION LEVEL READ COMMITTED");
-    begun = true;
-    await client.query("SET LOCAL lock_timeout='1s'");
-    await client.query("SET LOCAL statement_timeout='2s'");
-    const result = await body(client);
-    await client.query("COMMIT");
-    begun = false;
-    return result;
+    return await body();
   } catch (error) {
-    if (begun)
-      try {
-        await client.query("ROLLBACK");
-      } catch {
-        discard = true;
-      }
     if (error instanceof FavoritesAccessError) throw error;
     if (error instanceof AccountAccessError)
       throw new FavoritesAccessError(error.status, error.code);
     throw new FavoritesAccessError(503, "FAVORITES_UNAVAILABLE");
-  } finally {
-    client.release(discard);
   }
 }
-async function fresh(client: PoolClient, session: Session) {
-  const result = await client.query(
-    'WITH locked AS MATERIALIZED (SELECT id,"expiresAt" FROM auth_session WHERE id=$1 AND "userId"=$2 AND token=$3 FOR UPDATE) SELECT id FROM locked WHERE "expiresAt">clock_timestamp()',
-    [session.id, session.userId, session.token],
-  );
-  if (result.rowCount !== 1) fail(401, "AUTHENTICATION_REQUIRED");
-}
-async function authority(client: PoolClient, session: Session, others: string[] = []) {
-  const rows = (
-    await client.query<CurrentAuthUser>(
-      'SELECT id,name,email,"emailVerified",role,approval FROM auth_user WHERE id=ANY($1::text[]) ORDER BY id FOR UPDATE',
-      [[...new Set([session.userId, ...others])].sort()],
-    )
-  ).rows;
-  const actor = rows.find((row) => row.id === session.userId);
-  eligible(actor);
-  if (session.expected && session.expected !== actor.id) fail(401, "ACCOUNT_IDENTITY_CHANGED");
-  await fresh(client, session);
-  return { actor, users: rows };
-}
+const transaction = <T>(pool: Pool, body: (client: PoolClient) => Promise<T>): Promise<T> =>
+  safe(() => inTransaction(pool, body));
 const publicEligibility = `b.status='published' AND u.approval='approved' AND u."emailVerified"=true AND u.role IN ('member','owner')`;
-export function createFavoritesService({
-  accounts,
-  auth,
-  pool,
-}: {
-  accounts: AccountService;
-  auth: AuthService;
-  pool: Pool;
-}) {
-  async function session(headers: Headers, required = false): Promise<Session> {
-    const expected = headers.get("X-AhiBizz-Account-ID");
-    if (
-      (required && expected === null) ||
-      (expected !== null && !/^[A-Za-z0-9_-]{1,128}$/.test(expected))
-    )
-      fail(400, "INVALID_FAVORITE_INPUT");
-    const identity = await accounts.read(headers),
-      signed = await auth.api.getSession({
-        headers,
-        query: { disableCookieCache: true, disableRefresh: true },
-      });
-    if (!signed?.session || signed.session.userId !== identity.id || signed.user.id !== identity.id)
-      fail(401, "AUTHENTICATION_REQUIRED");
-    return { id: signed.session.id, userId: identity.id, token: signed.session.token, expected };
-  }
+export function createFavoritesService({ auth, pool }: { auth: AuthService; pool: Pool }) {
+  const access = createAccountAccess(auth);
+  /** `required`: the request has to name the account its screen was drawn for. */
+  const session = (headers: Headers, required = false) =>
+    safe(async () => {
+      if (required && !headers.get("X-AhiBizz-Account-ID")) fail(400, "INVALID_FAVORITE_INPUT");
+      return access.session(headers);
+    });
   return {
     async states(headers: Headers, idsInput: unknown) {
       const ids = favoriteIds(idsInput),
         signed = await session(headers);
       return transaction(pool, async (client) => {
-        const { actor } = await authority(client, signed);
+        const actor = await access.authority(client, signed, false, "read");
         const items = (
           await client.query<State>(
             `SELECT b.id AS "businessId",COALESCE(f.saved,false) AS saved,COALESCE(f.version,0) AS version FROM directory_business b JOIN auth_user u ON u.id=b.owner_user_id LEFT JOIN business_favorite f ON f.business_id=b.id AND f.user_id=$1 WHERE b.id=ANY($2::uuid[]) AND ${publicEligibility} ORDER BY b.id`,
@@ -158,7 +94,7 @@ export function createFavoritesService({
       if (!Number.isInteger(page) || page < 1 || page > 1000) fail(400, "INVALID_FAVORITE_INPUT");
       const signed = await session(headers, true);
       return transaction(pool, async (client) => {
-        const { actor } = await authority(client, signed);
+        const actor = await access.authority(client, signed, false, "read");
         const result = await listDirectory(
           client,
           { page, pageSize: 20 },
@@ -199,7 +135,7 @@ export function createFavoritesService({
           )
         ).rows[0];
         if (!hint) fail(404, "BUSINESS_NOT_FOUND");
-        const { actor } = await authority(client, signed, [hint.owner_user_id]);
+        const { actor } = await lockAccounts(client, signed, [hint.owner_user_id]);
         const b = (
           await client.query<{ owner_user_id: string }>(
             "SELECT owner_user_id FROM directory_business WHERE id=$1 FOR UPDATE",
@@ -222,7 +158,7 @@ export function createFavoritesService({
           ).rowCount,
         );
         if (!visible && (command.saved || !before)) fail(404, "BUSINESS_NOT_FOUND");
-        await fresh(client, signed);
+        await freshSession(client, signed);
         const receipt = (
           await client.query<{
             fingerprint: string;
@@ -260,10 +196,9 @@ export type FavoritesService = ReturnType<typeof createFavoritesService>;
 let shared: FavoritesService | undefined;
 export function getFavoritesService() {
   if (shared) return shared;
-  const accounts = getAccountService(),
-    auth = getAuthService(),
+  const auth = getAuthService(),
     pool = getAuthDatabasePool();
-  if (!accounts || !auth || !pool) return null;
-  shared = createFavoritesService({ accounts, auth, pool });
+  if (!auth || !pool) return null;
+  shared = createFavoritesService({ auth, pool });
   return shared;
 }

@@ -292,6 +292,68 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             ]),
           ),
         );
+      await t.test("a person's reads never wait for each other or for the other side", async () => {
+        const { createPeopleService } = await import("../../src/server/people/service.ts");
+        const { createConnectionsService } = await import(
+          "../../src/server/connections/service.ts"
+        );
+        const { createFavoritesService } = await import("../../src/server/favorites/service.ts");
+        const { createReviewsService } = await import("../../src/server/reviews/service.ts");
+        const { createRentalService } = await import("../../src/server/rentals/service.ts");
+        const { createStayService } = await import("../../src/server/stays/service.ts");
+        const people = createPeopleService({ auth, pool }),
+          connections = createConnectionsService({ auth, pool }),
+          favorites = createFavoritesService({ auth, pool }),
+          reviews = createReviewsService({ auth, pool }),
+          rentals = createRentalService({ auth, pool }),
+          stays = createStayService({ auth, pool });
+        const id = main.id,
+          thread = originalThread.threadId,
+          month = { from: "2032-01-01T00:00:00.000Z", to: "2032-01-31T00:00:00.000Z" };
+        const reads = {
+          account: () => accounts.read(previous.headers),
+          "own businesses": () => directory.listOwn(previous.headers),
+          "own business": () => directory.readOwn(previous.headers, id),
+          "business details": () => directory.readDetails(previous.headers, id),
+          "all businesses": () => directory.listAdmin(admin.headers),
+          "waiting businesses": () => directory.pending(admin.headers),
+          "businesses without a point": () => directory.listWithoutMapPoint(admin.headers),
+          "own pictures": () => media.readOwn(previous.headers, id),
+          "own picture": () => media.readOwnImage(previous.headers, id, "logo", 0, 1),
+          "booking settings": () => booking.readSettings(previous.headers, id),
+          "booking calendar": () => booking.calendar(previous.headers, id, month),
+          "own appointments": () => booking.listMine(customer.headers),
+          "own rentals": () => rentals.myBookings(customer.headers, { page: 1 }),
+          "own stays": () => stays.myBookings(customer.headers, { page: 1 }),
+          conversations: () => messaging.list(customer.headers, { inbox: "personal" }),
+          "conversation, one side": () => messaging.read(customer.headers, thread, {}),
+          "conversation, the other": () => messaging.read(previous.headers, thread, {}),
+          profile: () => people.read(customer.headers),
+          "profile picture": () => people.readMedia(customer.headers, "photo"),
+          viewer: () => connections.readViewer(customer.headers),
+          visibility: () => connections.readVisibility(customer.headers),
+          relationship: () => connections.relationship(customer.headers, previous.user.id),
+          relationships: () => connections.relationships(customer.headers, [previous.user.id]),
+          friends: () => connections.list(customer.headers, { view: "contacts" }),
+          hearts: () => favorites.states(customer.headers, [id]),
+          saved: () => favorites.list(customer.headers),
+          "own review": () => reviews.own(customer.headers, id),
+          "all reviews": () => reviews.moderationList(admin.headers),
+          ownership: () => ownership.authenticate(admin.headers),
+        };
+        const another = await pool.connect();
+        try {
+          await another.query("BEGIN");
+          // What the other reads of the same people hold while they run.
+          for (const table of ["auth_user", "auth_session", "directory_business", "message_thread"])
+            await another.query(`SELECT 1 FROM ${table} FOR SHARE`);
+          for (const [name, read] of Object.entries(reads))
+            await assert.doesNotReject(read, `${name} waited for another read`);
+        } finally {
+          await another.query("ROLLBACK");
+          another.release();
+        }
+      });
       main = await directory.update(previous.headers, main.id, {
         expectedVersion: main.version,
         title: "Unreviewed former owner title",

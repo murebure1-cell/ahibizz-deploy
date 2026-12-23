@@ -425,7 +425,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             await deny(
               () => messaging.send(headers, personal.threadId, input, randomUUID()),
               400,
-              "INVALID_MESSAGING_INPUT",
+              "INVALID_PROFILE",
             );
           }
           assert.deepEqual(await snapshot(), before);
