@@ -305,7 +305,7 @@ async function audit(
     | "owner-update"
     | "approve-changes"
     | "reject-changes"
-    | "clear-women-only",
+    | "side-update",
   reason: string | null = null,
 ) {
   await client.query(
@@ -330,6 +330,45 @@ export const mapPointAuditReason = "Tačka na mapi postavljena iz navedene adres
 export function createDirectoryService({ auth, pool }: { auth: AuthService; pool: Pool }) {
   const access = createAccountAccess(auth);
   const session = (headers: Headers) => safe(() => access.session(headers));
+  const marks = {
+    sisterLed: { column: "sister_led", name: "Vlasnica je sestra" },
+    womenOnlyService: { column: "women_only_service", name: "Usluga samo za žene" },
+  } as const;
+  async function setMark(
+    headers: Headers,
+    id: string,
+    expected: number,
+    mark: keyof typeof marks,
+    on: boolean,
+  ) {
+    const signed = await session(headers),
+      key = uuid(id),
+      { column, name } = marks[mark];
+    return transaction(pool, async (client) => {
+      const { actor: currentActor, before } = await lockedBusiness(client, signed, key);
+      current(before, expected);
+      // Taking a mark off is never refused: archiving must not keep a disputed one for later.
+      if (on) editable(before);
+      if ((before[mark] === true) === on) return before;
+      const result = await client.query(
+        `UPDATE directory_business SET ${column}=$2, updated_at=now() WHERE id=$1 AND version=$3`,
+        [key, on, before.version],
+      );
+      if (result.rowCount !== 1) fail(409, "VERSION_CONFLICT");
+      const after = await business(client, key);
+      // The audit table has no archived status.
+      if (before.ownerId !== currentActor.id && before.status !== "archived")
+        await audit(
+          client,
+          currentActor.id,
+          before,
+          after,
+          "side-update",
+          `${on ? "Uključeno" : "Isključeno"}: ${name}`,
+        );
+      return after;
+    });
+  }
   return {
     ...createPublicDirectoryService({ database: pool }),
     async createCategory(headers: Headers, input: unknown): Promise<DirectoryCategory> {
@@ -716,60 +755,19 @@ export function createDirectoryService({ auth, pool }: { auth: AuthService; pool
       });
     },
     /**
-     * "Vlasnica je sestra" is the owner's own statement: live at once, outside review, verification,
-     * packages and promotions. Only the owner of the business may switch it on; the
-     * administration may only take it off. The caller must hold the current version, but the
-     * statement does not make a new one: a version step would drop the administration's note on a
-     * returned draft and the decision shown on a reviewed edit, which only an edit should do.
+     * "Vlasnica je sestra" and "Usluga samo za žene": live at once, outside review, verification,
+     * packages and promotions. The owner states them; the administration may set them too (owner,
+     * 2026-12-23), and that leaves an audit row. The caller must hold the current version, but
+     * neither makes a new one: a version step would drop the administration's note on a returned
+     * draft and the decision shown on a reviewed edit, which only an edit should do.
      */
     async setSisterLed(headers: Headers, id: string, input: unknown) {
-      const value = sisterLedInput(input),
-        signed = await session(headers),
-        key = uuid(id);
-      return transaction(pool, async (client) => {
-        const { actor: currentActor, before } = await lockedBusiness(client, signed, key);
-        current(before, value.expectedVersion);
-        // Taking the mark off is never refused: archiving must not keep a disputed mark for later.
-        if (value.sisterLed) editable(before);
-        if (value.sisterLed && before.ownerId !== currentActor.id)
-          fail(403, "SISTER_MARK_OWNER_ONLY");
-        if ((before.sisterLed === true) === value.sisterLed) return before;
-        const result = await client.query(
-          "UPDATE directory_business SET sister_led=$2, updated_at=now() WHERE id=$1 AND version=$3",
-          [key, value.sisterLed, before.version],
-        );
-        if (result.rowCount !== 1) fail(409, "VERSION_CONFLICT");
-        return business(client, key);
-      });
+      const { expectedVersion: expected, sisterLed } = sisterLedInput(input);
+      return setMark(headers, id, expected, "sisterLed", sisterLed);
     },
-    /**
-     * "Usluga samo za žene" follows "Vlasnica je sestra": the owner's own statement, live at once and
-     * outside review, verification, packages and promotions. Only the owner may switch it on;
-     * anyone else allowed to manage the business may only take it off, and that clearing leaves
-     * an audit row (migration 0074) with the version and status unchanged. An archived listing
-     * has no audit status, so the administration cannot clear its mark here.
-     */
     async setWomenOnlyService(headers: Headers, id: string, input: unknown) {
-      const value = womenOnlyServiceInput(input),
-        signed = await session(headers),
-        key = uuid(id);
-      return transaction(pool, async (client) => {
-        const { actor: currentActor, before } = await lockedBusiness(client, signed, key);
-        current(before, value.expectedVersion);
-        const owner = before.ownerId === currentActor.id;
-        if (value.womenOnlyService) editable(before);
-        if (value.womenOnlyService && !owner) fail(403, "WOMEN_ONLY_OWNER_ONLY");
-        if ((before.womenOnlyService === true) === value.womenOnlyService) return before;
-        if (!owner) editable(before);
-        const result = await client.query(
-          "UPDATE directory_business SET women_only_service=$2, updated_at=now() WHERE id=$1 AND version=$3",
-          [key, value.womenOnlyService, before.version],
-        );
-        if (result.rowCount !== 1) fail(409, "VERSION_CONFLICT");
-        const after = await business(client, key);
-        if (!owner) await audit(client, currentActor.id, before, after, "clear-women-only");
-        return after;
-      });
+      const { expectedVersion: expected, womenOnlyService } = womenOnlyServiceInput(input);
+      return setMark(headers, id, expected, "womenOnlyService", womenOnlyService);
     },
     async publish(headers: Headers, id: string, input: unknown) {
       const expected = versionInput(input),

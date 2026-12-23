@@ -174,8 +174,12 @@ Nova cjelina dobija isti raspored: `src/lib/<ime>.ts` (tipovi i putanje),
   se objaviti), a nalog i ostale djelatnosti ostaju. Ako se kršenja nastave, administracija
   posebnom, ručnom radnjom suspenduje cijeli nalog, s razlogom. Ukidanje suspenzije djelatnosti
   i povlačenje opomene nisu odlučeni; specifikacija je `docs/OPOMENE-I-RECENZIJE.md`.
-- Oznaku „Vlasnica je sestra” (`directory_business.sister_led`) uključuje samo vlasnik djelatnosti, a
-  administracija je može ukloniti, i na arhiviranoj djelatnosti. Ne daje je paket, promocija,
+- Administracija mijenja sve podatke tuđe djelatnosti (odluka vlasnika od 23. 12. 2026.): profil,
+  slike, radno vrijeme, jelovnik, smještaj, vozila, termine, akcije, vlasnika i oznake „Vlasnica je
+  sestra” i „Usluga samo za žene”. Oznake i jelovnik ostaju u Dnevniku odluka kao `side-update`
+  (migracija 0136), jer ne prave novu verziju djelatnosti.
+- Oznaku „Vlasnica je sestra” (`directory_business.sister_led`) uključuje vlasnik djelatnosti ili
+  administracija, koja je može ukloniti i na arhiviranoj djelatnosti. Ne daje je paket, promocija,
   pregled izmjena ni verifikacija; gasi se kad djelatnost promijeni vlasnika (okidač u migraciji
   0066) i kad se djelatnost ukloni.
 - „Pogodnosti za sestre” (`auth_account_preferences.sisters_benefits`) samo prikazuju opcije.

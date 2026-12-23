@@ -104,6 +104,11 @@ export function adminBusinessPath(businessId: string): string {
   return `${adminSectionPath("businessQueue")}&djelatnost=${encodeURIComponent(businessId)}`;
 }
 
+/** Back from the screens of one business that its owner and the administration share. */
+export function businessScreenBack(role: string | undefined, businessId: string): string {
+  return role === "owner" ? adminBusinessPath(businessId) : "/nalog?odjeljak=djelatnosti";
+}
+
 /** The form for a new one, over the list. */
 export const newBusinessPath = `${adminSectionPath("businesses")}&nova=1`;
 

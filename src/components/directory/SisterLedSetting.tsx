@@ -20,9 +20,8 @@ type Flag = keyof typeof flags;
 
 /**
  * The owner's "Vlasnica je sestra" and "Usluga samo za žene" statements in "Uredi djelatnost". Each is
- * saved by its own command and is live at once: no review, no verification, no package. The owner
- * sees the switches and how the page will look; the administration, on somebody else's business,
- * can only take a mark off.
+ * saved by its own command and is live at once: no review, no verification, no package. The
+ * administration has the same switches on somebody else's business (owner, 2026-12-23).
  */
 export function SisterLedSetting({
   business,
@@ -85,13 +84,7 @@ export function SisterLedSetting({
       )
         throw new DirectoryRequestError("UNAVAILABLE");
       onChanged(saved);
-      setNotice(
-        next
-          ? msg("Oznaka je uključena.")
-          : own
-            ? msg("Oznaka je isključena.")
-            : msg("Oznaka je uklonjena."),
-      );
+      setNotice(next ? msg("Oznaka je uključena.") : msg("Oznaka je isključena."));
     } catch (failure) {
       if (controller.signal.aborted) return;
       if (onAccessDenied(failure)) return;
@@ -122,46 +115,6 @@ export function SisterLedSetting({
       )}
     </>
   );
-
-  if (!own) {
-    // The administration never states this for somebody else; it can only remove a wrong mark.
-    if (!marked && !womenOnly && !notice && !error) return null;
-    return (
-      <section className={styles.setting} aria-label={t("Oznake vlasnika")}>
-        {marked && (
-          <div className={styles.row}>
-            <Icon name="sister" />
-            <span className={styles.label}>{t("Oznaka „Vlasnica je sestra“")}</span>
-            <button
-              type="button"
-              className={styles.remove}
-              disabled={disabled || busy}
-              aria-label={t("Ukloni oznaku „Vlasnica je sestra“")}
-              onClick={() => void change("sisterLed", false)}
-            >
-              {t("Ukloni")}
-            </button>
-          </div>
-        )}
-        {womenOnly && (
-          <div className={styles.row}>
-            <Icon name="people" />
-            <span className={styles.label}>{t("Oznaka „Samo za žene“")}</span>
-            <button
-              type="button"
-              className={styles.remove}
-              disabled={disabled || busy}
-              aria-label={t("Ukloni oznaku „Samo za žene“")}
-              onClick={() => void change("womenOnlyService", false)}
-            >
-              {t("Ukloni")}
-            </button>
-          </div>
-        )}
-        {messages}
-      </section>
-    );
-  }
 
   return (
     <section
@@ -207,9 +160,11 @@ export function SisterLedSetting({
       </div>
       {messages}
       <p className={styles.note}>
-        {t(
-          "Ovo je tvoja izjava. Nije oznaka provjere i ne dolazi s članarinom. Administracija je može ukloniti ako nije tačna.",
-        )}
+        {own
+          ? t(
+              "Ovo je tvoja izjava. Nije oznaka provjere i ne dolazi s članarinom. Administracija je može izmijeniti.",
+            )
+          : "Vidi se svima odmah. Uključi samo što znaš od vlasnice; može to i sama promijeniti. Izmjena ostaje u Dnevniku odluka."}
       </p>
       {staff && onStaff && (
         <>
