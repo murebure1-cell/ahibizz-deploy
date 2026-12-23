@@ -124,18 +124,19 @@ function localDate(value: unknown): string {
     fail(400, "INVALID_STAY_INTERVAL");
   return value;
 }
-export function interval(from: unknown, to: unknown, calendarWindow = false) {
+/** `yearAtMost`: what a calendar shows and a customer asks for; the owner may block for longer. */
+export function interval(from: unknown, to: unknown, yearAtMost = false) {
   const checkIn = localDate(from),
     checkOut = localDate(to);
-  if (checkOut <= checkIn || (calendarWindow && stayNights(checkIn, checkOut) > 366))
+  if (checkOut <= checkIn || (yearAtMost && stayNights(checkIn, checkOut) > 366))
     fail(400, "INVALID_STAY_INTERVAL");
   return { checkIn, checkOut };
 }
-export function requestInput(input: unknown): StayRequestInput {
+export function requestInput(input: unknown, kind: "customer" | "block"): StayRequestInput {
   const v = object(input, ["checkIn", "checkOut", "requestId", "expectedUnitVersion", "addons"]);
   const addons = addonIdsInput(v.addons, invalid);
   return {
-    ...interval(v.checkIn, v.checkOut),
+    ...interval(v.checkIn, v.checkOut, kind === "customer"),
     requestId: uuid(v.requestId),
     expectedUnitVersion: integer(v.expectedUnitVersion, 1, 2147483647),
     ...(addons ? { addons } : {}),

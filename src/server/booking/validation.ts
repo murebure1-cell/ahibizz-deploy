@@ -14,6 +14,7 @@ export class BookingAccessError extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
+    readonly retryAfter?: number,
   ) {
     super("Booking action could not be completed.");
   }

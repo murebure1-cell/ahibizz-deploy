@@ -31,6 +31,7 @@ import {
 } from "../booking-mail";
 import { writeBookingMessage } from "../messaging/service";
 import { chosenAddons } from "../request-addons";
+import { admitRequest } from "../request-limits";
 import {
   BookingAccessError,
   fail,
@@ -109,7 +110,8 @@ async function safe<T>(body: () => Promise<T>): Promise<T> {
     return await body();
   } catch (error) {
     if (error instanceof BookingAccessError) throw error;
-    if (error instanceof AccountAccessError) throw new BookingAccessError(error.status, error.code);
+    if (error instanceof AccountAccessError)
+      throw new BookingAccessError(error.status, error.code, error.retryAfter);
     if (error && typeof error === "object" && "code" in error && error.code === "23P01")
       fail(409, "SLOT_UNAVAILABLE");
     throw new BookingAccessError(503, "BOOKING_UNAVAILABLE");
@@ -794,6 +796,7 @@ export function createBookingService({
         if (old) return old;
         visible(ctx.business, ctx.businessOwner);
         if (ctx.actor.id === ctx.business.owner_user_id) fail(403, "SELF_BOOKING_NOT_ALLOWED");
+        await admitRequest(client, ctx.actor.id, id, ctx.business.owner_user_id, clock());
         const config = await settings(client, id);
         if (config.version !== value.configurationVersion)
           fail(409, "BOOKING_CONFIGURATION_CHANGED");

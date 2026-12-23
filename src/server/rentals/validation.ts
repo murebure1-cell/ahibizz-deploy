@@ -108,7 +108,8 @@ export function vehicleInput(v: unknown): RentalVehicleInput {
 export function versionInput(v: unknown): number {
   return integer(object(v, ["expectedVersion"]).expectedVersion, 1, 2147483646);
 }
-export function interval(from: unknown, to: unknown, calendarWindow = false) {
+/** `yearAtMost`: what a calendar shows and a customer asks for; the owner may block for longer. */
+export function interval(from: unknown, to: unknown, yearAtMost = false) {
   function instant(v: unknown): string {
     if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::00(?:\.000)?)?Z$/.test(v))
       fail(400, "INVALID_RENTAL_INTERVAL");
@@ -124,15 +125,15 @@ export function interval(from: unknown, to: unknown, calendarWindow = false) {
   const startsAt = instant(from),
     endsAt = instant(to);
   const duration = Date.parse(endsAt) - Date.parse(startsAt);
-  if (duration <= 0 || (calendarWindow && duration > 366 * 86_400_000))
+  if (duration <= 0 || (yearAtMost && duration > 366 * 86_400_000))
     fail(400, "INVALID_RENTAL_INTERVAL");
   return { startsAt, endsAt };
 }
-export function requestInput(v: unknown): RentalRequestInput {
+export function requestInput(v: unknown, kind: "customer" | "block"): RentalRequestInput {
   const a = object(v, ["requestId", "expectedVehicleVersion", "startsAt", "endsAt", "addons"]);
   const addons = addonIdsInput(a.addons, () => fail(400, "INVALID_RENTAL_INPUT"));
   return {
-    ...interval(a.startsAt, a.endsAt),
+    ...interval(a.startsAt, a.endsAt, kind === "customer"),
     requestId: uuid(a.requestId),
     expectedVehicleVersion: integer(a.expectedVehicleVersion, 1, 2147483647),
     ...(addons ? { addons } : {}),

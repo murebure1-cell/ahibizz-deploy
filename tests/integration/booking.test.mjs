@@ -11,6 +11,7 @@ import { migrationVersions } from "../migration-versions.mjs";
 import { testBusinessToday } from "./business-today-cases.mjs";
 import { integrationConfiguration } from "./postgres.test.mjs";
 import { testVehicleRentals } from "./rental-cases.mjs";
+import { testRequestLimits } from "./request-limit-cases.mjs";
 import { testAccommodation } from "./stay-cases.mjs";
 
 const baseURL = "https://booking-ci.ahibizz.invalid";
@@ -1511,7 +1512,16 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
               });
               assert.equal(created.status, 201);
               entries.push(created.data.entry);
+              // Past the limits on waiting and hourly requests, which are not the subject here.
+              await pool.query("UPDATE booking_entry SET status='confirmed' WHERE id=$1", [
+                created.data.entry.id,
+              ]);
+              await pool.query("DELETE FROM auth_attempt_limit WHERE key LIKE 'booking-request:%'");
             }
+            await pool.query(
+              "UPDATE booking_entry SET status='requested' WHERE customer_user_id=$1",
+              [paginationCustomer.user.id],
+            );
             for (const index of [1, 3, 4]) {
               const changed = await action(professional, entries[index], "approve");
               assert.equal(changed.status, 200);
@@ -2444,6 +2454,16 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         other,
         unrelatedBusiness: business.id,
         waitForTwoWriters: () => waitForLockWaiters(pool, applicationName),
+      });
+      await testRequestLimits(t, {
+        pool,
+        accounts,
+        auth,
+        directory,
+        baseURL,
+        operator,
+        owner: paginationCustomer,
+        customer,
       });
       await t.test(
         "booking activity follows the other party across all three calendars",

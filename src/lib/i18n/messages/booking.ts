@@ -700,6 +700,25 @@ export const booking: Messages = {
     "لنشاطك التجاري، أضف موعدًا يدويًا في التقويم.",
     "Kendi işletmen için takvime manuel kayıt ekle.",
   ],
+  "Ovoj djelatnosti ne možeš poslati zahtjev.": [
+    "You cannot send a request to this business.",
+    "An diesen Betrieb kannst du keine Anfrage senden.",
+    "لا يمكنك إرسال طلب إلى هذا النشاط التجاري.",
+    "Bu işletmeye istek gönderemezsin.",
+  ],
+  "Već imaš pet zahtjeva koji kod ove djelatnosti čekaju odgovor. Sačekaj odgovor ili otkaži jedan od njih.":
+    [
+      "You already have five requests waiting for an answer from this business. Wait for the answer or cancel one of them.",
+      "Bei diesem Betrieb warten schon fünf deiner Anfragen auf eine Antwort. Warte die Antwort ab oder storniere eine davon.",
+      "لديك بالفعل خمسة طلبات تنتظر رد هذا النشاط التجاري. انتظر الرد أو ألغِ أحدها.",
+      "Bu işletmeden yanıt bekleyen beş isteğin var. Yanıtı bekle ya da birini iptal et.",
+    ],
+  "Previše zahtjeva u jednom satu. Pokušaj malo kasnije.": [
+    "Too many requests in one hour. Try again a little later.",
+    "Zu viele Anfragen in einer Stunde. Versuche es etwas später.",
+    "طلبات كثيرة جدًا في ساعة واحدة. حاول بعد قليل.",
+    "Bir saatte çok fazla istek. Biraz sonra tekrar dene.",
+  ],
   "Termini trenutno nisu dostupni. Osvježi stranicu ili pokušaj za nekoliko minuta.": [
     "Appointments are not available right now. Refresh the page or try again in a few minutes.",
     "Termine sind gerade nicht verfügbar. Lade die Seite neu oder versuche es in ein paar Minuten erneut.",

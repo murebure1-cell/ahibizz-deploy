@@ -44,7 +44,14 @@ export function createStaySubmissions(storage: () => SubmissionStorage | null) {
       receipt.checkOut === intent.body.checkOut &&
       receiptStatuses.includes(receipt.status),
     uncertain: (intent) => new StayRecoveryRequired(intent),
-    definitiveOnRetry: (code) => code === "STAY_OVERLAP",
+    // These rejections are reached only after the actor's stored request was looked up.
+    definitiveOnRetry: (code) =>
+      [
+        "STAY_OVERLAP",
+        "MESSAGING_BLOCKED",
+        "TOO_MANY_WAITING_REQUESTS",
+        "TOO_MANY_REQUESTS",
+      ].includes(code),
   });
 }
 export const staySubmissions = createStaySubmissions(() => window.sessionStorage);
