@@ -55,23 +55,29 @@ test("home counts ask without filters when there is no place or viewer", async (
 test("home counts are null without a database or when the read fails", async () => {
   let calls = 0;
   assert.equal(
-    await homeCounts({
-      configured: () => false,
-      async query() {
-        calls++;
-        return { rows: [] };
+    await homeCounts(
+      {},
+      {
+        configured: () => false,
+        async query() {
+          calls++;
+          return { rows: [] };
+        },
       },
-    }),
+    ),
     null,
   );
   assert.equal(calls, 0);
   assert.equal(
-    await homeCounts({
-      configured: () => true,
-      async query() {
-        throw new Error("down");
+    await homeCounts(
+      {},
+      {
+        configured: () => true,
+        async query() {
+          throw new Error("down");
+        },
       },
-    }),
+    ),
     null,
   );
 });

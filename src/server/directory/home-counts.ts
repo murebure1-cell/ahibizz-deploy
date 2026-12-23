@@ -42,8 +42,8 @@ export async function readHomeCounts(
 
 /** The home's counts, or null when the database is not configured or the read fails. */
 export async function homeCounts(
-  database: Pick<Database, "configured" | "query"> = getDatabase(),
   options: CountOptions = {},
+  database: Pick<Database, "configured" | "query"> = getDatabase(),
 ): Promise<HomeCounts | null> {
   try {
     if (!database.configured()) return null;

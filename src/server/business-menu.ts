@@ -9,7 +9,7 @@ import {
 } from "../lib/business-menu";
 import { AccountAccessError, accountTransaction, createAccountAccess } from "./auth/accounts";
 import { countAttempt } from "./auth/attempt-limit";
-import type { AuthService } from "./auth/service";
+import { type AuthService, getAuthDatabasePool } from "./auth/service";
 import { publicBusinessWhere } from "./directory/public-rule";
 import { normalizeRasterImage, RasterImageError } from "./media/normalize-image";
 
@@ -94,6 +94,12 @@ export async function readPublicMenu(database: Query, businessId: string): Promi
   );
   if (!rows[0]) return { items: [], meat: [], file: null, version: 0 };
   return complete(database, businessId, rowMenu(rows[0].version === null ? undefined : rows[0]));
+}
+
+/** The menu of a business for its own page; null when it cannot be read. */
+export async function businessPageMenu(businessId: string): Promise<BusinessMenu | null> {
+  const pool = getAuthDatabasePool();
+  return pool ? readPublicMenu(pool, businessId).catch(() => null) : null;
 }
 
 async function ownBusiness(

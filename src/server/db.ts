@@ -4,7 +4,7 @@ import { watchPool } from "./system-log";
 
 export type DatabaseClient = {
   query(text: string, values?: unknown[]): Promise<{ rows: Record<string, unknown>[] }>;
-  release(): void;
+  release(destroy?: boolean): void;
 };
 export type DatabasePool = {
   connect(): Promise<DatabaseClient>;
@@ -52,10 +52,15 @@ export function createDatabase(
     configured: () => config() !== null,
     async query(text: string, values: unknown[] = []) {
       const client = await getPool().connect();
+      let failed = true;
       try {
-        return await client.query(text, values);
+        const result = await client.query(text, values);
+        failed = false;
+        return result;
       } finally {
-        client.release();
+        // As pg's own Pool.query does it: after a timeout the answer may still be on its way, and
+        // a dead connection would keep failing whoever gets it next.
+        client.release(failed);
       }
     },
     async close() {
