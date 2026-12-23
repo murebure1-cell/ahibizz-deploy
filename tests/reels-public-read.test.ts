@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import test from "node:test";
 import { readAuthConfiguration } from "../src/server/auth/config";
 import { createDatabase } from "../src/server/db";
+import { publicBusinessWhere } from "../src/server/directory/public-rule";
 import {
   listPublicReels,
   readPublicReel,
@@ -81,11 +82,9 @@ test("public Reel catalog, detail, feed and media use only a lazy database witho
   assert.equal(f.queries.filter(({ sql }) => /"hasPoster"/.test(sql)).length, 3);
   for (const { sql } of f.queries) {
     assert.match(sql, /r\.status='published'/);
-    assert.match(sql, /b\.status='published'/);
+    assert.ok(sql.includes(publicBusinessWhere));
     assert.match(sql, /b\.owner_user_id=r\.submitted_by/);
     assert.doesNotMatch(sql, /package_allows_listing/);
-    assert.match(sql, /u\.approval='approved'/);
-    assert.match(sql, /u\."emailVerified"/);
   }
 });
 
