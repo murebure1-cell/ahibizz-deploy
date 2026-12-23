@@ -713,6 +713,8 @@ export function createMessagingService({
         requestId = uuid(key),
         intent = fingerprint({ operation: "image", id }),
         signed = await session(headers);
+      // Decoded only for a side of this conversation; posted() asks again when it writes.
+      await transaction(pool, (client) => context(client, signed, id));
       let picture: Picture;
       try {
         picture = await normalizeRasterImage(bytes, pictureSize);

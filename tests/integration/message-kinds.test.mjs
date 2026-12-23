@@ -308,16 +308,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             [other.id],
           );
           await both(member, personal, 409, "MESSAGE_NOT_ACCEPTED");
-          await deny(
-            () => messaging.sendImage(other.headers, thread, Buffer.alloc(8), randomUUID()),
-            400,
-            "MEDIA_INVALID",
-          );
-          await deny(
-            async () => messaging.sendImage(other.headers, thread, await png(), randomUUID()),
-            404,
-            "THREAD_NOT_FOUND",
-          );
+          // Someone outside the conversation is refused before the picture is decoded: a broken
+          // one gets the same answer as a real one.
+          for (const picture of [await png(), Buffer.alloc(8)])
+            await deny(
+              () => messaging.sendImage(other.headers, thread, picture, randomUUID()),
+              404,
+              "THREAD_NOT_FOUND",
+            );
           // Twenty pictures a day; text still goes.
           for (let n = 1; n < dailyPictureLimit; n++)
             await messaging.sendImage(member.headers, thread, await png(), randomUUID());

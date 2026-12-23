@@ -8,6 +8,7 @@ import {
   readBusinessMenu,
 } from "../lib/business-menu";
 import { AccountAccessError, accountTransaction, createAccountAccess } from "./auth/accounts";
+import { countAttempt } from "./auth/attempt-limit";
 import type { AuthService } from "./auth/service";
 import { normalizeRasterImage, RasterImageError } from "./media/normalize-image";
 
@@ -186,6 +187,8 @@ export async function saveOwnMenu(
 }
 
 const menuPage = { width: 1600, height: 1200, fit: "inside", withoutEnlargement: true } as const;
+/** Uploads an hour for one account: a menu has at most eight pages. */
+export const menuFileRule = { windowSeconds: 3600, max: 60 };
 
 /** `?page=`: absent is `fallback`, else a whole number from 1 to 8. */
 export function menuFilePage<T>(value: string | null, fallback: T): number | T {
@@ -208,9 +211,15 @@ export async function putOwnMenuFile(
   kind: "image" | "pdf",
   bytes: Uint8Array,
 ): Promise<MenuFile> {
-  // Signed in before anything is decoded, as messaging's sendImage does.
   const access = createAccountAccess(auth);
   const session = await access.session(headers);
+  // Whose menu it is, and how often it is sent, come before anything is decoded.
+  await accountTransaction(pool, async (client) => {
+    const user = await access.authority(client, session, false, "read");
+    await ownBusiness(client, businessId, user.id, false);
+    const limit = await countAttempt(client, `menu-file:${user.id}`, menuFileRule);
+    if (!limit.allowed) throw new AccountAccessError(429, "TOO_MANY_REQUESTS");
+  });
   let stored: Uint8Array;
   if (kind === "pdf") {
     if (page !== 1 || !isPdf(bytes)) throw new AccountAccessError(400, "INVALID_MENU_FILE");
