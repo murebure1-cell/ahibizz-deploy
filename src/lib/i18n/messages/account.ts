@@ -2392,6 +2392,18 @@ export const account: Messages = {
     "AhiBizz'e girdiğin her şeyin arşivini hazırlarız. Hemen tek dosya olarak iner.",
   ],
   "Pripremi arhivu": ["Prepare archive", "Archiv vorbereiten", "إعداد الأرشيف", "Arşivi hazırla"],
+  "Previše arhiva u jednom satu. Pokušaj malo kasnije.": [
+    "Too many archives in one hour. Try again a little later.",
+    "Zu viele Archive in einer Stunde. Versuche es etwas später erneut.",
+    "عدد كبير من الأرشيفات في ساعة واحدة. حاول بعد قليل.",
+    "Bir saatte çok fazla arşiv. Biraz sonra tekrar dene.",
+  ],
+  "Arhivu trenutno nije moguće pripremiti. Pokušaj ponovo.": [
+    "The archive cannot be prepared right now. Try again.",
+    "Das Archiv kann gerade nicht erstellt werden. Versuche es erneut.",
+    "تعذّر إعداد الأرشيف حاليًا. حاول مرة أخرى.",
+    "Arşiv şu anda hazırlanamıyor. Tekrar dene.",
+  ],
   "Profil i postavke": [
     "Profile and settings",
     "Profil und Einstellungen",
