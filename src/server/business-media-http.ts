@@ -45,6 +45,41 @@ export async function resizedPublicImage(key: string, make: () => Promise<Buffer
   }
   return bytes;
 }
+/**
+ * A cover that is a logo on one plain colour gets more of that colour above and below, up to 3:2.
+ * Every card crops a cover to its own shape: a wide one crops just the added colour, a card's
+ * narrower one no longer cuts the logo's sides. A photograph has no plain edge and stays as it is.
+ */
+export async function wholeLogo(bytes: Uint8Array): Promise<Uint8Array> {
+  const { width = 0, height = 0 } = await sharp(bytes).metadata();
+  const missing = Math.round(width / 1.5) - height;
+  if (missing <= 0) return bytes;
+  const [w, h] = [64, 24];
+  const pixels = await sharp(bytes)
+    .flatten({ background: "#fff" })
+    .toColourspace("srgb")
+    .resize(w, h, { fit: "fill" })
+    .raw()
+    .toBuffer();
+  const [r = 0, g = 0, b = 0] = pixels;
+  let plain = 0;
+  let edge = 0;
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      if (x > 1 && x < w - 2 && y > 1 && y < h - 2) continue;
+      edge++;
+      const at = (y * w + x) * 3;
+      const off = [r, g, b].map((value, i) => Math.abs((pixels[at + i] ?? 0) - value));
+      if (Math.max(...off) <= 16) plain++;
+    }
+  if (plain < edge * 0.98) return bytes;
+  const top = Math.floor(missing / 2);
+  return sharp(bytes)
+    .flatten({ background: "#fff" })
+    .extend({ top, bottom: missing - top, background: { r, g, b } })
+    .png()
+    .toBuffer();
+}
 const uuidPattern = "[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}";
 const resource = new RegExp(
   `^/api/business-media/(mine|public)/(${uuidPattern})(?:/(logo|cover|gallery)/([0-8]))?$`,
@@ -135,8 +170,8 @@ export function createBusinessMediaHttpHandler({
           return reply({ code: "MEDIA_NOT_FOUND" }, 404);
         // A smaller copy when asked: the stored picture is up to 1600 px, a card shows 350.
         const width = Number(url.searchParams.get("w")) || null;
-        const resize = () =>
-          sharp(image.bytes)
+        const resize = async () =>
+          sharp(kind === "cover" ? await wholeLogo(image.bytes) : image.bytes)
             .resize({ width: width as number, withoutEnlargement: true })
             .webp({ quality: 78 })
             .toBuffer();

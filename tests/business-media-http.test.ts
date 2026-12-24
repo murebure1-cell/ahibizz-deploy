@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import sharp from "sharp";
 import type { BusinessMediaManifest, BusinessMediaReceipt } from "../src/lib/business-media";
 import { AccountAccessError } from "../src/server/auth/accounts";
 import { BusinessMediaAccessError, type BusinessMediaService } from "../src/server/business-media";
 import {
   createBusinessMediaHttpHandler,
   resizedPublicImage,
+  wholeLogo,
 } from "../src/server/business-media-http";
 
 const baseURL = "https://business-media-http-fixture.invalid";
@@ -430,4 +432,27 @@ test("a smaller public copy is made once per address and dropped when the memory
   assert.equal(made, 4);
   await resizedPublicImage("cache-c", make);
   assert.equal(made, 4);
+});
+
+test("a cover that is a logo on one colour gets more of it above and below, a photograph stays", async () => {
+  const mark = await sharp({ create: { width: 1200, height: 60, channels: 3, background: "#123" } })
+    .png()
+    .toBuffer();
+  const logo = await sharp({
+    create: { width: 1600, height: 600, channels: 3, background: "#fff" },
+  })
+    .composite([{ input: mark }])
+    .webp()
+    .toBuffer();
+  const whole = await sharp(await wholeLogo(logo)).metadata();
+  assert.deepEqual([whole.width, whole.height], [1600, 1067]);
+  const ground = await sharp({
+    create: { width: 1600, height: 600, channels: 3, background: "#fff" },
+  })
+    .composite([
+      { input: await sharp(mark).resize(1600, 300, { fit: "fill" }).toBuffer(), top: 300, left: 0 },
+    ])
+    .webp()
+    .toBuffer();
+  assert.equal(await wholeLogo(ground), ground);
 });
