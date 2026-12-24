@@ -39,6 +39,12 @@ export const categories: Messages = {
     "Kahve ve çay dükkânı",
   ],
   "Zdrava hrana": ["Health food", "Reformhaus", "أغذية صحية", "Sağlıklı gıda"],
+  "Dodaci prehrani i suplementi": [
+    "Food supplements",
+    "Nahrungsergänzungsmittel",
+    "مكملات غذائية",
+    "Gıda takviyeleri",
+  ],
   "Orašasti plodovi i sušeno voće": [
     "Nuts and dried fruit",
     "Nüsse und Trockenobst",

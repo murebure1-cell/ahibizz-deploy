@@ -9,7 +9,7 @@ const rules: readonly [CategoryKind, RegExp][] = [
   ["stay", /smjest|smjeŝt|hotel|apartman|prenoci/],
   ["auto", /auto|vozil|mehanicar|vulkan/],
   // Before health, so "Zdrava hrana" is groceries, not a clinic.
-  ["grocery", /zdrava hrana|namirn|market(?!ing)|prodavn|trgovin/],
+  ["grocery", /zdrava hrana|dodaci prehran|namirn|market(?!ing)|prodavn|trgovin/],
   ["butcher", /mesn|mesar/],
   ["health", /zdrav|ljekar|apotek|stomat|klinik/],
   ["pets", /ljubim|veterin|zivotinj/],
@@ -47,10 +47,13 @@ export function categoryKind(name: string | null | undefined): CategoryKind {
 /**
  * The main category's photograph (owner, 2026-12-24: photographs in place of icons on the home), or
  * null for one that has none yet. Three categories share a kind with another and keep their own.
+ * Real photographs from Unsplash under its licence, toned as one series; `v` goes up with the
+ * pictures, because browsers keep them for days.
  */
+const photoPath = (file: string) => `/images/kategorije/${file}.webp?v=2`;
 export function categoryPhoto(name: string | null | undefined): string | null {
   const file = categoryPhotoKey(name);
-  return file === "other" ? null : `/images/kategorije/${file}.webp`;
+  return file === "other" ? null : photoPath(file);
 }
 export function categoryPhotoKey(name: string | null | undefined): string {
   const text = plain(name ?? "");
@@ -65,7 +68,7 @@ export function categoryPhotoKey(name: string | null | undefined): string {
 
 /** The home's five drawn categories, then those whose photographs stand on "Ostale kategorije". */
 const drawn = ["grocery", "islamic", "health", "auto", "it", "repair", "stay", "food"].map(
-  (file) => `/images/kategorije/${file}.webp`,
+  photoPath,
 );
 const place = (label: string) => {
   const index = drawn.indexOf(categoryPhoto(label) ?? "");

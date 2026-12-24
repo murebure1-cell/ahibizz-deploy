@@ -162,6 +162,11 @@
   outline: 2px solid var(--ui-focus);
   outline-offset: 2px;
 }
+/* The photograph keeps its shape, so the name stands above what it shows. */
+.photo {
+  aspect-ratio: 10 / 9;
+  box-sizing: border-box;
+}
 .mark {
   display: grid;
   place-items: center;
