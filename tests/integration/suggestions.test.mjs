@@ -159,14 +159,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         assert.equal((await rows(cema)).length, 1, "one business once in seven days");
       });
 
-      await t.test("the owner's week: from five views on, whole days only", async () => {
+      await t.test("the owner's week: from five views on, seven days with today", async () => {
         const day = (id, back, views) =>
           pool.query(
             "INSERT INTO business_view_day(business_id,day,views) VALUES($1,(now() AT TIME ZONE 'Europe/Sarajevo')::date-$2::integer,$3)",
             [id, back, views],
           );
-        await day(prevoz, 0, 90);
-        await day(prevoz, 1, 4);
+        await day(prevoz, 7, 90);
+        await day(prevoz, 0, 4);
         await suggest(pool, "week");
         assert.deepEqual(await said(owner), []);
         await day(prevoz, 2, 44);

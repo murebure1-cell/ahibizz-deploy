@@ -113,14 +113,14 @@ const picks = {
         AND s.business_id=b.id AND s.day > ${today} - 7)
     ORDER BY person.id, r.published_at DESC
   )`,
-  // The owner's most viewed business over the last seven whole days, from five views on.
+  // The owner's most viewed business, from five views on; the same seven days as Analitika shows.
   week: `WITH ${people("push_week")}, picked AS (
     SELECT DISTINCT ON (person.id) person.id AS recipient, NULL::text AS city, NULL::uuid AS category_id,
       b.id AS business_id, sum(v.views)::integer AS amount,
       COALESCE((SELECT sum(t.touches) FROM business_touch_day t WHERE t.business_id=b.id AND t.kind='call'
-        AND t.day >= ${today} - 7 AND t.day < ${today}),0)::integer AS calls
+        AND t.day >= ${today} - 6),0)::integer AS calls
     FROM person JOIN directory_business b ON b.owner_user_id=person.id AND b.deleted_at IS NULL AND b.status='published'
-    JOIN business_view_day v ON v.business_id=b.id AND v.day >= ${today} - 7 AND v.day < ${today}
+    JOIN business_view_day v ON v.business_id=b.id AND v.day >= ${today} - 6
     GROUP BY person.id,b.id HAVING sum(v.views)>=5 ORDER BY person.id, sum(v.views) DESC, b.id
   )`,
 } as const;
