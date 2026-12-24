@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { homeDayLine } from "../../../lib/display-date";
 import { IS_PLAY_EDITION } from "../../../lib/distribution";
+import { homeCategories } from "../../../lib/home";
 import {
   ahiCards,
   featuredBlock,
@@ -110,7 +111,7 @@ async function HomeWebContent({
       : null,
     shownReels.length,
   );
-  const { tiles, total } = homeWebCategoryTiles(classification, counts?.byCategory, place);
+  const { tiles } = homeWebCategoryTiles(classification, counts?.byCategory, place);
   const block = featuredBlock(
     featured?.map(view),
     slot ? { business: view(slot.business), time: slot.time, startsAt: slot.startsAt } : null,
@@ -138,7 +139,16 @@ async function HomeWebContent({
 
       {cards.length > 0 && <HomeForYou cards={cards} t={t} />}
 
-      {tiles.length > 0 && <HomeWebCategories tiles={tiles} total={total} place={place} t={t} />}
+      {tiles.length > 0 && (
+        <HomeWebCategories
+          tiles={tiles}
+          others={homeCategories(classification).filter(
+            ({ id }) => !tiles.some((tile) => tile.id === id),
+          )}
+          place={place}
+          t={t}
+        />
+      )}
 
       <div className={styles.pair} data-alone={block.layout ? undefined : ""}>
         {block.layout && <HomeWebFeatured block={block} t={t} />}

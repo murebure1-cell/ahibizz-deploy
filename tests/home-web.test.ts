@@ -10,7 +10,6 @@ import { askDot, dotLook, dotSuggestions } from "../src/lib/home-dot";
 import {
   ahiCards,
   appointmentStart,
-  categoryTotalText,
   featuredBlock,
   forYouCards,
   greetingName,
@@ -116,8 +115,6 @@ test("the category grid orders by businesses, then by the approved main order, w
   assert.equal(text([tileCountText({ count: 0 })]), "Još nema djelatnosti");
   assert.equal(text([tileCountText({ count: 1 })]), "1 djelatnost");
   assert.equal(text([tileCountText({ count: 2 })]), "2 djelatnosti");
-  assert.equal(text([categoryTotalText(22)]), "22 kategorije");
-  assert.equal(text([categoryTotalText(25)]), "25 kategorija");
   const href = new URL(tiles[0]?.href ?? "", "https://ahibizz.example");
   assert.equal(href.searchParams.get("mjesto"), "Sarajevo");
   // Without counts nothing is guessed: no tiles at all.

@@ -1,13 +1,19 @@
 import Image from "next/image";
 import Link from "next/link";
+import { categoryPhoto } from "../../lib/category-look";
 import { homeRowSubtitle } from "../../lib/home-cards";
 import { bosnian, type Translate } from "../../lib/i18n/translate";
-import { type PublicBusinessView, safeBusinessImage } from "../../lib/public-business";
+import {
+  type PublicBusinessView,
+  safeBusinessImage,
+  sizedBusinessImage,
+} from "../../lib/public-business";
 import { AhiMark } from "../AhiMark";
 import { BusinessRating } from "../directory/BusinessRating";
 import { Icon } from "../Icon";
 import { HomeCompactCard } from "./HomeCompactCard";
 import { HomeDistance } from "./HomeDistance";
+import { HomeMoreCard } from "./HomeMore";
 import { HomePhotoCard } from "./HomePhotoCard";
 import { HomeRail } from "./HomeRail";
 import { HomeSeeAll } from "./HomeSeeAll";
@@ -19,7 +25,7 @@ const photoRows = new Set(["restaurants", "health", "forHome"]);
 
 /**
  * One home row (Restorani, Autoservisi, Ljepota i njega, Za žene, Mesnice, Sve za dom):
- * up to seven small cards and "Pogledaj sve" to the search with the same filter. An empty
+ * up to seven small cards and, last, "Pogledaj više" to the search with the same filter. An empty
  * row is not drawn at all. From 1000px the web layout of the canvas (Početna web, 2026-12-01)
  * takes over: four photo or compact cards, and "Za žene" as a tinted band with three.
  */
@@ -49,14 +55,12 @@ export function HomeCategoryRow({
       <div className={styles.phoneOnly}>
         <div className={home.sectionHeading}>
           <h2 id={heading}>{title}</h2>
-          <Link href={href} className={home.subtleLink}>
-            {t("Pogledaj sve")}
-          </Link>
         </div>
         <HomeRail label={title} className={styles.cards}>
           {businesses.map((business) => (
             <HomeRowCard key={business.id} business={business} preview={preview} t={t} />
           ))}
+          <HomeMoreCard href={href} title={title} photos={rowPhotos(businesses, preview)} t={t} />
         </HomeRail>
       </div>
       <div className={styles.webOnly}>
@@ -81,6 +85,16 @@ export function HomeCategoryRow({
       </div>
     </section>
   );
+}
+
+/** The pictures on "Pogledaj više": the row's last covers, then its category's own photograph. */
+function rowPhotos(businesses: readonly PublicBusinessView[], preview: boolean): string[] {
+  const covers = businesses.flatMap((business) => {
+    const image = safeBusinessImage(business.image, preview);
+    return image ? sizedBusinessImage(image.src, 160) : [];
+  });
+  const own = businesses.flatMap((business) => categoryPhoto(business.categoryName) ?? []);
+  return [...new Set([...covers.reverse().slice(0, 3), ...own])].slice(0, 3);
 }
 
 function HomeWebRow({
@@ -187,7 +201,7 @@ function HomeRowCard({
     >
       <span className={styles.photo}>
         {image ? (
-          <Image src={image.src} alt="" fill sizes="170px" unoptimized />
+          <Image src={sizedBusinessImage(image.src, 480)} alt="" fill sizes="170px" unoptimized />
         ) : (
           <AhiMark size={40} />
         )}
