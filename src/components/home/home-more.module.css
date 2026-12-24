@@ -1,0 +1,89 @@
+/* "Pogledaj više" at the end of a row, and the stacked pictures it shares with "Ostale kategorije". */
+.more {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  width: 150px;
+  min-height: 192px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  text-decoration: none;
+  transition: scale var(--motion-fast) var(--ease-out);
+}
+.more strong {
+  font-weight: 800;
+}
+.more:active {
+  scale: 0.97;
+}
+.more:focus-visible {
+  outline-offset: 2px;
+}
+.stack {
+  position: relative;
+  display: block;
+  width: 122px;
+  height: 98px;
+}
+.stack > span {
+  position: absolute;
+  inset-inline-start: 26px;
+  top: 0;
+  width: 70px;
+  height: 70px;
+  overflow: hidden;
+  border: 3px solid var(--ui-on-ink);
+  border-radius: 16px;
+  box-shadow: 0 6px 14px var(--ui-shadow);
+  rotate: 4deg;
+}
+.stack > span:nth-child(2) {
+  inset-inline-start: 52px;
+  top: 24px;
+  rotate: 9deg;
+}
+.stack > span:nth-child(3) {
+  inset-inline-start: 0;
+  top: 28px;
+  rotate: -9deg;
+}
+.stack img {
+  object-fit: cover;
+}
+/* On the category tile: side by side, the middle one on top. */
+.stack[data-small] {
+  width: 100%;
+  max-width: 130px;
+  height: 58px;
+}
+.stack[data-small] > span {
+  inset-inline-start: 0;
+  top: 6px;
+  width: 48px;
+  height: 48px;
+  border-width: 2px;
+  border-radius: 13px;
+  rotate: -9deg;
+}
+.stack[data-small] > span:nth-child(2) {
+  z-index: 1;
+  inset-inline-start: calc(50% - 24px);
+  top: 0;
+  rotate: 0deg;
+}
+.stack[data-small] > span:nth-child(3) {
+  inset-inline-start: calc(100% - 48px);
+  rotate: 9deg;
+}
+@media (prefers-reduced-motion: reduce) {
+  .more {
+    transition: none;
+  }
+}

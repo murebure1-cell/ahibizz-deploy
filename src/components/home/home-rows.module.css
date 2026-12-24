@@ -13,22 +13,21 @@
   font-weight: var(--fw-bold);
   letter-spacing: 0;
 }
-/* Kategorije: tiles three to a row; the last opens every category. */
+/* Kategorije: photographs three to a row; the last opens every category. */
 .tiles {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-2);
 }
-/* Variant B (owner, 2026-12-14): a neutral tile, the category's mark on top, its name below. */
 .tile {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-2);
-  min-height: 96px;
-  padding: 12px;
-  border-radius: var(--ui-radius-md);
+  min-height: 124px;
+  padding: 11px 12px;
+  border-radius: 18px;
   background: var(--ui-surface);
   box-shadow: var(--ui-list-lift);
   color: var(--ui-text);
@@ -41,21 +40,30 @@
     background-color var(--motion-fast) var(--ease-out),
     scale var(--motion-fast) var(--ease-out);
 }
-/* "Sve kategorije": the same card as its neighbours, its mark and words in the accent. */
-.tileAll {
-  color: var(--ui-accent-text);
+/* The photograph fills the tile; the name stands on its darkened top in both themes. */
+.tile[data-photo] {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--ui-on-ink);
 }
-.allMark {
-  display: inline-grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--ui-accent-soft);
+.tile[data-photo] img {
+  z-index: -2;
+  object-fit: cover;
+  object-position: 50% 100%;
 }
-.allMark svg {
-  width: 20px;
-  height: 20px;
+.tile[data-photo]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(to bottom, var(--sponsored-scrim-mid), transparent 56%);
+}
+/* Wider than a phone all six stand in one row, so the photographs keep their shape. */
+@media (min-width: 700px) {
+  .tiles {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
 }
 .tile:active {
   scale: 0.97;

@@ -621,4 +621,12 @@ export const directory: Messages = {
       "لم يتم تحميل الخريطة. اكتب العنوان وتابع؛ ستحدد الإدارة المكان على الخريطة قبل النشر.",
       "Harita yüklenmedi. Adresi yaz ve devam et; yönetim yayından önce yeri haritada işaretler.",
     ],
+  "Ostale kategorije": ["Other categories", "Weitere Kategorien", "فئات أخرى", "Diğer kategoriler"],
+  "Pogledaj više": ["See more", "Mehr ansehen", "عرض المزيد", "Daha fazlasını gör"],
+  "{title}: pogledaj više": [
+    "{title}: see more",
+    "{title}: mehr ansehen",
+    "{title}: عرض المزيد",
+    "{title}: daha fazlasını gör",
+  ],
 };

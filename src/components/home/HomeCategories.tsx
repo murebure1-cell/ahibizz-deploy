@@ -1,15 +1,14 @@
+import Image from "next/image";
 import Link from "next/link";
+import { categoryPhoto, homeCategoryTiles } from "../../lib/category-look";
 import type { HomeCategory } from "../../lib/home";
 import { bosnian, type Translate } from "../../lib/i18n/translate";
 import { CategoryMark } from "../directory/CategoryMark";
-import { Icon } from "../Icon";
+import { PhotoStack } from "./HomeMore";
 import home from "./home.module.css";
 import styles from "./home-rows.module.css";
 
-/** As drawn: five main categories fill two rows of three with "Sve kategorije" as the sixth. */
-const shown = 5;
-
-/** "Kategorije": a grid of tiles; the last one, "Sve kategorije", opens the list of all of them. */
+/** "Kategorije": five photographs (owner, 2026-12-24); the sixth tile, "Ostale kategorije", opens the list of all. */
 export function HomeCategories({
   categories,
   allHref = "/kategorije",
@@ -23,6 +22,7 @@ export function HomeCategories({
   title?: string;
 }) {
   if (!categories.length) return null;
+  const { tiles, more } = homeCategoryTiles(categories);
   return (
     <nav
       className={`${home.container} ${styles.group}`}
@@ -33,22 +33,28 @@ export function HomeCategories({
         {title ?? t("Kategorije")}
       </h2>
       <div className={styles.tiles}>
-        {categories.slice(0, shown).map((category) => (
-          <Link
-            key={category.id}
-            href={category.href}
-            className={styles.tile}
-            data-design="home-category"
-          >
-            <CategoryMark name={category.label} />
-            <span>{t(category.label)}</span>
-          </Link>
-        ))}
-        <Link href={allHref} className={`${styles.tile} ${styles.tileAll}`}>
-          <span className={styles.allMark} aria-hidden="true">
-            <Icon name="grid" />
-          </span>
-          <span>{t("Sve kategorije")}</span>
+        {tiles.map((category) => {
+          const photo = categoryPhoto(category.label);
+          return (
+            <Link
+              key={category.id}
+              href={category.href}
+              className={styles.tile}
+              data-photo={photo ? "" : undefined}
+              data-design="home-category"
+            >
+              {photo ? (
+                <Image src={photo} alt="" fill sizes="(min-width: 700px) 17vw, 34vw" unoptimized />
+              ) : (
+                <CategoryMark name={category.label} />
+              )}
+              <span>{t(category.label)}</span>
+            </Link>
+          );
+        })}
+        <Link href={allHref} className={styles.tile}>
+          <span>{t("Ostale kategorije")}</span>
+          <PhotoStack photos={more} small />
         </Link>
       </div>
     </nav>

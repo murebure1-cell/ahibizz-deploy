@@ -122,19 +122,6 @@ export function homeWebCategoryTiles(
   return { tiles, total: main.length };
 }
 
-/** "22 kategorije" on the last tile: the Bosnian count form, each translation its own plural. */
-export function categoryTotalText(total: number): HomePart {
-  return {
-    text: bosnianForm(
-      total,
-      msg("{count} kategorija"),
-      msg("{count} kategorije"),
-      msg("{count} kategorija"),
-    ),
-    vars: { count: total },
-  };
-}
-
 /** A tile's quiet line: its real number of businesses, or "Još nema djelatnosti". */
 export function tileCountText(tile: Pick<HomeWebTile, "count">): HomePart {
   if (tile.count < 1) return { text: msg("Još nema djelatnosti") };

@@ -43,3 +43,44 @@ export function categoryKind(name: string | null | undefined): CategoryKind {
   const text = plain(name);
   return rules.find(([, rule]) => rule.test(text))?.[0] ?? "other";
 }
+
+/**
+ * The main category's photograph (owner, 2026-12-24: photographs in place of icons on the home), or
+ * null for one that has none yet. Three categories share a kind with another and keep their own.
+ */
+export function categoryPhoto(name: string | null | undefined): string | null {
+  const text = plain(name ?? "");
+  const kind = categoryKind(name);
+  const file = /^servisi/.test(text)
+    ? "services"
+    : /proizvodnj/.test(text)
+      ? "production"
+      : /za dom/.test(text)
+        ? "home"
+        : kind;
+  return file === "other" ? null : `/images/kategorije/${file}.webp`;
+}
+
+/** The home's five drawn categories, then those whose photographs stand on "Ostale kategorije". */
+const drawn = ["grocery", "islamic", "health", "auto", "it", "repair", "stay", "food"].map(
+  (file) => `/images/kategorije/${file}.webp`,
+);
+const place = (label: string) => {
+  const index = drawn.indexOf(categoryPhoto(label) ?? "");
+  return index < 0 ? drawn.length : index;
+};
+
+/** The first `count` categories as drawn, and up to three photographs of the ones left out. */
+export function homeCategoryTiles<T extends { label: string }>(
+  categories: readonly T[],
+  count = 5,
+) {
+  const ordered = [...categories].sort((a, b) => place(a.label) - place(b.label));
+  return { tiles: ordered.slice(0, count), more: morePhotos(ordered.slice(count)) };
+}
+export function morePhotos(categories: readonly { label: string }[]): string[] {
+  return [...categories]
+    .sort((a, b) => place(a.label) - place(b.label))
+    .flatMap(({ label }) => categoryPhoto(label) ?? [])
+    .slice(0, 3);
+}
