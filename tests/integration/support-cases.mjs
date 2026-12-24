@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { createAccountService } from "../../src/server/auth/accounts.ts";
 import { createMessagingService } from "../../src/server/messaging/service.ts";
+import { createSocialPosts } from "../../src/server/social-posts.ts";
 import { createSupportRequests } from "../../src/server/support-requests.ts";
 import { resolveSupportRequest } from "../../src/server/support-resolution.ts";
 import { verifyContentHub } from "./content-hub-cases.mjs";
@@ -289,4 +290,32 @@ export async function verifySupportRequests({ auth, pool, owner, member, other }
     ).rows[0].count,
     0,
   );
+
+  // "Marketing" (0087): a post is read and decided only by the account it was prepared for.
+  const posts = createSocialPosts(auth, pool);
+  const postId = randomUUID();
+  await pool.query(
+    `INSERT INTO social_post(id,account_id,business_id,period,slot,body)
+     VALUES($1,$2,$3,'2026-12',1,'Pripremljen tekst')`,
+    [postId, other.user.id, businessId],
+  );
+  const listed = async (actor) =>
+    (await posts.own(actor.headers)).posts.find((post) => post.id === postId);
+  assert.equal(await listed(member), undefined);
+  assert.equal((await listed(other)).status, "waiting");
+  for (const approve of [true, false])
+    await assert.rejects(
+      posts.decide(member.headers, postId, approve, "Tuđi tekst"),
+      refused(409, "POST_DECIDED"),
+    );
+  assert.equal((await listed(other)).body, "Pripremljen tekst");
+  await posts.decide(other.headers, postId, true, " Moj tekst ");
+  const approved = await listed(other);
+  assert.deepEqual([approved.status, approved.body], ["approved", "Moj tekst"]);
+  await assert.rejects(
+    posts.decide(other.headers, postId, false, null),
+    refused(409, "POST_DECIDED"),
+  );
+  await pool.query("DELETE FROM account_activity WHERE subject_id=$1", [postId]);
+  await pool.query("DELETE FROM social_post WHERE id=$1", [postId]);
 }
