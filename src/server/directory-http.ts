@@ -1,6 +1,7 @@
 import { getSearchBlockViewer } from "./account-blocks";
 import { readAuthConfiguration } from "./auth";
 import { AccountAccessError } from "./auth/accounts";
+import { getConnectionsService } from "./connections";
 import {
   DirectoryAccessError,
   type DirectoryService,
@@ -8,6 +9,7 @@ import {
   getPublicDirectoryService,
   type PublicDirectoryService,
 } from "./directory";
+import { readBusinessOwner } from "./directory/business-owner";
 import { readJson } from "./flat-json";
 import { welcomeOwner } from "./welcome-message";
 
@@ -59,6 +61,16 @@ function publicRead(request: Request): boolean {
   );
 }
 
+/** The owner's name as the business's page shows it: by the same rule, for the person who asks. */
+async function ownerFor(businessId: string, headers: Headers) {
+  const viewer = headers.get("cookie")
+    ? await getConnectionsService()
+        ?.readViewer(headers)
+        .catch(() => null)
+    : null;
+  return readBusinessOwner(businessId, viewer?.id);
+}
+
 /**
  * `blockViewer` names the signed-in person who hides businesses of people they blocked, as on the
  * web pages. Such an answer is theirs alone: every reply is no-store and nothing here caches it.
@@ -66,6 +78,7 @@ function publicRead(request: Request): boolean {
 export function createPublicDirectoryHttpHandler(
   service: PublicDirectoryService,
   blockViewer = getSearchBlockViewer,
+  readOwner = ownerFor,
 ) {
   return async (request: Request) => {
     try {
@@ -101,7 +114,10 @@ export function createPublicDirectoryHttpHandler(
         return reply(await service.listPublic(filters, false, await blockViewer(request.headers)));
       }
       query(url, []);
-      return reply({ business: await service.readPublic(path.slice("/businesses/".length)) });
+      const business = await service.readPublic(path.slice("/businesses/".length));
+      return reply({
+        business: { ...business, ownerPerson: await readOwner(business.id, request.headers) },
+      });
     } catch (error) {
       if (error instanceof DirectoryAccessError) return reply({ code: error.code }, error.status);
       return reply({ code: "DIRECTORY_UNAVAILABLE" }, 503);
