@@ -26,6 +26,7 @@ import { opening } from "./messages/opening";
 import { ownerProfile } from "./messages/owner-profile";
 import { partnerships } from "./messages/partnerships";
 import { preregistration } from "./messages/preregistration";
+import { suggestions } from "./messages/suggestions";
 import type { Messages } from "./messages/types";
 import { unitChoices } from "./messages/unit-choices";
 import { webHome } from "./messages/web-home";
@@ -1089,6 +1090,7 @@ export const catalogAreas: Record<string, Messages> = {
   preregistration,
   mapPoints,
   akcije,
+  suggestions,
   opening,
   moderation,
   membership,

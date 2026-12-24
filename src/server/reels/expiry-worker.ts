@@ -4,6 +4,7 @@ import { remindOfAppointments } from "../booking/reminder-worker";
 import { getDatabase } from "../db";
 import { announceOffers } from "../offers/notify";
 import { purgeOfferRedemptions } from "../offers/service";
+import { runSuggestions } from "../suggestions";
 import { runJob } from "../system-log";
 import { expireReels } from "./service";
 
@@ -34,6 +35,8 @@ export function startReelExpiryWorker(intervalMs = 60_000) {
     await runJob("offer-uses", () => purgeOfferRedemptions(database));
     // New offers go to the people who follow the business or live in its city (0103).
     await runJob("offers", () => announceOffers(database));
+    // Suggestions after the offers: what a business says itself goes first (0139).
+    await runJob("suggestions", () => runSuggestions(database));
     // Badges are counted once a day, after 03:00 in Sarajevo (0114), and "Podsjetnik" goes the
     // evening before a confirmed appointment (0119). Both need a transaction of their own, so they
     // take the pool and not the one-statement facade.

@@ -17,17 +17,21 @@ export type AccountChoices = {
   pushReels: boolean;
   /** Friend requests and their acceptance (migration 0082). */
   pushConnections: boolean;
-  /** New offers of followed businesses and of businesses in the person's city (migration 0103). */
+  /** New offers in the person's city (migration 0103). */
   pushOffers: boolean;
   sistersBenefits: boolean;
   /** "Nova poruka" by e-mail, when a message stays unread (migration 0077). */
   emailMessages: boolean;
   /** "Nova recenzija" by e-mail to the owner of the business. */
   emailReviews: boolean;
-  /** "Novosti AhiBizza" (migration 0120): kept and obeyed by any later news push. */
+  /** "Novi na AhiBizzu": the Friday suggestion (columns of 0120, sent since 0139). */
   pushNews: boolean;
   /** "Nalog i sigurnost": the push about the account's own businesses; e-mails always go. */
   pushAccount: boolean;
+  /** "Tražiš li…", "Sačuvane djelatnosti" (offers and reels) and "Tvoja sedmica" (migration 0139). */
+  pushServices: boolean;
+  pushSaved: boolean;
+  pushWeek: boolean;
   /** Whether the public profile counts her reviews, her reels, and shows her badges. */
   showReviews: boolean;
   showReels: boolean;
@@ -37,10 +41,13 @@ export type AccountChoices = {
   /** Any of the three, each once, in the order given; empty until answered. */
   seeking: Seeking[];
 };
-/** The choices of migration 0120; a server from before it sends none of them, and all are on. */
+/** The choices of migrations 0120 and 0139; a server from before sends none of them, and all are on. */
 const laterChoiceKeys = [
   "pushNews",
   "pushAccount",
+  "pushServices",
+  "pushSaved",
+  "pushWeek",
   "showReviews",
   "showReels",
   "showBadges",
@@ -107,6 +114,9 @@ export function readAccountChoices(value: unknown): AccountChoices {
     emailReviews: row.emailReviews as boolean,
     pushNews: row.pushNews !== false,
     pushAccount: row.pushAccount !== false,
+    pushServices: row.pushServices !== false,
+    pushSaved: row.pushSaved !== false,
+    pushWeek: row.pushWeek !== false,
     showReviews: row.showReviews !== false,
     showReels: row.showReels !== false,
     showBadges: row.showBadges !== false,

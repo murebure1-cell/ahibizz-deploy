@@ -1,9 +1,12 @@
+import { analyticsPath } from "./account-analytics";
 import { businessInquiryPath, businessUuid, ownerCalendarPath } from "./business-today";
-import { appointmentMoment, clockTime } from "./display-date";
+import { accountDate, appointmentMoment, clockTime } from "./display-date";
+import { homePath } from "./front-page";
 import type { Locale } from "./i18n/locales";
 import { msg, type Translate } from "./i18n/translate";
 import { messageLink } from "./messaging";
 import { marketingPath } from "./social-posts";
+import { serviceQuestion, suggestionText } from "./suggestions";
 
 export const activityInboxPath = "/nalog/obavijesti";
 export const deviceNotificationSettingsPath = "/nalog?odjeljak=postavke&prikaz=obavijesti";
@@ -32,7 +35,9 @@ export type ActivityKind =
   /** Recenzije: the owner's first answer to the member's review (0119), a new review to the owner (0130). */
   | "review"
   /** Pomoć: the administration answered the person's question (0134). */
-  | "support";
+  | "support"
+  /** Prijedlozi (0139): new businesses, a service nearby, a saved business's reel, the owner's week. */
+  | "suggestion";
 /** The filters of the notification list (`?group=`), each a set of kinds. */
 export const activityGroups = {
   bookings: ["service", "rental", "stay"],
@@ -70,7 +75,12 @@ export type ActivityAction =
   | "earned"
   /** For the administration (0132): something stopped working, a payment was held. */
   | "problem"
-  | "payment";
+  | "payment"
+  /** Prijedlozi (0139). */
+  | "new"
+  | "service"
+  | "saved"
+  | "week";
 export type ActivityRow = {
   id: string;
   version: number;
@@ -89,6 +99,14 @@ export type ActivityRow = {
   /** On a message: the other person's name in a personal conversation, and how it begins. */
   personName?: string | null;
   preview?: string | null;
+  /** On an offer: its last day. */
+  endsOn?: string | null;
+  /** On a suggestion: the town, the main category, how many businesses or views, and calls. */
+  city?: string | null;
+  categoryId?: string | null;
+  categoryName?: string | null;
+  amount?: number | null;
+  calls?: number | null;
 };
 
 const labels = {
@@ -118,7 +136,16 @@ const labels = {
   },
 } as const;
 
-export function activityLabel({ kind, action }: Pick<ActivityRow, "kind" | "action">) {
+export function activityLabel({
+  kind,
+  action,
+  categoryName,
+}: Pick<ActivityRow, "kind" | "action" | "categoryName">) {
+  if (kind === "suggestion") {
+    if (action === "new") return msg("Novi na AhiBizzu");
+    if (action === "service") return serviceQuestion(categoryName);
+    return action === "week" ? msg("Tvoja sedmica") : msg("Novi reel");
+  }
   if (kind === "message") return msg("Nova poruka");
   if (kind === "connection")
     return action === "accept"
@@ -182,7 +209,14 @@ export function activityText(row: ActivityRow, t: Translate, locale: Locale = "b
   if (row.action === "problem") return t("Otvori Stanje sistema i vidi šta ne radi i otkad.");
   if (row.action === "payment")
     return t("Otvori Kredite i uplate i provjeri je: član možda nema ono što je platio.");
+  if (row.kind === "suggestion") return suggestionText(row, t) ?? titled;
   if (!business) return titled;
+  if (row.kind === "offer" && subject && row.endsOn)
+    return t("{business}: {offer}. Do {date}", {
+      business,
+      offer: subject,
+      date: accountDate(row.endsOn),
+    });
   if (row.kind === "business")
     return row.action === "published"
       ? t("{business} je sada vidljiva svima.", { business })
@@ -241,6 +275,13 @@ export function activityTarget(row: ActivityRow) {
   if (row.kind === "offer")
     return businessUuid(row.businessId) ? `/djelatnosti/${row.businessId}` : "/akcije";
   if (row.kind === "admin") return adminActivityPath(row.action);
+  if (row.kind === "suggestion") {
+    if (row.action === "service" && row.categoryId)
+      return `/pretraga?${new URLSearchParams({ categoryId: row.categoryId })}`;
+    if (row.action === "week") return analyticsPath(null, 7);
+    // "Novi": the home begins with the newest.
+    return row.businessId ? `/djelatnosti/${row.businessId}` : homePath;
+  }
   if (row.kind === "business") return "/nalog?odjeljak=djelatnosti";
   if (row.kind === "review")
     return businessUuid(row.businessId) ? `/djelatnosti/${row.businessId}` : activityInboxPath;

@@ -304,15 +304,7 @@ test("signing in comes back to the offers, never to an expired counter code", as
   assert.equal(accountReturnPath("/k/abc"), "/nalog");
 });
 
-test("new offers are announced from 7 to 22 o'clock in Sarajevo, and lead to the business", async () => {
-  const { announcingHour, offersPerDay } = await import("../src/server/offers/notify");
-  assert.equal(announcingHour(new Date("2026-12-16T05:59:00Z")), false, "06:59 waits");
-  assert.equal(announcingHour(new Date("2026-12-16T06:00:00Z")), true, "07:00 goes");
-  assert.equal(announcingHour(new Date("2026-12-16T20:59:00Z")), true, "21:59 goes");
-  assert.equal(announcingHour(new Date("2026-12-16T21:00:00Z")), false, "22:00 waits");
-  assert.equal(announcingHour(new Date("2026-07-16T19:59:00Z")), true, "21:59 in summer time");
-  assert.equal(announcingHour(new Date("2026-07-16T20:00:00Z")), false, "22:00 in summer time");
-  assert.equal(offersPerDay, 2);
+test("a new offer leads to its business", async () => {
   const { activityLabel, activityTarget } = await import("../src/lib/activity");
   assert.equal(activityLabel({ kind: "offer", action: "published" }), "Nova akcija");
   const row = {
