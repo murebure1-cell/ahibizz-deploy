@@ -207,6 +207,7 @@ test("keywords belong to known slugs and no folded keyword points to two subcate
     ...liveChildren,
     ...mains.map((row) => row.slug),
     ...children.map((row) => row.slug),
+    "namirnice-dodaci-prehrani", // 0140
   ]);
   const owner = new Map<string, string>();
   for (const [slug, words] of Object.entries(categoryKeywords)) {

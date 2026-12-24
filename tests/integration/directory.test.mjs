@@ -318,8 +318,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         );
         const categories = (await directory.categories()).categories;
         // Seeded by migrations: Smještaj (0017), Auto-moto servisi and Mesnice (0074), and from
-        // 0076 15 main categories with the 170 subcategories whose main category exists here.
-        assert.equal(categories.length, 191);
+        // 0076 15 main categories with the 170 subcategories whose main category exists here; 0140 one.
+        assert.equal(categories.length, 192);
         assert.ok(categories.some((row) => row.slug === "smjestaj" && row.accommodation));
         for (const [slug, name] of [
           ["auto-moto-servisi", "Auto-moto servisi"],
