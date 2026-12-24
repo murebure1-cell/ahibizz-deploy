@@ -2408,8 +2408,12 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
               );
 
               // A split day: nothing is offered between its two parts, though the calendar is open.
+              await pool.query("DELETE FROM directory_business_details WHERE business_id=$1", [
+                business.id,
+              ]);
               await pool.query(
-                "UPDATE directory_business_details SET timezone=$2,hours=$3::jsonb WHERE business_id=$1",
+                `INSERT INTO directory_business_details(business_id,amenities,business_version,timezone,hours)
+                 SELECT id,'{}',version,$2,$3::jsonb FROM directory_business WHERE id=$1`,
                 [
                   business.id,
                   current.timezone,
