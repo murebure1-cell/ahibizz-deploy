@@ -170,9 +170,13 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           await assert.rejects(announceOffers(pool, noon), { constraint: "stuck_fixture" });
           assert.deepEqual(await told(), [loud]);
           await pool.query("ALTER TABLE account_activity DROP CONSTRAINT stuck_fixture");
+          // One a day is the most one person gets (0139), so the first is made yesterday's.
+          await pool.query(
+            "UPDATE account_activity SET created_at=created_at-interval '1 day' WHERE recipient_id=$1",
+            [selma.id],
+          );
           assert.equal(await announceOffers(pool, noon), 1);
           assert.deepEqual(await told(), [loud, stuck]);
-          // Two a day is the most one person gets.
           const third = await offer({ title: "Treća" });
           assert.equal(await announceOffers(pool, noon), 0);
           assert.deepEqual(await told(), [loud, stuck]);

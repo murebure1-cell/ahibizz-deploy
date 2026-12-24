@@ -474,9 +474,28 @@ export function NotificationChoicesScreen({ accountId }: { accountId: string }) 
       email: null,
     },
     {
-      title: t("Akcije"),
-      sub: t("Nova akcija djelatnosti koju pratiš ili u tvom gradu"),
-      phone: "pushOffers",
+      title: t("Novi na AhiBizzu"),
+      sub: t("Petkom, kad ima novih u tvom gradu"),
+      phone: "pushNews",
+      email: null,
+    },
+    { title: t("Akcije"), sub: t("Nove akcije u tvom gradu"), phone: "pushOffers", email: null },
+    {
+      title: t("Tražiš li…"),
+      sub: t("Usluge u blizini, najviše 2 mjesečno"),
+      phone: "pushServices",
+      email: null,
+    },
+    {
+      title: t("Sačuvane djelatnosti"),
+      sub: t("Nova akcija ili reel"),
+      phone: "pushSaved",
+      email: null,
+    },
+    {
+      title: t("Tvoja sedmica"),
+      sub: t("Ponedjeljkom, za vlasnike djelatnosti"),
+      phone: "pushWeek",
       email: null,
     },
     {
@@ -568,6 +587,11 @@ export function NotificationChoicesScreen({ accountId }: { accountId: string }) 
       )}
       <p className={styles.note}>
         {t("Emailovi o nalogu, djelatnostima, plaćanju i terminima stižu uvijek.")}
+      </p>
+      <p className={styles.note}>
+        {t(
+          "Akcije i prijedlozi: najviše jedan dnevno i tri sedmično. Nikad između 21 i 9 sati, ni petkom od 11 do 14.",
+        )}
       </p>
     </>
   );

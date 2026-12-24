@@ -18,6 +18,7 @@ const names = {
   push: { label: "Slanje obavijesti na uređaje", minutes: 10 },
   reminders: { label: "Podsjetnik za termine", minutes: 10 },
   offers: { label: "Javljanje novih akcija", minutes: 10 },
+  suggestions: { label: "Slanje prijedloga", minutes: 10 },
   "offer-uses": { label: "Brisanje starih kodova akcija", minutes: 10 },
   reels: { label: "Istek Reelsa", minutes: 10 },
   badges: { label: "Brojanje bedževa", minutes: 10 },

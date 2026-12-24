@@ -57,6 +57,9 @@ test("choices from the server must all be true or false", () => {
     emailReviews: true,
     pushNews: false,
     pushAccount: true,
+    pushServices: false,
+    pushSaved: true,
+    pushWeek: false,
     showReviews: false,
     showReels: true,
     showBadges: false,
@@ -64,12 +67,16 @@ test("choices from the server must all be true or false", () => {
     seeking: ["services", "job"] as ("services" | "job" | "business")[],
   };
   assert.deepEqual(readAccountChoices({ ...all, extra: 1 }), all);
-  // A server from before migration 0120 sends none of the five later choices: all are on.
-  const { pushNews, pushAccount, showReviews, showReels, showBadges, ...older } = all;
+  // A server from before migrations 0120 and 0139 sends none of the later choices: all are on.
+  const { pushNews, pushAccount, pushServices, pushSaved, pushWeek, ...rest } = all;
+  const { showReviews, showReels, showBadges, ...older } = rest;
   assert.deepEqual(readAccountChoices(older), {
     ...all,
     pushNews: true,
     pushAccount: true,
+    pushServices: true,
+    pushSaved: true,
+    pushWeek: true,
     showReviews: true,
     showReels: true,
     showBadges: true,
@@ -196,6 +203,9 @@ test("the options for sisters read as off for a guest, a refusal and a failure",
     emailReviews: true,
     pushNews: true,
     pushAccount: true,
+    pushServices: true,
+    pushSaved: true,
+    pushWeek: true,
     showReviews: true,
     showReels: true,
     showBadges: true,

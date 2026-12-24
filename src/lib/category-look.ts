@@ -49,16 +49,18 @@ export function categoryKind(name: string | null | undefined): CategoryKind {
  * null for one that has none yet. Three categories share a kind with another and keep their own.
  */
 export function categoryPhoto(name: string | null | undefined): string | null {
+  const file = categoryPhotoKey(name);
+  return file === "other" ? null : `/images/kategorije/${file}.webp`;
+}
+export function categoryPhotoKey(name: string | null | undefined): string {
   const text = plain(name ?? "");
-  const kind = categoryKind(name);
-  const file = /^servisi/.test(text)
+  return /^servisi/.test(text)
     ? "services"
     : /proizvodnj/.test(text)
       ? "production"
       : /za dom/.test(text)
         ? "home"
-        : kind;
-  return file === "other" ? null : `/images/kategorije/${file}.webp`;
+        : categoryKind(name);
 }
 
 /** The home's five drawn categories, then those whose photographs stand on "Ostale kategorije". */

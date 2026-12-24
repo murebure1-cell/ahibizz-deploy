@@ -139,4 +139,5 @@ export const migrationVersions = [
   "0136_administration_side_edits.sql",
   "0137_administration_decisions.sql",
   "0138_profile_tabs_analytics.sql",
+  "0139_suggestions.sql",
 ];

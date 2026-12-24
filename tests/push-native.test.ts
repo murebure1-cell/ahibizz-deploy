@@ -452,7 +452,7 @@ test("the phone shows the bell's title and sentence, and of a message only who w
       businessTitle: "Pekara Zrno",
       subjectName: "−20% na kolače",
     }),
-    { title: "Nova akcija", text: "Pekara Zrno: −20% na kolače." },
+    { title: "Akcija: Pekara Zrno", text: "−20% na kolače." },
   );
   const { message } = fcmRequest(config.projectId, token, {
     kind: "activity",
