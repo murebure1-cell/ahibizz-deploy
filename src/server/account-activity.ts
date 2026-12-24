@@ -12,6 +12,8 @@ const fields = `a.id,a.version,a.kind,a.action,a.subject_id AS "subjectId",a.bus
   COALESCE(service.service_name,rental.vehicle_name,stay.unit_name,reel.title,offer.title,job_ad.title,partner.title,
     CASE WHEN a.kind='review' AND a.action='review' THEN (SELECT given.rating::text FROM business_review given WHERE given.id=a.subject_id) END) AS "subjectName",
   COALESCE(CASE WHEN a.action='propose' THEN service.proposed_starts_at END,service.starts_at,rental.starts_at)::text AS "startsAt",service.timezone,
+  offer.ends_on::text AS "endsOn",suggestion.city,suggestion.category_id AS "categoryId",
+  suggested.name AS "categoryName",suggestion.amount,suggestion.calls,
   CASE WHEN t.kind='person' THEN (SELECT left(peer.name,128) FROM auth_user peer
     WHERE peer.id=CASE WHEN t.left_user_id=$1 THEN t.right_user_id ELSE t.left_user_id END) END AS "personName",
   (SELECT left(said.body,120) FROM message_message said WHERE said.thread_id=t.id AND said.sequence=a.version) AS preview`;
@@ -30,6 +32,8 @@ const visible = `FROM account_activity a
   LEFT JOIN directory_business partner ON partner.id=CASE WHEN partnership.buyer_business_id=a.business_id
     THEN partnership.supplier_business_id ELSE partnership.buyer_business_id END
   LEFT JOIN business_badge award ON a.kind='badge' AND award.id=a.subject_id
+  LEFT JOIN account_suggestion suggestion ON a.kind='suggestion' AND suggestion.id=a.subject_id
+  LEFT JOIN directory_category suggested ON suggested.id=suggestion.category_id
   LEFT JOIN people_connection friend ON a.kind='connection' AND friend.id=a.subject_id
     AND friend.version=a.version
   WHERE a.recipient_id=$1
@@ -47,6 +51,8 @@ const visible = `FROM account_activity a
       AND (a.action<>'request' OR partnership.version=a.version)
       AND NOT people_contact_blocked($1,partner.owner_user_id)
     ))))
+    AND (a.kind<>'suggestion' OR (suggestion.id IS NOT NULL
+      AND (a.business_id IS NULL OR (b.deleted_at IS NULL AND b.status='published'))))
     AND (a.kind<>'badge' OR (award.id IS NOT NULL AND NOT EXISTS (
       SELECT 1 FROM business_badge_revocation revoked
       WHERE revoked.business_id=award.business_id AND revoked.badge=award.badge

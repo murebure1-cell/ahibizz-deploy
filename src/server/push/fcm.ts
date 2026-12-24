@@ -19,7 +19,14 @@ export type FcmPayload = {
   notice?: { title: string; text: string };
   /** What waits for the administration (account_activity, kind admin). */
   admin?: string;
-  about?: "friend-request" | "friend-accepted" | "offer" | "job" | "partnership" | "badge";
+  about?:
+    | "friend-request"
+    | "friend-accepted"
+    | "offer"
+    | "job"
+    | "partnership"
+    | "badge"
+    | "suggestion";
 };
 export type FcmOutcome = "accepted" | "unregistered" | "retry" | "failed";
 
@@ -65,9 +72,11 @@ const words = ({ kind, about }: FcmPayload) =>
             ? "Imaš novu obavijest o saradnji."
             : about === "badge"
               ? "Tvoja djelatnost je osvojila novi bedž."
-              : kind === "activity"
-                ? "Imaš novu obavijest."
-                : "Imaš novu poruku.";
+              : about === "suggestion"
+                ? "Imaš nešto novo na AhiBizzu."
+                : kind === "activity"
+                  ? "Imaš novu obavijest."
+                  : "Imaš novu poruku.";
 
 /** The channel the app makes, with sound and vibration; a channel's settings never change after it is made. */
 export const nativePushChannel = "ahibizz-obavijesti";

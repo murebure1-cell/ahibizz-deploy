@@ -19,7 +19,8 @@ const readers: Record<ExportPart, (client: Query, user: string) => Promise<unkno
           ap.push_connections AS "pushConnections",ap.push_offers AS "pushOffers",
           ap.sisters_benefits AS "sistersBenefits",ap.message_policy AS "messagePolicy",
           ap.email_messages AS "emailMessages",ap.email_reviews AS "emailReviews",
-          ap.push_news AS "pushNews",ap.push_account AS "pushAccount",ap.show_reviews AS "showReviews",
+          ap.push_news AS "pushNews",ap.push_account AS "pushAccount",ap.push_services AS "pushServices",
+          ap.push_saved AS "pushSaved",ap.push_week AS "pushWeek",ap.show_reviews AS "showReviews",
           ap.show_reels AS "showReels",ap.show_badges AS "showBadges",
           (SELECT COALESCE(jsonb_agg(jsonb_build_object('requestedAt',r.created_at,'closedAt',r.resolved_at)
                      ORDER BY r.created_at),'[]'::jsonb)

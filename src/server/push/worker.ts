@@ -1,6 +1,7 @@
 import type { Pool } from "pg";
 import { sendNotification } from "web-push";
 import { type ActivityRow, activityLabel, activityText } from "../../lib/activity";
+import { accountDate } from "../../lib/display-date";
 import { translator } from "../../lib/i18n/translate-catalog";
 import { activityListSql } from "../account-activity";
 import { getAuthDatabasePool, readAuthConfiguration } from "../auth/service";
@@ -23,6 +24,14 @@ export function pushNotice(row: ActivityRow): { title: string; text: string } {
   const title = t(activityLabel(row));
   const who = row.personName ?? row.businessTitle;
   if (row.kind === "message") return { title, text: who ? `Piše ti ${who}.` : `${title}.` };
+  // "Akcija kod …" would need the name declined; the name itself leads instead.
+  if (row.kind === "offer" && row.businessTitle && row.subjectName)
+    return {
+      title: `Akcija: ${row.businessTitle}`,
+      text: row.endsOn
+        ? `${row.subjectName}. Do ${accountDate(row.endsOn)}`
+        : `${row.subjectName}.`,
+    };
   if (row.kind === "admin" && row.businessTitle) return { title, text: row.businessTitle };
   return { title, text: activityText(row, t) };
 }
@@ -67,6 +76,7 @@ export async function dispatchDuePush(
         COALESCE(activity.id,thread_activity.id) AS activity_id,
         CASE WHEN activity.kind='connection' THEN activity.action END AS connection_action,
         activity.kind='offer' AS offer_activity,
+        activity.kind='suggestion' AS suggestion_activity,
         activity.kind='job' AS job_activity,
         activity.kind='partnership' AS partnership_activity,
         activity.kind='badge' AS badge_activity,
@@ -135,13 +145,15 @@ export async function dispatchDuePush(
             ? ({ about: "friend-accepted" } as const)
             : device.offer_activity === true
               ? ({ about: "offer" } as const)
-              : device.job_activity === true
-                ? ({ about: "job" } as const)
-                : device.partnership_activity === true
-                  ? ({ about: "partnership" } as const)
-                  : device.badge_activity === true
-                    ? ({ about: "badge" } as const)
-                    : {};
+              : device.suggestion_activity === true
+                ? ({ about: "suggestion" } as const)
+                : device.job_activity === true
+                  ? ({ about: "job" } as const)
+                  : device.partnership_activity === true
+                    ? ({ about: "partnership" } as const)
+                    : device.badge_activity === true
+                      ? ({ about: "badge" } as const)
+                      : {};
       let outcome: "accepted" | "failed" = "failed";
       if (typeof device.token === "string") {
         // The app opens the conversation itself, so it is told which one for every message.

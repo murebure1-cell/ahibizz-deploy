@@ -1,4 +1,5 @@
 import { publicBusinessOf } from "../directory/public-rule";
+import { mayHear, suggestingHour } from "../suggestions";
 
 /**
  * Obavijesti o novim akcijama (docs/RAST.md, "Obavijesti bez spama"; migration 0103).
@@ -6,30 +7,15 @@ import { publicBusinessOf } from "../directory/public-rule";
  * Once a minute (the reel expiry worker) every offer that has started and was not announced yet
  * is announced: a row in the notification list of each person who follows the business or whose
  * profile city is the business's city. The activity triggers queue the push, unless the person
- * switched offers off. Nobody gets one between 22 and 7 o'clock in Sarajevo: the offer waits for
- * the morning. Nobody gets more than two offers a day; the rest stay on the list "Akcije".
+ * switched them off. When and how many is decided for offers and suggestions together
+ * (suggestions.ts, migration 0139): an offer out of hours waits; one over the measure stays on the
+ * list "Akcije".
  * Never to the business's owner, to a person blocked either way, or to an account that is not
  * approved; never for a business the public does not see.
  */
 type Query = { query(text: string, values?: unknown[]): Promise<{ rows: unknown[] }> };
 
-/** Most offer notifications one person gets in a Sarajevo day. */
-export const offersPerDay = 2;
-
-/** Whether announcements may go out now: 7:00 to 21:59 on Sarajevo's clock. */
-export function announcingHour(now: Date): boolean {
-  const hour = Number(
-    new Intl.DateTimeFormat("en-GB", {
-      hour: "2-digit",
-      hourCycle: "h23",
-      timeZone: "Europe/Sarajevo",
-    }).format(now),
-  );
-  return hour >= 7 && hour < 22;
-}
-
 const today = "(now() AT TIME ZONE 'Europe/Sarajevo')::date";
-const dayStart = `(${today}::timestamp AT TIME ZONE 'Europe/Sarajevo')`;
 
 const dueOffers = `SELECT o2.id FROM business_offer o2
   JOIN directory_business b ON b.id=o2.business_id JOIN auth_user owner ON owner.id=b.owner_user_id
@@ -42,7 +28,7 @@ const dueOffers = `SELECT o2.id FROM business_offer o2
 
 /** Announces offers that have started; returns how many offers were announced. */
 export async function announceOffers(database: Query, now = new Date()): Promise<number> {
-  if (!announcingHour(now)) return 0;
+  if (!suggestingHour(now)) return 0;
   const due = await database.query(`${dueOffers} ORDER BY o2.created_at LIMIT 20`);
   let announced = 0;
   const failures: unknown[] = [];
@@ -81,8 +67,7 @@ async function announce(database: Query, offer: string): Promise<boolean> {
      )
      INSERT INTO account_activity(recipient_id,kind,subject_id,version,action,business_id,owner_side)
      SELECT recipient,'offer',offer,1,'published',business_id,false FROM audience
-     WHERE (SELECT count(*) FROM account_activity x WHERE x.recipient_id=audience.recipient
-              AND x.kind='offer' AND x.created_at >= ${dayStart}) < ${offersPerDay}
+     WHERE ${mayHear("audience.recipient")}
      ON CONFLICT (recipient_id,kind,subject_id,version) DO NOTHING
      RETURNING subject_id`,
     [offer],
