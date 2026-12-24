@@ -109,6 +109,18 @@ function workedHours(
   });
 }
 
+/** When the business is closed on each weekday, as pauses for the free times; none without hours. */
+export function closedPauses(hours: readonly BusinessHoursDay[] | null | undefined) {
+  return (hours ?? []).flatMap(({ weekday, windows }) => {
+    const edges = [0, ...windows.flatMap((span) => [span.startMinute, span.endMinute]), 1440];
+    return Array.from({ length: edges.length / 2 }, (_, index) => ({
+      weekdays: [weekday],
+      startMinute: edges[index * 2] as number,
+      endMinute: edges[index * 2 + 1] as number,
+    })).filter((pause) => pause.startMinute < pause.endMinute);
+  });
+}
+
 /**
  * The seven days from Monday as they are worked around `now`, breaks and days off left out, with
  * the weekday and the minute on the business's own clock; null when it gave no hours.

@@ -2406,6 +2406,33 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
                   (slot) => minute(slot.startsAt) >= 720 && minute(slot.startsAt) < 810,
                 ),
               );
+
+              // A split day: nothing is offered between its two parts, though the calendar is open.
+              await pool.query("DELETE FROM directory_business_details WHERE business_id=$1", [
+                business.id,
+              ]);
+              await pool.query(
+                `INSERT INTO directory_business_details(business_id,amenities,business_version,timezone,hours)
+                 SELECT id,'{}',version,$2,$3::jsonb FROM directory_business WHERE id=$1`,
+                [
+                  business.id,
+                  current.timezone,
+                  JSON.stringify(
+                    [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({
+                      weekday,
+                      windows: [
+                        { startMinute: 480, endMinute: 720 },
+                        { startMinute: 780, endMinute: 1200 },
+                      ],
+                    })),
+                  ),
+                ],
+              );
+              const split = (await dayOf("2030-04-11", "&all=1")).slots;
+              assert.ok(split.length > 0);
+              assert.ok(
+                split.every((slot) => minute(slot.endsAt) <= 720 || minute(slot.startsAt) >= 780),
+              );
             } finally {
               await pool.query("DELETE FROM directory_business_details WHERE business_id=$1", [
                 business.id,

@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { dailySlots } from "../src/lib/booking-time";
 import { type BusinessDetails, readBusinessDetails } from "../src/lib/business-details";
 import {
+  closedPauses,
   type HoursSpan,
   hoursNow,
   spanLabel,
@@ -195,4 +197,36 @@ test("a pause splits the days it fits into, and leaves the others", () => {
   assert.deepEqual(whole[5], [span(480, 1200)]);
   // A pause that is no interval changes nothing.
   assert.deepEqual(withPause(week, { startMinute: 780, endMinute: 720 }), week);
+});
+
+test("no appointment is offered while the business is closed", () => {
+  // Monday is split, Tuesday is closed; the calendar is open 09:00-17:00 on both.
+  const offered = (date: string, kept: BusinessDetails["hours"]) =>
+    dailySlots({
+      date,
+      timezone: "UTC",
+      windows: [1, 2].map((weekday) => ({ weekday, startMinute: 540, endMinute: 1020 })),
+      durationMinutes: 60,
+      occupied: [],
+      now: new Date("2026-12-20T00:00:00Z"),
+      breaks: closedPauses(kept),
+    }).map((slot) => slot.startsAt.slice(11, 16));
+  const split = hours([
+    [540, 720],
+    [780, 960],
+  ]);
+  const times = offered("2026-12-21", split);
+  assert.deepEqual([times[0], times.at(-1)], ["09:00", "15:00"]);
+  assert.equal(times.includes("11:00") && times.includes("13:00"), true);
+  assert.deepEqual(
+    times.filter((time) => time > "11:00" && time < "13:00"),
+    [],
+  );
+  assert.deepEqual(offered("2026-12-22", split), []);
+  // Without hours the calendar alone decides, and a day round the clock has no pause.
+  assert.equal(offered("2026-12-22", null).at(-1), "16:00");
+  assert.deepEqual(
+    closedPauses([{ weekday: 1, windows: [{ startMinute: 0, endMinute: 1440 }] }]),
+    [],
+  );
 });
