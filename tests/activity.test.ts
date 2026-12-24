@@ -98,6 +98,7 @@ test("every kind and action has a title and a whole sentence of its own, in each
     badge: ["earned"],
     review: ["reply"],
     support: ["reply"],
+    suggestion: ["new", "service", "saved", "week"],
   };
   const fallback = "Promjena termina";
   for (const [kind, list] of Object.entries(actions))
@@ -106,6 +107,18 @@ test("every kind and action has a title and a whole sentence of its own, in each
         const t = translator(locale);
         for (const row of [
           { ...event, kind, action, personName: "Amra", preview: "Selam" },
+          // A suggestion with all it can say.
+          {
+            ...event,
+            kind,
+            action,
+            city: "Tuzla",
+            categoryId: event.id,
+            categoryName: "Transport i logistika",
+            amount: 4,
+            calls: 2,
+            endsOn: "2026-12-27",
+          },
           // A row that joins nothing still says a sentence.
           { ...event, kind, action, businessTitle: null, subjectName: null, startsAt: null },
         ] as ActivityRow[]) {
