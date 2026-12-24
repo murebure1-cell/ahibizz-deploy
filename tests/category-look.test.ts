@@ -8,6 +8,7 @@ test("a category's mark follows its name, marketing is not a market", () => {
   assert.equal(categoryKind("IT i marketing"), "it");
   assert.equal(categoryKind("Supermarket"), "grocery");
   assert.equal(categoryKind("Zdrava hrana"), "grocery");
+  assert.equal(categoryKind("Dodaci prehrani i suplementi"), "grocery");
 });
 
 test("every main category has its own photograph and the home leads with the drawn five", () => {

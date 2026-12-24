@@ -4,6 +4,24 @@ import type { Messages } from "./types";
 // and one live name that had no entry. The names of the other live categories stay in the shell
 // block of ../catalog.ts; a name is translated in exactly one place.
 export const categories: Messages = {
+  "Proizvodnja i trgovina": [
+    "Manufacturing and retail",
+    "Produktion und Handel",
+    "التصنيع والتجارة",
+    "Üretim ve ticaret",
+  ],
+  "Ugostiteljski objekti": [
+    "Restaurants and cafés",
+    "Restaurants und Cafés",
+    "المطاعم والمقاهي",
+    "Restoran ve kafeler",
+  ],
+  "Čišćenje i održavanje": [
+    "Cleaning and maintenance",
+    "Reinigung und Instandhaltung",
+    "التنظيف والصيانة",
+    "Temizlik ve bakım",
+  ],
   Ćevabdžinica: ["Ćevapi grill", "Ćevapi-Grill", "مشويات الكباب", "Köfteci"],
   Pečenjara: ["Spit-roast house", "Lamm am Spieß", "مشويات على السيخ", "Çevirme lokantası"],
   Buregdžinica: ["Burek bakery", "Burek-Laden", "محل البوريك", "Börekçi"],
@@ -39,6 +57,12 @@ export const categories: Messages = {
     "Kahve ve çay dükkânı",
   ],
   "Zdrava hrana": ["Health food", "Reformhaus", "أغذية صحية", "Sağlıklı gıda"],
+  "Dodaci prehrani i suplementi": [
+    "Food supplements",
+    "Nahrungsergänzungsmittel",
+    "مكملات غذائية",
+    "Gıda takviyeleri",
+  ],
   "Orašasti plodovi i sušeno voće": [
     "Nuts and dried fruit",
     "Nüsse und Trockenobst",

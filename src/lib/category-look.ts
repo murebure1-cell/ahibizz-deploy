@@ -9,7 +9,7 @@ const rules: readonly [CategoryKind, RegExp][] = [
   ["stay", /smjest|smjeŝt|hotel|apartman|prenoci/],
   ["auto", /auto|vozil|mehanicar|vulkan/],
   // Before health, so "Zdrava hrana" is groceries, not a clinic.
-  ["grocery", /zdrava hrana|namirn|market(?!ing)|prodavn|trgovin/],
+  ["grocery", /zdrava hrana|dodaci prehran|namirn|market(?!ing)|prodavn|trgovin/],
   ["butcher", /mesn|mesar/],
   ["health", /zdrav|ljekar|apotek|stomat|klinik/],
   ["pets", /ljubim|veterin|zivotinj/],
