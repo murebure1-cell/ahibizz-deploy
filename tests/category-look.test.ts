@@ -13,7 +13,8 @@ test("a category's mark follows its name, marketing is not a market", () => {
 test("every main category has its own photograph and the home leads with the drawn five", () => {
   const categories = landingCategories.names.map(({ name }) => ({ label: name }));
   const photos = categories.map(({ label }) => categoryPhoto(label));
-  for (const photo of photos) assert.ok(photo && existsSync(`public${photo.split("?")[0]}`), String(photo));
+  for (const photo of photos)
+    assert.ok(photo && existsSync(`public${photo.split("?")[0]}`), String(photo));
   assert.equal(new Set(photos).size, categories.length);
   assert.equal(categoryPhoto("Nešto novo"), null);
   const { tiles, more } = homeCategoryTiles(categories);
