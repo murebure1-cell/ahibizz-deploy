@@ -3,7 +3,10 @@ import test from "node:test";
 import { readAuthConfiguration } from "../src/server/auth/config";
 import { createDatabase } from "../src/server/db";
 import { getPublicDirectoryService } from "../src/server/directory";
-import { createDirectoryRequestHandler } from "../src/server/directory-http";
+import {
+  createDirectoryRequestHandler,
+  createPublicDirectoryHttpHandler,
+} from "../src/server/directory-http";
 
 const baseURL = "https://public-directory-fixture.invalid";
 const id = "11111111-1111-4111-8111-111111111111";
@@ -149,7 +152,10 @@ test("public list and detail retain eligibility predicates and the existing publ
   const detail = await (await f.handle(request(`/api/directory/businesses/${id}`))).json();
   // The address stands on the business's own page only; a list does not hand out everybody's.
   assert.equal(detail.business.contactEmail, "fixture@example.invalid");
-  assert.deepEqual(list.items, [{ ...detail.business, contactEmail: null }]);
+  // So does the owner's name (none here: this fixture has no owner to read).
+  const { ownerPerson, ...shared } = detail.business;
+  assert.equal(ownerPerson, null);
+  assert.deepEqual(list.items, [{ ...shared, contactEmail: null }]);
   assert.equal(detail.business.id, id);
   assert.equal(detail.business.publishedAt, row.publishedAt.toISOString());
   for (const field of [
@@ -449,4 +455,25 @@ test("a counted page past the end asks for the count once, with the same filters
   );
   assert.match(f.queries[1]?.sql ?? "", /AND b\.sister_led/);
   assert.deepEqual(f.queries[1]?.values, []);
+});
+
+test("the detail names the owner for the person who asks", async () => {
+  const asked: [string, string | null][] = [];
+  const handle = createPublicDirectoryHttpHandler(
+    { readPublic: async () => ({ id }) } as unknown as Parameters<
+      typeof createPublicDirectoryHttpHandler
+    >[0],
+    async () => null,
+    async (business, headers) => {
+      asked.push([business, headers.get("cookie")]);
+      return { id: "", name: "Amra", open: false };
+    },
+  );
+  const response = await handle(
+    new Request(`${baseURL}/api/directory/businesses/${id}`, { headers: { cookie: "session=a" } }),
+  );
+  assert.deepEqual(await response.json(), {
+    business: { id, ownerPerson: { id: "", name: "Amra", open: false } },
+  });
+  assert.deepEqual(asked, [[id, "session=a"]]);
 });
