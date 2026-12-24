@@ -12,7 +12,8 @@ import {
   type PublicBookingConfiguration,
 } from "../../lib/booking";
 import { addDays, dailySlots, dateKey, dayBounds } from "../../lib/booking-time";
-import type { BusinessBreak, BusinessClosure } from "../../lib/business-details";
+import type { BusinessBreak, BusinessClosure, BusinessHoursDay } from "../../lib/business-details";
+import { closedPauses } from "../../lib/business-hours";
 import type { RequestAddon } from "../../lib/offer-items";
 import {
   AccountAccessError,
@@ -204,15 +205,22 @@ async function settings(query: Query, businessId: string): Promise<BookingSettin
     bufferMinutes: row.buffer_minutes,
   };
 }
-/** The approved breaks and days off of the business (directory details, migration 0117). */
+/** The approved hours, breaks and days off of the business (directory details, migration 0117). */
 async function daysOff(query: Query, businessId: string) {
   const row = (
-    await query.query<{ breaks: BusinessBreak[]; closures: BusinessClosure[] }>(
-      "SELECT breaks, closures FROM directory_business_details WHERE business_id = $1",
-      [businessId],
-    )
+    await query.query<{
+      hours: BusinessHoursDay[] | null;
+      breaks: BusinessBreak[];
+      closures: BusinessClosure[];
+    }>("SELECT hours, breaks, closures FROM directory_business_details WHERE business_id = $1", [
+      businessId,
+    ])
   ).rows[0];
-  return { breaks: row?.breaks ?? [], closures: row?.closures ?? [] };
+  return {
+    hours: row?.hours ?? null,
+    breaks: row?.breaks ?? [],
+    closures: row?.closures ?? [],
+  };
 }
 function publicSettings(value: BookingSettings): PublicBookingConfiguration {
   const services = value.services
@@ -294,6 +302,7 @@ async function generatedSlots(
   // An appointment just over midnight still keeps its buffer inside this day.
   const edge = (iso: string, minutes: number) =>
     new Date(Date.parse(iso) + minutes * 60000).toISOString();
+  const off = await daysOff(query, businessId);
   return dailySlots({
     date,
     timezone: config.timezone,
@@ -306,7 +315,9 @@ async function generatedSlots(
       edge(bounds.to, bufferMinutes),
     ),
     now: clock,
-    ...(await daysOff(query, businessId)),
+    // No time is offered while the business is closed, whatever its calendar says.
+    breaks: [...off.breaks, ...closedPauses(off.hours)],
+    closures: off.closures,
     bufferMinutes,
     all,
   });
