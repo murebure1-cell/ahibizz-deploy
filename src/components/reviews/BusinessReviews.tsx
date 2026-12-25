@@ -501,32 +501,7 @@ export function BusinessReviews({
   return (
     <section className={styles.section} aria-labelledby={labelId} id="recenzije">
       <header className={styles.heading}>
-        <div>
-          <h2 id={labelId}>{t("Recenzije")}</h2>
-          {page.summary.count > 0 && (
-            <p>
-              <strong>
-                {localNumber(locale, page.summary.sum / page.summary.count, {
-                  minimumFractionDigits: 1,
-                  maximumFractionDigits: 1,
-                })}
-              </strong>{" "}
-              / 5{" "}
-              <span>
-                ·{" "}
-                {t(
-                  bosnianForm(
-                    page.summary.count,
-                    msg("{count} recenzija"),
-                    msg("{count} recenzije"),
-                    msg("{count} recenzija"),
-                  ),
-                  { count: page.summary.count },
-                )}
-              </span>
-            </p>
-          )}
-        </div>
+        <h2 id={labelId}>{t("Recenzije")}</h2>
         <button
           type="button"
           onClick={() => void refresh()}
@@ -549,6 +524,51 @@ export function BusinessReviews({
       )}
       {ready && page.items.length === 0 && (
         <p className={styles.empty}>{t("Još nema recenzija.")}</p>
+      )}
+      {page.summary.count > 0 && (
+        <div className={styles.summary}>
+          <p>
+            <strong>
+              {localNumber(locale, page.summary.sum / page.summary.count, {
+                minimumFractionDigits: 1,
+                maximumFractionDigits: 1,
+              })}
+              <span className={styles.sr}> / 5</span>
+            </strong>
+            <span className={styles.stars} aria-hidden="true">
+              {"★".repeat(Math.round(page.summary.sum / page.summary.count))}
+              <span>{"☆".repeat(5 - Math.round(page.summary.sum / page.summary.count))}</span>
+            </span>
+            <span>
+              {t(
+                bosnianForm(
+                  page.summary.count,
+                  msg("{count} recenzija"),
+                  msg("{count} recenzije"),
+                  msg("{count} recenzija"),
+                ),
+                { count: page.summary.count },
+              )}
+            </span>
+          </p>
+          {page.summary.byRating && (
+            <dl>
+              {([5, 4, 3, 2, 1] as const).map((stars) => (
+                <div key={stars}>
+                  <dt>{stars}</dt>
+                  <dd>
+                    <span className={styles.sr}>{page.summary.byRating?.[stars] ?? 0}</span>
+                    <i
+                      style={{
+                        transform: `scaleX(${(page.summary.byRating?.[stars] ?? 0) / page.summary.count})`,
+                      }}
+                    />
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </div>
       )}
       <div className={styles.list} data-stagger="">
         {page.items.map((review) => (

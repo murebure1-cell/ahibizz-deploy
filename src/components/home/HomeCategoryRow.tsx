@@ -1,5 +1,3 @@
-import Image from "next/image";
-import Link from "next/link";
 import { categoryPhoto } from "../../lib/category-look";
 import { homeRowSubtitle } from "../../lib/home-cards";
 import { bosnian, type Translate } from "../../lib/i18n/translate";
@@ -8,11 +6,8 @@ import {
   safeBusinessImage,
   sizedBusinessImage,
 } from "../../lib/public-business";
-import { AhiMark } from "../AhiMark";
-import { BusinessRating } from "../directory/BusinessRating";
 import { Icon } from "../Icon";
 import { HomeCompactCard } from "./HomeCompactCard";
-import { HomeDistance } from "./HomeDistance";
 import { HomeMoreCard } from "./HomeMore";
 import { HomePhotoCard } from "./HomePhotoCard";
 import { HomeRail } from "./HomeRail";
@@ -25,7 +20,7 @@ const photoRows = new Set(["restaurants", "health", "forHome"]);
 
 /**
  * One home row (Restorani, Autoservisi, Ljepota i njega, Za žene, Mesnice, Sve za dom):
- * up to seven small cards and, last, "Pogledaj više" to the search with the same filter. An empty
+ * up to seven photo cards and, last, "Pogledaj više" to the search with the same filter. An empty
  * row is not drawn at all. From 1000px the web layout of the canvas (Početna web, 2026-12-01)
  * takes over: four photo or compact cards, and "Za žene" as a tinted band with three.
  */
@@ -58,7 +53,7 @@ export function HomeCategoryRow({
         </div>
         <HomeRail label={title} className={styles.cards}>
           {businesses.map((business) => (
-            <HomeRowCard key={business.id} business={business} preview={preview} t={t} />
+            <HomePhotoCard key={business.id} business={business} preview={preview} t={t} />
           ))}
           <HomeMoreCard href={href} title={title} photos={rowPhotos(businesses, preview)} t={t} />
         </HomeRail>
@@ -88,7 +83,7 @@ export function HomeCategoryRow({
 }
 
 /** The pictures on "Pogledaj više": the row's last covers, then its category's own photograph. */
-function rowPhotos(businesses: readonly PublicBusinessView[], preview: boolean): string[] {
+export function rowPhotos(businesses: readonly PublicBusinessView[], preview = false): string[] {
   const covers = businesses.flatMap((business) => {
     const image = safeBusinessImage(business.image, preview);
     return image ? sizedBusinessImage(image.src, 160) : [];
@@ -170,56 +165,5 @@ function HomeWomenBand({
         ))}
       </ul>
     </div>
-  );
-}
-
-function HomeRowCard({
-  business,
-  preview,
-  t,
-}: {
-  business: PublicBusinessView;
-  preview: boolean;
-  t: Translate;
-}) {
-  const image =
-    safeBusinessImage(business.image, preview) ?? safeBusinessImage(business.logo, preview);
-  const category = business.subcategoryName || business.categoryName;
-  const meta = [
-    business.sponsored ? t("Sponzorisano") : null,
-    category ? t(category) : null,
-    business.city?.trim() || null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-  return (
-    <Link
-      href={`/djelatnosti/${business.id}`}
-      data-sponsored={business.sponsored || undefined}
-      className={styles.card}
-      aria-label={t("Otvori {title}", { title: business.title })}
-    >
-      <span className={styles.photo}>
-        {image ? (
-          <Image src={sizedBusinessImage(image.src, 480)} alt="" fill sizes="170px" unoptimized />
-        ) : (
-          <AhiMark size={40} />
-        )}
-        {!preview && (
-          <HomeDistance
-            latitude={business.latitude}
-            longitude={business.longitude}
-            chip={styles.photoDistance}
-          />
-        )}
-      </span>
-      <span className={styles.body}>
-        <span className={styles.name}>{business.title}</span>
-        {meta && <span className={styles.meta}>{meta}</span>}
-        <span className={styles.rating}>
-          <BusinessRating summary={business.reviews} inline />
-        </span>
-      </span>
-    </Link>
   );
 }

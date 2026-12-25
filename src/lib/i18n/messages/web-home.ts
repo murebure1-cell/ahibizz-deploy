@@ -4,6 +4,48 @@ import type { Messages } from "./types";
 // search, "Pitaj AhiDota", "Za tebe", categories, "Istaknuto", "U blizini", Reels, the newest
 // businesses with the invitation, and the AHI cards. Phones keep the phone home and its texts.
 export const webHome: Messages = {
+  // The phone home and search as in the Play app
+  "Istakni se među ostalima.": [
+    "Stand out from the rest.",
+    "Heb dich von den anderen ab.",
+    "تميّز بين الآخرين.",
+    "Diğerlerinin arasından sıyrıl.",
+  ],
+  "Budi prvi koga vide u tvom gradu.": [
+    "Be the first one people see in your city.",
+    "Sei der Erste, den man in deiner Stadt sieht.",
+    "كن أول من يراه الناس في مدينتك.",
+    "Şehrinde ilk görülen sen ol.",
+  ],
+  "Najbolje ocijenjeno": ["Top rated", "Bestbewertet", "الأعلى تقييمًا", "En yüksek puanlı"],
+  "Naša mreža u svijetu": [
+    "Our network in the world",
+    "Unser Netzwerk in der Welt",
+    "شبكتنا في العالم",
+    "Dünyadaki ağımız",
+  ],
+  "Okreni globus i otvori državu.": [
+    "Turn the globe and open a country.",
+    "Dreh den Globus und öffne ein Land.",
+    "أدر الكرة وافتح دولة.",
+    "Küreyi çevir ve bir ülke aç.",
+  ],
+  Globus: ["Globe", "Globus", "الكرة الأرضية", "Küre"],
+  "Otvori globus": ["Open the globe", "Globus öffnen", "افتح الكرة الأرضية", "Küreyi aç"],
+  "Gdje ima halal mesnica u Tuzli?": [
+    "Where is a halal butcher in Tuzla?",
+    "Wo gibt es eine Halal-Metzgerei in Tuzla?",
+    "أين أجد ملحمة حلال في توزلا؟",
+    "Tuzla'da helal kasap nerede var?",
+  ],
+  "Promijeni grad": ["Change city", "Stadt ändern", "غيّر المدينة", "Şehri değiştir"],
+  "Traži djelatnost, uslugu ili grad": [
+    "Search a business, service or city",
+    "Betrieb, Leistung oder Stadt suchen",
+    "ابحث عن نشاط أو خدمة أو مدينة",
+    "İşletme, hizmet veya şehir ara",
+  ],
+
   // Frequent searches under the search field
   "Često traženo": ["Popular searches", "Häufig gesucht", "عمليات بحث شائعة", "Sık aranan"],
   Frizer: ["Hairdresser", "Friseur", "مصفف شعر", "Kuaför"],

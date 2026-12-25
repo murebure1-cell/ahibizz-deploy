@@ -1,0 +1,220 @@
+/*
+ * The home's sliding cards as in the Play app (BannerSlides, Featured): one card wide, 24 px
+ * corners, the words over the photograph's own shade. The light text and the shades are the same
+ * in both themes (globals.css, --sponsored-*).
+ */
+.banner {
+  width: var(--home-width);
+  margin: 14px auto 0;
+}
+@media (max-width: 700px) {
+  .banner {
+    width: var(--home-width-narrow);
+  }
+}
+.track {
+  display: flex;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  border-radius: var(--ui-radius-xl);
+  box-shadow: 0 0 0 1px var(--ui-line);
+}
+.track::-webkit-scrollbar {
+  display: none;
+}
+.slide {
+  position: relative;
+  isolation: isolate;
+  flex: 0 0 100%;
+  box-sizing: border-box;
+  height: 184px;
+  overflow: hidden;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  background: var(--sponsored-blank-b);
+  color: var(--sponsored-text);
+  text-decoration: none;
+}
+.slide:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: -4px;
+  border-radius: var(--ui-radius-xl);
+}
+.slide img {
+  z-index: -2;
+  object-fit: cover;
+}
+.slide::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    to bottom,
+    var(--sponsored-scrim-soft),
+    transparent 32% 40%,
+    var(--sponsored-scrim-strong) 88%
+  );
+}
+.dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+.dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--ui-rub-jak);
+}
+.dots [data-on] {
+  width: 18px;
+  background: var(--ui-accent);
+}
+.tag {
+  position: absolute;
+  top: 14px;
+  inset-inline-start: 18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding-inline: 9px;
+  border-radius: var(--ui-radius-pill);
+  background: var(--home-photo-chip);
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: var(--fw-bold);
+}
+.tag svg {
+  width: 13px;
+  height: 13px;
+}
+.words {
+  position: absolute;
+  inset-inline: 18px;
+  bottom: 16px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.who,
+.line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.who {
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: var(--fw-heavy);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+/* Letters that join cannot be spread apart. */
+:global([lang="ar"]) .who {
+  letter-spacing: 0;
+}
+.title {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-top: 2px;
+  font-size: 25px;
+  line-height: 30px;
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.025em;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.line {
+  color: var(--sponsored-label);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+.pill,
+.cta {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+  font-weight: var(--fw-heavy);
+  white-space: nowrap;
+}
+.pill {
+  height: 34px;
+  padding-inline: 14px;
+  font-size: var(--fs-meta);
+}
+/* AhiBizz's own slide: one lit business among the dark ones, the words on the dark side. */
+.promo::before {
+  background: linear-gradient(
+    to right,
+    var(--sponsored-scrim-strong),
+    var(--sponsored-scrim-mid) 38%,
+    transparent 62%
+  );
+}
+.promo:dir(rtl)::before {
+  scale: -1 1;
+}
+.promo:dir(rtl) img {
+  scale: -1 1;
+}
+.promo img {
+  object-position: 100% 60%;
+}
+.promoWords {
+  position: absolute;
+  top: 18px;
+  inset-inline-start: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 170px;
+}
+.promoWords strong {
+  font-size: 25px;
+  line-height: 28px;
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.03em;
+}
+.promoWords > span:not(.cta) {
+  max-width: 170px;
+  margin-top: 6px;
+  color: var(--sponsored-label);
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: var(--fw-medium);
+}
+.cta {
+  height: 40px;
+  margin-top: 14px;
+  padding-inline: 18px;
+  font-size: 14px;
+}
+/* "Najbolje ocijenjeno": the same card, a little taller. */
+.best .slide {
+  height: 208px;
+}
+.best .title {
+  font-size: 22px;
+  line-height: 27px;
+  -webkit-line-clamp: 1;
+}
+@media (min-width: 761px) {
+  .slide,
+  .best .slide {
+    height: 240px;
+  }
+}

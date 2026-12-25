@@ -1,105 +1,15 @@
-/*
- * "Sve kategorije" as drawn (OstaloNovoApp, 2026-12-14): the bar with the large title, then one
- * card per main category, its row with the mark, the name and a chevron, and its subcategories
- * as quiet chips under the name. On a computer the cards stand in a grid. Tokens only.
- */
+/* "Kategorije" (Play app, kategorije.tsx): the search field, then one card of rows. Tokens only. */
 .page {
+  --hairline: var(--ui-line);
   width: min(560px, 100%);
   margin-inline: auto;
   padding-bottom: max(var(--space-8), env(safe-area-inset-bottom, 0px));
 }
 .empty {
   margin: 0;
-  padding: 0 var(--space-5);
+  padding: var(--space-4) var(--space-5) 0;
   color: var(--ui-muted);
 }
-.list {
-  display: grid;
-  gap: var(--space-3);
-  margin: 0;
-  padding: var(--space-2) var(--space-4) 0;
-  list-style: none;
-}
-.list > li {
-  overflow: hidden;
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-surface);
-  box-shadow: var(--ui-list-lift);
-}
-.main {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 56px;
-  padding: 8px 14px;
-  color: var(--ui-text);
-  font-size: var(--fs-card);
-  line-height: var(--lh-card);
-  font-weight: var(--fw-bold);
-  text-decoration: none;
-  transition: background-color var(--motion-fast) var(--ease-out);
-}
-.main > span:not([aria-hidden]) {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.main:active {
-  background-color: var(--ui-surface-hover);
-}
-.subs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  padding: 2px 14px 14px 62px;
-}
-.subs:empty {
-  display: none;
-}
-.sub {
-  display: inline-flex;
-  align-items: center;
-  min-height: 32px;
-  padding: 0 var(--space-3);
-  border-radius: var(--ui-radius-pill);
-  background: var(--ui-meko);
-  color: var(--ui-text-secondary);
-  font-size: var(--fs-meta);
-  line-height: var(--lh-meta);
-  font-weight: var(--fw-semibold);
-  text-decoration: none;
-  transition:
-    scale var(--motion-press) var(--ease-out),
-    background-color var(--motion-fast) var(--ease-out);
-}
-.sub:active {
-  scale: 0.97;
-}
-@media (hover: hover) and (pointer: fine) {
-  .main:hover {
-    background-color: var(--ui-hover);
-  }
-  .sub:hover {
-    background: var(--ui-meko-jace);
-    color: var(--ui-text);
-  }
-}
-/* On a computer the same cards, side by side. */
-@media (min-width: 761px) {
-  .page {
-    width: min(1120px, 100%);
-    padding-top: var(--space-6);
-  }
-  .list {
-    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-    align-items: start;
-  }
-}
-
-/*
- * "Kategorije" as drawn (DodatnoApp, 2026-12-16): the search field, then tiles two to a row,
- * each the category's mark in a soft square over its name.
- */
 .search {
   display: flex;
   align-items: center;
@@ -132,55 +42,50 @@
   outline: 2px solid var(--ui-focus);
   outline-offset: 2px;
 }
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  margin: 0;
-  padding: 14px var(--space-4) 0;
+.list {
+  margin: 14px var(--space-4) 0;
+  padding: 0;
   list-style: none;
 }
-.tile {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-  height: 100%;
-  padding: 14px;
-  box-sizing: border-box;
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-surface);
-  box-shadow: var(--ui-list-lift);
-  color: var(--ui-text);
-  text-decoration: none;
-  transition: scale var(--motion-press) var(--ease-out);
+/* The hairline starts under the words, after the photograph. */
+.list > li + li {
+  --hairline-start: 78px;
 }
-.tile:active {
-  scale: 0.97;
-}
-.tile:focus-visible {
-  outline: 2px solid var(--ui-focus);
-  outline-offset: 2px;
-}
-/* The photograph keeps its shape, so the name stands above what it shows. */
 .photo {
-  aspect-ratio: 10 / 9;
-  box-sizing: border-box;
-}
-.mark {
+  position: relative;
   display: grid;
+  flex: none;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 52px;
+  height: 52px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--ui-surface-soft);
+}
+.photo img {
+  object-fit: cover;
+  object-position: 50% 100%;
 }
 .name {
-  font-size: 15px;
-  line-height: 20px;
-  font-weight: var(--fw-bold);
-  overflow-wrap: anywhere;
+  font-weight: var(--fw-semibold);
 }
+.subs {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+/* On a computer the same rows, in columns. */
 @media (min-width: 761px) {
-  .tiles {
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  .page {
+    width: min(1120px, 100%);
+    padding-top: var(--space-6);
+  }
+  .list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  }
+  .list > li + li {
+    background-image: none;
   }
 }

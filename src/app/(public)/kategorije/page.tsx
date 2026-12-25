@@ -1,7 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import { CategoryMark } from "../../../components/directory/CategoryMark";
-import homeRows from "../../../components/home/home-rows.module.css";
 import { Icon } from "../../../components/Icon";
 import { rowStyles, ScreenBar } from "../../../components/ui/Rows";
 import { categoryPhoto } from "../../../lib/category-look";
@@ -18,10 +17,10 @@ export const generateMetadata = titled("Kategorije");
 const one = (value: string | string[] | undefined) => (typeof value === "string" ? value : "");
 
 /**
- * "Kategorije" as drawn (DodatnoApp, 2026-12-16): a search over the categories and the main
- * categories as tiles, two to a row, each its photograph as on the home (owner, 2026-12-24). A
- * tile with subcategories opens them on its own screen (?kategorija=), first "Sve u kategoriji",
- * then each subcategory, each a search; a tile without subcategories is the search at once.
+ * "Kategorije" as in the Play app: a search over the categories, then one list of the main ones,
+ * each its photograph, name and first three subcategories. A row with subcategories opens them on
+ * its own screen (?kategorija=), first "Sve u kategoriji", then each subcategory, each a search; a
+ * row without subcategories is the search at once.
  */
 export default async function CategoriesPage({
   searchParams,
@@ -113,39 +112,46 @@ export default async function CategoriesPage({
       {categories.length > 0 && !mains.length && (
         <p className={styles.empty}>{t("Nema rezultata.")}</p>
       )}
-      <ul className={styles.tiles}>
-        {mains.map((category) => {
-          const photo = categoryPhoto(category.accommodation ? "Smještaj" : category.name);
-          return (
-            <li key={category.id}>
-              <Link
-                className={photo ? `${homeRows.tile} ${styles.photo}` : styles.tile}
-                data-photo={photo ? "" : undefined}
-                href={
-                  subsOf(category.id).length
-                    ? here({ kategorija: category.id })
-                    : search({ categoryId: category.id })
-                }
-              >
-                {photo ? (
-                  <Image
-                    src={photo}
-                    alt=""
-                    fill
-                    sizes="(min-width: 700px) 220px, 50vw"
-                    unoptimized
-                  />
-                ) : (
-                  <span className={styles.mark} aria-hidden="true">
-                    <CategoryMark name={category.name} />
+      {mains.length > 0 && (
+        <ul className={`${rowStyles.card} ${styles.list}`}>
+          {mains.map((category) => {
+            const photo = categoryPhoto(category.accommodation ? "Smještaj" : category.name);
+            const subs = subsOf(category.id);
+            return (
+              <li key={category.id}>
+                <Link
+                  className={rowStyles.row}
+                  href={
+                    subs.length
+                      ? here({ kategorija: category.id })
+                      : search({ categoryId: category.id })
+                  }
+                >
+                  <span className={styles.photo} aria-hidden="true">
+                    {photo ? (
+                      <Image src={photo} alt="" fill sizes="52px" unoptimized />
+                    ) : (
+                      <CategoryMark name={category.name} />
+                    )}
                   </span>
-                )}
-                <span className={styles.name}>{t(category.name)}</span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+                  <span className={rowStyles.text}>
+                    <span className={`${rowStyles.title} ${styles.name}`}>{t(category.name)}</span>
+                    {subs.length > 0 && (
+                      <span className={`${rowStyles.sub} ${styles.subs}`}>
+                        {subs
+                          .slice(0, 3)
+                          .map((sub) => t(sub.name))
+                          .join(" · ")}
+                      </span>
+                    )}
+                  </span>
+                  <Icon name="chevron" className={rowStyles.chevron} />
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </main>
   );
 }

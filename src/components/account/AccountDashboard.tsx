@@ -178,7 +178,7 @@ function AccountWorkspace({
                   {section === "appointments" && <span data-bar-slot="appointments" />}
                   {section === "connections" && (
                     <Link
-                      href="/ljudi"
+                      href="/ljudi?prikaz=prijedlozi"
                       className={rowStyles.barAction}
                       aria-label={t("Pronađi ljude")}
                       prefetch={false}

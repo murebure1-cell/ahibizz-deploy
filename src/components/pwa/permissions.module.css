@@ -63,9 +63,7 @@
   place-items: center;
   width: 30px;
   height: 30px;
-  border-radius: 9px;
-  color: var(--ui-accent-text);
-  background: var(--ui-accent-soft);
+  color: var(--ui-muted);
   flex-shrink: 0;
 }
 .icon svg {

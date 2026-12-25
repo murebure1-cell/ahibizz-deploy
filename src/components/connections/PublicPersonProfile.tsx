@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { BlockState } from "../../lib/account-blocks";
@@ -22,24 +21,23 @@ import {
   connectionRequest,
 } from "../../lib/connections-client";
 import { msg } from "../../lib/i18n/translate";
-import { memberCardTexts } from "../../lib/member-card";
 import { messageLink } from "../../lib/messaging";
 import { workStatusLabels } from "../../lib/people";
 import type { PersonBusinessesRequest } from "../../lib/person-businesses";
 import { reportUrl } from "../../lib/support-requests";
+import head from "../account/owner-profile.module.css";
+import { ProfileBackdrop, ProfileHead, type ProfileTier } from "../account/ProfileHead";
 import { BadgeMedal } from "../badges/BadgeMedal";
 import badgeLooks from "../badges/badges.module.css";
 import { ShareButton } from "../directory/ShareButton";
-import { Icon, type IconName } from "../Icon";
+import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
-import { MemberCard } from "../membership/MemberCard";
 import { personalProfileImage } from "../people/PersonalProfileCard";
-import { PlatformBadges } from "../people/PlatformBadges";
-import { Row, RowGroup } from "../ui/Rows";
+import { Row, RowGroup, rowStyles } from "../ui/Rows";
 import { VerificationBadge } from "../VerificationBadge";
 import { ViewBeacon } from "../ViewBeacon";
 import styles from "./connections.module.css";
-import { PersonAvatar, type PersonMediaUrl, personLocation } from "./PeopleSearch";
+import { type PersonMediaUrl, personLocation } from "./PeopleSearch";
 import { ProfileBlockAction } from "./ProfileBlockAction";
 import { PublicPersonBusinesses } from "./PublicPersonBusinesses";
 import look from "./person-profile.module.css";
@@ -100,6 +98,8 @@ function PersonProfile({
   const { t, locale } = useI18n();
   const [contact, setContact] = useState<BlockState | null>(null);
   const [stats, setStats] = useState<PublicPersonStats | null>(null);
+  // "Vlasnica je sestra" on her business is the only word the server gives about it.
+  const [sister, setSister] = useState(false);
   const [story, setStory] = useState<string | null>(null);
   // No such public profile: trying again cannot help, so the way out is the people search.
   const [missing, setMissing] = useState(false);
@@ -293,17 +293,17 @@ function PersonProfile({
     void send(intent);
   }
 
-  const cover = person ? personalProfileImage(imageUrl(person, "cover")) : null;
   const currentPerson = person?.id === personId;
-  // Earned marks, as drawn: the founder's two, then verification and keeping a business.
-  const medals: { icon: IconName; label: string }[] = [];
-  if (person?.platformFounder)
-    medals.push(
-      { icon: "crown", label: msg("Osnivač") },
-      { icon: "star", label: msg("Prvi član") },
-    );
-  if (person?.verified) medals.push({ icon: "shield", label: msg("Verifikovan") });
-  if (stats && stats.businesses > 0) medals.push({ icon: "shop", label: msg("Vlasnik") });
+  // Null for the administration, which holds no membership.
+  const tier: ProfileTier | null = person?.platformFounder
+    ? "diamond"
+    : (stats?.membership ?? null);
+  const marks: string[] = person?.platformFounder ? [msg("Prvi član")] : [];
+  if (person?.platformAdministrator) marks.push(msg("Administrator"));
+  if (stats && stats.businesses > 0)
+    marks.push(sister ? msg("Vlasnica djelatnosti") : msg("Vlasnik djelatnosti"));
+  else if (person && person.workStatus !== "not_specified")
+    marks.push(workStatusLabels[person.workStatus]);
   const disabled = busy || loading || pending !== null;
   const signIn =
     loginHref ?? `/prijava?nastavi=${encodeURIComponent(`/ljudi/${encodeURIComponent(personId)}`)}`;
@@ -316,7 +316,7 @@ function PersonProfile({
         <div className={styles.error} role="alert">
           <p>{error}</p>
           {missing ? (
-            <Link href="/ljudi" className={styles.secondary} prefetch={false}>
+            <Link href="/ljudi?prikaz=prijedlozi" className={styles.secondary} prefetch={false}>
               {t("Pronađi ljude")}
             </Link>
           ) : (
@@ -344,93 +344,78 @@ function PersonProfile({
           data-founder={person.platformFounder ? "" : undefined}
         >
           {!preview && viewerId !== person.id && <ViewBeacon kind="person" id={person.id} />}
-          <div className={look.cover}>
-            {cover && (
-              <Image
-                className={look.coverPhoto}
-                src={cover}
-                alt={t("Naslovna fotografija profila")}
-                width={1600}
-                height={600}
-                unoptimized
+          <ProfileBackdrop tier={tier} />
+          <div className={look.bar}>
+            <Link href="/ljudi" className={rowStyles.back}>
+              <Icon name="chevron" />
+              {t("Članovi")}
+            </Link>
+            {!preview && (
+              <ShareButton
+                title={person.name}
+                path={`/ljudi/${encodeURIComponent(person.id)}`}
+                className={look.circle}
+                statusClassName={look.shareStatus}
               />
             )}
-            <div className={look.coverBar}>
-              <Link href="/ljudi" className={look.circle} aria-label={t("Nazad")}>
-                <Icon name="arrow" />
-              </Link>
-              {!preview && (
-                <ShareButton
-                  title={person.name}
-                  path={`/ljudi/${encodeURIComponent(person.id)}`}
-                  className={look.circle}
-                  statusClassName={look.shareStatus}
-                />
-              )}
-            </div>
           </div>
           <div className={look.identity}>
-            {story && !preview ? (
-              <Link
-                href={`/story/${story}?osoba=${encodeURIComponent(person.id)}`}
-                className={look.portrait}
-                data-story=""
-                aria-label={t("Pogledaj Reels")}
-                prefetch={false}
-              >
-                <span className={look.storyRing} aria-hidden="true" />
-                <PersonAvatar person={person} imageUrl={imageUrl} large />
-              </Link>
-            ) : (
-              <span className={look.portrait}>
-                {person.platformFounder && <span className={look.ring} aria-hidden="true" />}
-                <PersonAvatar person={person} imageUrl={imageUrl} large />
-              </span>
+            <ProfileHead
+              tier={tier}
+              photo={personalProfileImage(imageUrl(person, "photo"))}
+              name={person.name}
+              title={
+                <h1 className={head.name}>
+                  <bdi>{person.name}</bdi>
+                  {person.verified && <VerificationBadge kind="person" />}
+                </h1>
+              }
+              portrait={(face) =>
+                story && !preview ? (
+                  <Link
+                    href={`/story/${story}?osoba=${encodeURIComponent(person.id)}`}
+                    className={look.story}
+                    aria-label={t("Pogledaj Reels")}
+                    prefetch={false}
+                  >
+                    {face}
+                  </Link>
+                ) : (
+                  face
+                )
+              }
+            >
+              {marks.length > 0 && (
+                <span className={head.chips}>
+                  {marks.map((mark) => (
+                    <span key={mark}>{t(mark)}</span>
+                  ))}
+                </span>
+              )}
+            </ProfileHead>
+            {personLocation(person, locale) && (
+              <p className={look.facts}>{personLocation(person, locale)}</p>
             )}
-            <h1 className={look.name}>
-              <bdi>{person.name}</bdi>
-              {person.verified && <VerificationBadge kind="person" />}
-            </h1>
-            <PlatformBadges
-              platformFounder={person.platformFounder}
-              platformAdministrator={person.platformAdministrator}
-            />
             {person.bio && (
               <p className={look.bio} dir="auto">
                 {person.bio}
               </p>
             )}
-            {(personLocation(person, locale) || person.workStatus !== "not_specified") && (
-              <p className={look.facts}>
-                {personLocation(person, locale) && (
-                  <span>
-                    <Icon name="pin" />
-                    {personLocation(person, locale)}
-                  </span>
-                )}
-                {person.workStatus !== "not_specified" && (
-                  <span>
-                    <Icon name="shop" />
-                    {t(workStatusLabels[person.workStatus])}
-                  </span>
-                )}
-              </p>
-            )}
           </div>
           {stats && (
-            <dl className={look.stats}>
+            <dl className={`${head.stats} ${look.stats}`}>
               <div>
-                <dt>{t("djelatnosti")}</dt>
+                <dt>{t("Djelatnosti")}</dt>
                 <dd>{stats.businesses}</dd>
               </div>
               {stats.friends !== null && (
                 <div>
-                  <dt>{t("prijatelja")}</dt>
+                  <dt>{t("Prijatelji")}</dt>
                   <dd>{stats.friends}</dd>
                 </div>
               )}
               <div>
-                <dt>{t("član od")}</dt>
+                <dt>{t("Član od")}</dt>
                 <dd>{stats.joinedYear}.</dd>
               </div>
             </dl>
@@ -545,46 +530,18 @@ function PersonProfile({
               )}
             </div>
           )}
-          {stats?.membership && (
-            // The membership card's front, still: name, package and year, never the number.
-            <section className={look.section} aria-labelledby={`${tabId}-card`}>
-              <h2 id={`${tabId}-card`}>{t(memberCardTexts.open)}</h2>
-              <MemberCard
-                className={look.memberCard}
-                tier={stats.membership}
-                name={person.name}
-                sinceYear={stats.joinedYear}
-                size="sm"
-                t={t}
-              />
-            </section>
-          )}
-          {(medals.length > 0 || Boolean(stats?.badges.length)) && (
+          {Boolean(stats?.badges.length) && (
             <section className={look.section} aria-labelledby={`${tabId}-medals`}>
               <h2 id={`${tabId}-medals`}>{t("Bedževi")}</h2>
-              {medals.length > 0 && (
-                <ul className={look.medals}>
-                  {medals.map((medal) => (
-                    <li key={medal.label}>
-                      <span aria-hidden="true">
-                        <Icon name={medal.icon} />
-                      </span>
-                      {t(medal.label)}
-                    </li>
-                  ))}
-                </ul>
-              )}
               {/* The badges earned on AhiBizz, counted by the server (board "Bedževi"). */}
-              {Boolean(stats?.badges.length) && (
-                <ul className={badgeLooks.chips}>
-                  {stats?.badges.map((id) => (
-                    <li key={id} className={badgeLooks.chip} data-metal={badgeLook[id].metal}>
-                      <BadgeMedal metal={badgeLook[id].metal} icon={badgeLook[id].icon} size="sm" />
-                      {t(badgeLook[id].name)}
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <ul className={badgeLooks.chips}>
+                {stats?.badges.map((id) => (
+                  <li key={id} className={badgeLooks.chip} data-metal={badgeLook[id].metal}>
+                    <BadgeMedal metal={badgeLook[id].metal} icon={badgeLook[id].icon} size="sm" />
+                    {t(badgeLook[id].name)}
+                  </li>
+                ))}
+              </ul>
             </section>
           )}
           <div className={look.section}>
@@ -594,6 +551,8 @@ function PersonProfile({
               request={businessRequest}
               preview={preview}
               title={msg("Djelatnosti")}
+              tier={tier ?? "basic"}
+              onSister={setSister}
             />
           </div>
           {person.skills.length > 0 && (

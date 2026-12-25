@@ -1,8 +1,7 @@
 /*
- * Notifications, as drawn (KomunikacijaApp, 2026-12-14): the bar with the way home and "Pročitano",
- * then the unread ones under "Novo" and the rest under "Ranije", each group one rounded card whose
- * rows carry a round icon (filled in the accent while unread), the event, what it is about and
- * when, and a dot while unread.
+ * Notifications as in the Play app: Sve, Termini, Akcije and Poruke in one segment, then what
+ * happened today and before, each group one rounded card whose rows carry a quiet icon, the event
+ * with a dot while unread, its time at the end and the whole sentence under it.
  */
 .page {
   padding-bottom: calc(var(--space-8) + var(--mobile-dock-space, 0px));
@@ -47,7 +46,6 @@
 .barIcon:active {
   scale: 0.94;
 }
-.count,
 .notice {
   margin: 0;
   padding: 0 var(--rows-inset, var(--space-5));
@@ -86,7 +84,7 @@
 .list li + li::before {
   position: absolute;
   top: 0;
-  inset-inline: 62px 0;
+  inset-inline: 66px 0;
   height: 1px;
   background: var(--ui-line);
   content: "";
@@ -120,19 +118,15 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--ui-accent-soft);
-  color: var(--ui-accent-text);
-}
-.event[data-unread] .icon {
-  background: var(--ui-accent);
-  color: var(--ui-on-accent);
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--ui-meko);
+  color: var(--ui-text);
 }
 .icon svg {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
 }
 .content {
   display: flex;
@@ -142,32 +136,45 @@
   gap: 2px;
   overflow-wrap: anywhere;
 }
-.content strong {
-  font-size: var(--fs-card);
-  line-height: 1.35;
-  font-weight: var(--fw-semibold);
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
 }
-.event[data-unread] .content strong {
+.head strong {
+  min-width: 0;
+  font-size: var(--fs-body);
+  line-height: 20px;
   font-weight: var(--fw-heavy);
 }
-.context {
-  color: var(--ui-muted);
-  font-size: var(--fs-body);
-  line-height: var(--lh-body);
-}
-.content time {
-  margin-top: 2px;
+.head time {
+  flex: none;
   color: var(--ui-muted);
   font-size: var(--fs-label);
   line-height: var(--lh-label);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+}
+.context {
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-meta);
+  line-height: 19px;
 }
 .unread {
-  flex: none;
-  width: 10px;
-  height: 10px;
-  margin-top: 6px;
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-inline-start: 6px;
   border-radius: 50%;
   background: var(--ui-accent);
+  vertical-align: middle;
+}
+/* A part of the segment is a link here, so its label is centred by hand. */
+.part {
+  display: grid;
+  place-items: center;
+  text-decoration: none;
 }
 .srOnly {
   position: absolute;
@@ -199,12 +206,14 @@
 }
 
 .pushPrompt {
-  margin: 0 0 var(--space-3);
+  margin: var(--space-3) var(--rows-inset, var(--space-4)) 0;
   padding: var(--space-3) var(--space-4);
   border-radius: var(--ui-radius-md);
-  background: var(--ui-surface-soft);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
   color: var(--ui-text-secondary);
-  font-size: 0.9375rem;
+  font-size: var(--fs-meta);
+  line-height: 19px;
 }
 
 .pushPrompt a {

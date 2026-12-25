@@ -83,3 +83,14 @@ export function homeRowSubtitle(
   const place = new URLSearchParams(href.split("?")[1] ?? "").get("mjesto")?.trim();
   return place ? { text: msg("Svježe meso u mjestu {place}"), place } : null;
 }
+
+/** "Najbolje ocijenjeno": the three best rated that have a photograph; more ratings win a tie. */
+export function bestRated<
+  T extends { image?: unknown; gallery?: unknown[]; reviews?: { count: number; sum: number } },
+>(businesses: readonly T[]): T[] {
+  const rating = ({ reviews }: T) => (reviews?.count ? reviews.sum / reviews.count : 0);
+  return businesses
+    .filter((business) => rating(business) > 0 && (business.image || business.gallery?.length))
+    .sort((a, b) => rating(b) - rating(a) || (b.reviews?.count ?? 0) - (a.reviews?.count ?? 0))
+    .slice(0, 3);
+}

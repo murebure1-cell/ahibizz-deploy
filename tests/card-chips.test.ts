@@ -35,7 +35,6 @@ test("the distance chip is drawn only around a label and never asks for the loca
 test("cards with a photo show the distance as a chip, and only once", () => {
   for (const [file, place] of [
     ["../src/components/home/HomePhotoCard.tsx", "styles.photoDistance"],
-    ["../src/components/home/HomeCategoryRow.tsx", "styles.photoDistance"],
     ["../src/components/directory/DirectoryResultCard.tsx", "styles.distance"],
   ] as const) {
     const source = read(file);
@@ -62,7 +61,6 @@ test("the chips are frosted with tokens, a solid fallback and logical sides", ()
   }
   for (const [file, name] of [
     ["../src/components/home/home-cards.module.css", "photoDistance"],
-    ["../src/components/home/home-rows.module.css", "photoDistance"],
     ["../src/components/directory/directory-card.module.css", "distance"],
   ] as const) {
     const css = read(file);

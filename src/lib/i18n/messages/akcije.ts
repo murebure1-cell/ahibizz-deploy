@@ -491,4 +491,22 @@ export const akcije: Messages = {
     "خصم مع AhiBizz ورمز على الطاولة",
     "AhiBizz ile indirim ve tezgâh kodu",
   ],
+  "Još ništa ovdje": [
+    "Nothing here yet",
+    "Hier ist noch nichts",
+    "لا شيء هنا بعد",
+    "Burada henüz bir şey yok",
+  ],
+  "Trenutno nema akcija.": [
+    "There are no offers right now.",
+    "Zurzeit gibt es keine Aktionen.",
+    "لا توجد عروض حاليًا.",
+    "Şu anda kampanya yok.",
+  ],
+  "Trenutno nema reelsa. Reel traje 24 sata.": [
+    "No reels right now. A reel lasts 24 hours.",
+    "Gerade keine Reels. Ein Reel bleibt 24 Stunden.",
+    "لا مقاطع حاليًا. المقطع يدوم 24 ساعة.",
+    "Şu anda reels yok. Bir reel 24 saat sürer.",
+  ],
 };

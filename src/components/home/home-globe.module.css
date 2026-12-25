@@ -1,0 +1,96 @@
+/* The globe's card (Play app, GlobeCard): dark in both themes, like the photograph on it. */
+.card {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-sizing: border-box;
+  width: var(--home-width);
+  height: 220px;
+  margin: 14px auto 0;
+  padding: 18px;
+  overflow: hidden;
+  border-radius: var(--ui-radius-xl);
+  background: var(--sponsored-blank-b);
+  color: var(--ui-on-ink);
+  text-decoration: none;
+  transition: scale var(--motion-fast) var(--ease-out);
+}
+@media (max-width: 700px) {
+  .card {
+    width: var(--home-width-narrow);
+  }
+}
+.card:active {
+  scale: 0.985;
+}
+.card:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+/* The picture's own square edge fades into the card. */
+.ball {
+  position: absolute;
+  z-index: -1;
+  top: -34px;
+  inset-inline-end: -78px;
+  width: 290px;
+  height: 290px;
+  mask-image: radial-gradient(closest-side, #000 82%, transparent 100%);
+  animation: globe-breath 14s var(--ease-in-out) infinite;
+}
+@keyframes globe-breath {
+  50% {
+    transform: scale(1.04) rotate(-3deg);
+  }
+}
+.kicker {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ui-ink-accent);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-bold);
+}
+.kicker svg {
+  width: 18px;
+  height: 18px;
+}
+.words {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 180px;
+  color: var(--ui-on-ink-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+.words strong {
+  margin-bottom: 6px;
+  color: var(--ui-on-ink);
+  font-size: var(--fs-title);
+  line-height: 28px;
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.02em;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  margin-top: var(--space-3);
+  padding-inline: 14px;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-ink-accent);
+  color: var(--ui-ink);
+  font-weight: var(--fw-bold);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ball {
+    animation: none;
+  }
+  .card {
+    transition: none;
+  }
+}

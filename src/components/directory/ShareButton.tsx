@@ -14,11 +14,14 @@ export function ShareButton({
   path,
   className,
   statusClassName,
+  labelled = false,
 }: {
   title: string;
   path: string;
   className?: string;
   statusClassName?: string;
+  /** The word beside the icon. */
+  labelled?: boolean;
 }) {
   const t = useT();
   const toast = useToast();
@@ -50,6 +53,7 @@ export function ShareButton({
     <>
       <button type="button" className={className} aria-label={t("Podijeli")} onClick={share}>
         <Icon name="share" />
+        {labelled && t("Podijeli")}
       </button>
       <span role="status" className={statusClassName}>
         {status}

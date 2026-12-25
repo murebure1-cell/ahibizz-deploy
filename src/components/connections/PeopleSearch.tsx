@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import {
   type ConnectionRelationship,
   type PublicPerson,
@@ -16,6 +16,7 @@ import {
   connectionRequest,
 } from "../../lib/connections-client";
 import type { Locale } from "../../lib/i18n/locales";
+import { msg, type Translate } from "../../lib/i18n/translate";
 import { messageLink } from "../../lib/messaging";
 import { countryLabel, profileInitials, workStatusLabels } from "../../lib/people";
 import { peopleRequest } from "../../lib/people-client";
@@ -60,6 +61,65 @@ export function PersonAvatar({
   );
 }
 
+const joined = [
+  msg("član od januara"),
+  msg("član od februara"),
+  msg("član od marta"),
+  msg("član od aprila"),
+  msg("član od maja"),
+  msg("član od juna"),
+  msg("član od jula"),
+  msg("član od augusta"),
+  msg("član od septembra"),
+  msg("član od oktobra"),
+  msg("član od novembra"),
+  msg("član od decembra"),
+];
+const mutual = {
+  one: msg("{n} zajednički prijatelj"),
+  few: msg("{n} zajednička prijatelja"),
+  other: msg("{n} zajedničkih prijatelja"),
+};
+
+/** The line under a name, as in the Play app: the city and what says most about the person. */
+export function personLine(person: PublicPerson, t: Translate): string {
+  const n = person.mutualFriends ?? 0;
+  const form =
+    n % 10 === 1 && n % 100 !== 11
+      ? "one"
+      : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)
+        ? "few"
+        : "other";
+  const month = person.joinedMonth ? joined[Number(person.joinedMonth.slice(5)) - 1] : undefined;
+  const more =
+    n > 0
+      ? t(mutual[form], { n })
+      : person.business?.title ||
+        person.skills.slice(0, 2).join(", ") ||
+        (person.workStatus === "open_to_collaboration"
+          ? t(workStatusLabels.open_to_collaboration)
+          : month
+            ? t(month)
+            : person.workStatus !== "not_specified"
+              ? t(workStatusLabels[person.workStatus])
+              : "");
+  return [person.city, more].filter(Boolean).join(" · ");
+}
+
+/** "Vlasnik", or "Vlasnica" where the owner marked a business of hers as led by a sister. */
+export function OwnerTag({ person }: { person: PublicPerson }) {
+  const { t } = useI18n();
+  if (person.sisterLed)
+    return (
+      <span className={styles.ownerTag} data-sister="">
+        {t("Vlasnica")}
+      </span>
+    );
+  if (person.business || person.workStatus === "business_owner")
+    return <span className={styles.ownerTag}>{t("Vlasnik")}</span>;
+  return null;
+}
+
 type Filter = { status: "open_to_collaboration" | "business_owner" | null; city: string | null };
 
 export function PeopleSearch({
@@ -70,7 +130,15 @@ export function PeopleSearch({
   profileRequest = peopleRequest,
   profileHref = (id: string) => `/ljudi/${encodeURIComponent(id)}`,
   imageUrl,
+  segment,
+  children,
+  onSearch,
 }: {
+  /** The parts of Članovi, under the search field. */
+  segment?: ReactNode;
+  /** Another part of Članovi, shown in place of the search results. */
+  children?: ReactNode;
+  onSearch?: () => void;
   active?: boolean;
   heading?: boolean;
   preview?: boolean;
@@ -80,7 +148,7 @@ export function PeopleSearch({
   profileHref?: (id: string) => string;
   imageUrl?: PersonMediaUrl;
 }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const toast = useToast();
   const [query, setQuery] = useState(""),
     [search, setSearch] = useState(""),
@@ -175,6 +243,7 @@ export function PeopleSearch({
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    onSearch?.();
     const next = query.trim();
     if (next !== search || page !== 1) {
       setReady(false);
@@ -252,11 +321,11 @@ export function PeopleSearch({
       <button
         type="button"
         className={styles.rowAdd}
+        data-accept={accept || undefined}
         disabled={sending !== null}
         aria-label={`${accept ? t("Prihvati") : t("Dodaj")} ${person.name}`}
         onClick={() => void befriend(person)}
       >
-        <Icon name={accept ? "check" : "plus"} />
         {sending === person.id ? t("Čuvam…") : accept ? t("Prihvati") : t("Dodaj")}
       </button>
     );
@@ -300,143 +369,138 @@ export function PeopleSearch({
       <form className={styles.search} onSubmit={submit} aria-label={t("Pretraga ljudi")}>
         <label className={styles.searchField}>
           <Icon name="search" />
-          <span className={styles.visuallyHidden}>{t("Ime, grad ili vještina")}</span>
+          <span className={styles.visuallyHidden}>{t("Traži članove po imenu ili gradu")}</span>
           <input
             type="search"
             name="people"
             enterKeyHint="search"
             value={query}
             maxLength={100}
-            placeholder={t("Ime, grad ili vještina")}
+            placeholder={t("Traži članove po imenu ili gradu")}
             autoComplete="off"
             onChange={(event) => setQuery(event.target.value)}
           />
         </label>
       </form>
-      <fieldset className={styles.tabs}>
-        <legend className={styles.visuallyHidden}>{t("Suzi pretragu")}</legend>
-        {chips.map((chip) => (
-          <button
-            key={chip.key}
-            type="button"
-            aria-pressed={chip.on}
-            disabled={loading && !ready}
-            onClick={() => choose(chip.next)}
-          >
-            {chip.key === "open" && <Icon name="people" />}
-            {chip.label}
-          </button>
-        ))}
-      </fieldset>
-      {error && (
-        <div className={styles.error} role="alert">
-          <p>{error}</p>
-          {profileRequired ? (
-            <Link className={styles.secondary} href="/nalog/vidljivost" prefetch={false}>
-              {t("Vidljivost profila")}
-            </Link>
-          ) : (
-            <button
-              type="button"
-              className={styles.secondary}
-              disabled={loading}
-              onClick={() => setRefresh((value) => value + 1)}
-            >
-              {t("Pokušaj ponovo")}
-            </button>
-          )}
-        </div>
-      )}
-      <SkeletonSwap
-        loading={!ready && !error}
-        skeleton={
-          <section className={styles.grid} aria-busy="true" aria-label={t("Pretraga ljudi")}>
-            {[0, 1].map((key) => (
-              <div className={styles.skeleton} key={key} aria-hidden="true">
-                <span />
-                <span />
-                <span />
-              </div>
+      {segment}
+      {children ? (
+        children
+      ) : (
+        <>
+          <fieldset className={styles.tabs}>
+            <legend className={styles.visuallyHidden}>{t("Suzi pretragu")}</legend>
+            {chips.map((chip) => (
+              <button
+                key={chip.key}
+                type="button"
+                aria-pressed={chip.on}
+                disabled={loading && !ready}
+                onClick={() => choose(chip.next)}
+              >
+                {chip.label}
+              </button>
             ))}
-          </section>
-        }
-      >
-        {ready && items.length === 0 && !loading && (
-          <div className={styles.empty}>
-            <Icon name="user" />
-            <h3>
-              {search || filter.status || filter.city
-                ? t("Nema rezultata za ovu pretragu.")
-                : t("Još nema javnih profila.")}
-            </h3>
-            {search && <p>{t("Pokušaj s drugim imenom ili gradom.")}</p>}
-          </div>
-        )}
-        {ready && items.length > 0 && <h2 className={styles.peopleTitle}>{t("Javni profili")}</h2>}
-        {ready && items.length > 0 && (
-          <ul className={styles.grid} aria-busy={loading} data-stagger="">
-            {items.map((person) => {
-              const line = [
-                person.city,
-                person.skills.length > 0
-                  ? person.skills.slice(0, 2).join(", ")
-                  : !["not_specified", "open_to_collaboration"].includes(person.workStatus)
-                    ? t(workStatusLabels[person.workStatus])
-                    : countryLabel(person.countryCode, locale),
-              ]
-                .filter(Boolean)
-                .join(" · ");
-              return (
-                <li key={person.id} className={styles.personCard}>
-                  <div className={styles.personRow}>
-                    <Link className={styles.personLink} href={profileHref(person.id)}>
-                      <PersonAvatar person={person} imageUrl={imageUrl} />
-                      <div className={styles.personInfo}>
-                        <h3>
-                          <bdi>{person.name}</bdi>
-                          {person.verified && <VerificationBadge kind="person" />}
-                        </h3>
-                        {line && <p className={styles.location}>{line}</p>}
-                        {person.workStatus === "open_to_collaboration" && (
-                          <span className={styles.openBadge}>
-                            {t(workStatusLabels.open_to_collaboration)}
-                          </span>
-                        )}
-                      </div>
-                    </Link>
-                    {rowAction(person)}
+          </fieldset>
+          {error && (
+            <div className={styles.error} role="alert">
+              <p>{error}</p>
+              {profileRequired ? (
+                <Link className={styles.secondary} href="/nalog/vidljivost" prefetch={false}>
+                  {t("Vidljivost profila")}
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  className={styles.secondary}
+                  disabled={loading}
+                  onClick={() => setRefresh((value) => value + 1)}
+                >
+                  {t("Pokušaj ponovo")}
+                </button>
+              )}
+            </div>
+          )}
+          <SkeletonSwap
+            loading={!ready && !error}
+            skeleton={
+              <section className={styles.grid} aria-busy="true" aria-label={t("Pretraga ljudi")}>
+                {[0, 1].map((key) => (
+                  <div className={styles.skeleton} key={key} aria-hidden="true">
+                    <span />
+                    <span />
+                    <span />
                   </div>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </SkeletonSwap>
-      {ready && (
-        <p className={styles.publicNote}>
-          {t("Vide se samo ljudi koji su svoj profil postavili kao javan.")}
-        </p>
-      )}
-      {ready && (page > 1 || hasMore) && (
-        <nav className={styles.pagination} aria-label={t("Stranice ljudi")}>
-          <button
-            type="button"
-            className={styles.secondary}
-            disabled={loading || page === 1}
-            onClick={() => setPage((value) => value - 1)}
+                ))}
+              </section>
+            }
           >
-            {t("Prethodna")}
-          </button>
-          <span>{page}</span>
-          <button
-            type="button"
-            className={styles.secondary}
-            disabled={loading || !hasMore}
-            onClick={() => setPage((value) => value + 1)}
-          >
-            {t("Sljedeća")}
-          </button>
-        </nav>
+            {ready && items.length === 0 && !loading && (
+              <div className={styles.empty}>
+                <Icon name="user" />
+                <h3>
+                  {search || filter.status || filter.city
+                    ? t("Nema rezultata za ovu pretragu.")
+                    : t("Još nema javnih profila.")}
+                </h3>
+                {search && <p>{t("Pokušaj s drugim imenom ili gradom.")}</p>}
+              </div>
+            )}
+            {ready && items.length > 0 && (
+              <h2 className={styles.visuallyHidden}>{t("Javni profili")}</h2>
+            )}
+            {ready && items.length > 0 && (
+              <ul className={styles.grid} aria-busy={loading} data-stagger="">
+                {items.map((person) => {
+                  const line = personLine(person, t);
+                  return (
+                    <li key={person.id} className={styles.personCard}>
+                      <div className={styles.personRow}>
+                        <Link className={styles.personLink} href={profileHref(person.id)}>
+                          <PersonAvatar person={person} imageUrl={imageUrl} />
+                          <div className={styles.personInfo}>
+                            <h3>
+                              <bdi>{person.name}</bdi>
+                              {person.verified && <VerificationBadge kind="person" />}
+                              <OwnerTag person={person} />
+                            </h3>
+                            {line && <p className={styles.location}>{line}</p>}
+                          </div>
+                        </Link>
+                        {rowAction(person)}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </SkeletonSwap>
+          {ready && (
+            <p className={styles.publicNote}>
+              {t("Vide se samo ljudi koji su svoj profil postavili kao javan.")}
+            </p>
+          )}
+          {ready && (page > 1 || hasMore) && (
+            <nav className={styles.pagination} aria-label={t("Stranice ljudi")}>
+              <button
+                type="button"
+                className={styles.secondary}
+                disabled={loading || page === 1}
+                onClick={() => setPage((value) => value - 1)}
+              >
+                {t("Prethodna")}
+              </button>
+              <span>{page}</span>
+              <button
+                type="button"
+                className={styles.secondary}
+                disabled={loading || !hasMore}
+                onClick={() => setPage((value) => value + 1)}
+              >
+                {t("Sljedeća")}
+              </button>
+            </nav>
+          )}
+        </>
       )}
     </section>
   );

@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { ArticleArt, ArticleCard } from "../../../../components/content-hub/ArticleCard";
+import { ArticleCard, ArticlePhoto } from "../../../../components/content-hub/ArticleCard";
 import { articleDay } from "../../../../components/content-hub/article-look";
 import { BookmarkForm } from "../../../../components/content-hub/BookmarkForm";
 import styles from "../../../../components/content-hub/blog.module.css";
@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     : { title: (await getTranslator())("AhiBizz blog") };
 }
 
-/** An article as drawn: the bar, a soft cover, the text, then saving and more to read. */
+/** An article as drawn: the bar over the head photograph, the text, then saving and more to read. */
 export default async function ReadArticle({ params }: { params: Promise<{ slug: string }> }) {
   await requireOpen();
   const t = await getTranslator();
@@ -47,8 +47,8 @@ export default async function ReadArticle({ params }: { params: Promise<{ slug: 
   ]);
   const more = (others?.articles ?? []).filter((item) => item.slug !== slug).slice(0, 3);
   const day = articleDay(article.publishedAt);
-  // As drawn (OtkrivanjeApp "clanak", 2026-12-14): the bar with the way back and share, the topic's
-  // sign on a soft cover, the topic, title and time, the text, then saving and more to read.
+  // As drawn (OtkrivanjeApp "clanak", 2026-12-14): the bar with the way back and share, the head
+  // photograph, the topic, title and time, the text, then saving and more to read.
   return (
     <main id="glavni-sadrzaj" className={`${rowStyles.screen} ${styles.article}`}>
       <ScreenBar title={t("Članak")} backHref="/blog" backLabel={t("Blog")} largeTitle={false}>
@@ -62,17 +62,17 @@ export default async function ReadArticle({ params }: { params: Promise<{ slug: 
         </span>
       </ScreenBar>
       <div className={styles.hero}>
-        <ArticleArt category={article.category} />
+        <ArticlePhoto image={article.image} />
       </div>
       <article className={styles.body}>
-        <Link href={blogPath({ category: article.category })} className={styles.pill}>
-          {t(articleCategories[article.category])}
-        </Link>
-        <h1 dir="auto">{article.title}</h1>
         <p className={styles.meta}>
-          {day && `${day} · `}
-          {t("{count} min čitanja", { count: article.minutes })}
+          <Link href={blogPath({ category: article.category })}>
+            {t(articleCategories[article.category])}
+          </Link>
+          {` · ${t("{count} min čitanja", { count: article.minutes })}`}
+          {day && ` · ${day}`}
         </p>
+        <h1 dir="auto">{article.title}</h1>
         <p className={styles.lead} dir="auto">
           {article.excerpt}
         </p>

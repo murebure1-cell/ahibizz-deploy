@@ -5,7 +5,7 @@ import {
   memberCardTexts,
   memberTierNames,
 } from "../../lib/member-card";
-import { qrMatrix, qrPath } from "../../lib/qr";
+import { type QrMatrix, qrMatrix, qrPath } from "../../lib/qr";
 import { LogoPattern } from "../brand/LogoPattern";
 import { logoLetters, logoSymbol } from "../brand/logo-paths";
 import styles from "./member-card.module.css";
@@ -79,15 +79,47 @@ function Material() {
   );
 }
 
+/** Every module a rounded dot three quarters of its cell, the three corner eyes rounded squares. */
+function RoundedModules({ matrix: { size, dark } }: { matrix: QrMatrix }) {
+  const far = size - 7;
+  let dots = "";
+  dark.forEach((on, index) => {
+    const x = index % size;
+    const y = Math.floor(index / size);
+    const eye = (x < 7 && (y < 7 || y >= far)) || (x >= far && y < 7);
+    // A quarter-cell square whose half-cell rounded stroke makes the dot.
+    if (on && !eye) dots += `M${x + 0.375} ${y + 0.375}h.25v.25h-.25z`;
+  });
+  return (
+    <>
+      <path d={dots} className={styles.qrDots} />
+      {[
+        [0, 0],
+        [far, 0],
+        [0, far],
+      ].map(([x = 0, y = 0]) => (
+        <g key={`${x}-${y}`}>
+          <rect x={x} y={y} width="7" height="7" rx="1.25" className={styles.qrInk} />
+          <rect x={x + 1} y={y + 1} width="5" height="5" rx="0.9" className={styles.qrPaper} />
+          <rect x={x + 2} y={y + 2} width="3" height="3" rx="0.6" className={styles.qrInk} />
+        </g>
+      ))}
+    </>
+  );
+}
+
 /** A QR code that opens `url`, dark on light paper with the four-module quiet zone. */
 export function ProfileQr({
   url,
   label,
   className,
+  rounded = false,
 }: {
   url: string;
   label: string;
   className?: string;
+  /** Drawn as in the Play app: rounded modules and rounded corner eyes. */
+  rounded?: boolean;
 }) {
   const matrix = qrMatrix(url);
   // Four modules of quiet zone on every side, as the standard asks.
@@ -98,11 +130,15 @@ export function ProfileQr({
         viewBox={`-4 -4 ${box} ${box}`}
         role="img"
         aria-label={label}
-        shapeRendering="crispEdges"
+        shapeRendering={rounded ? undefined : "crispEdges"}
         focusable="false"
       >
         <rect x="-4" y="-4" width={box} height={box} className={styles.qrPaper} />
-        <path d={qrPath(matrix)} className={styles.qrInk} />
+        {rounded ? (
+          <RoundedModules matrix={matrix} />
+        ) : (
+          <path d={qrPath(matrix)} className={styles.qrInk} />
+        )}
       </svg>
     </span>
   );
@@ -127,6 +163,8 @@ export type MemberCardProps = {
    * a little.
    */
   showcase?: boolean;
+  /** The Play app's face on "Članska kartica": the membership's metal, the symbol and the name. */
+  metal?: boolean;
   t: Translate;
   className?: string;
 };
@@ -148,6 +186,7 @@ export function MemberCard({
   size = "md",
   decorative = false,
   showcase = false,
+  metal = false,
   t,
   className,
 }: MemberCardProps) {
@@ -162,13 +201,36 @@ export function MemberCard({
       data-tier={tier}
       data-size={size}
       data-showcase={showcase || undefined}
+      data-metal={metal || undefined}
       role="img"
       aria-label={label}
       aria-hidden={decorative || undefined}
     >
       <div className={styles.face} data-side={side}>
         <Material />
-        {side === "front" ? (
+        {side === "front" && metal ? (
+          <>
+            <CardSymbol className={styles.metalMark} />
+            <span className={styles.metalTop}>
+              <span>
+                <CardSymbol /> AhiBizz
+              </span>
+              <span className={styles.metalChip}>{memberTierNames[tier]}</span>
+            </span>
+            <span className={styles.metalHolder}>
+              <span className={styles.name}>{name}</span>
+              <span>
+                <span>
+                  {memberNumber !== undefined &&
+                    `${t(memberCardTexts.number)} · ${formatMemberNumber(memberNumber)}`}
+                </span>
+                <span>
+                  {t(memberCardTexts.since)} {sinceYear}
+                </span>
+              </span>
+            </span>
+          </>
+        ) : side === "front" ? (
           <>
             <span className={styles.logo}>
               <Wordmark tier={tier} />

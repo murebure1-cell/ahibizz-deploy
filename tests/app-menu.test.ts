@@ -138,13 +138,12 @@ test("Moj profil holds the member's groups in the drawn order, and the menu's ro
 test("Postavke end with deleting the account alone, and sign-out is not there", () => {
   const settings = readFileSync("src/components/account/AccountSettings.tsx", "utf8");
   assert.doesNotMatch(settings, /onLogout|t\("Odjava"\)/);
-  const privacy = settings.indexOf('<RowGroup title={t("Privatnost")}>');
+  const privacy = settings.indexOf('<RowGroup title={t("Privatnost i sigurnost")}>');
   const deleting = settings.indexOf('title={t("Brisanje naloga")}');
   assert.ok(privacy > 0 && deleting > privacy);
   assert.ok(settings.lastIndexOf("<RowGroup") < deleting);
-  // Aktivne prijave stand under Nalog, before Verifikacija.
-  assert.ok(
-    settings.indexOf('title={t("Aktivne prijave")}') <
-      settings.indexOf('<RowGroup title={t("Verifikacija")}>'),
-  );
+  // The order of the Play app: the look, the account with verification, notifications, privacy.
+  const order = ["Izgled", "Račun", "Verifikacija profila", "Obavijesti", "Privatnost i sigurnost"];
+  const places = order.map((text) => settings.indexOf(`{t("${text}")}`));
+  assert.ok(places.every((place, index) => place > (places[index - 1] ?? 0)));
 });

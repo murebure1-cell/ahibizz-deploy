@@ -1,10 +1,15 @@
 import { headers } from "next/headers";
+import Image from "next/image";
 import Link from "next/link";
+import { CategoryMark } from "../../../components/directory/CategoryMark";
 import { DirectoryResultRow } from "../../../components/directory/DirectoryResultRow";
 import { DirectorySearchForm } from "../../../components/directory/DirectorySearchForm";
 import styles from "../../../components/directory/public-search.module.css";
 import { EmptyDirectory } from "../../../components/EmptyDirectory";
 import { SaveSearchButton } from "../../../components/favorites/SavedSearches";
+import homeRows from "../../../components/home/home-rows.module.css";
+import { Icon } from "../../../components/Icon";
+import { categoryPhoto, homeCategoryTiles } from "../../../lib/category-look";
 import {
   type DirectorySearchParams,
   directorySearchSuffix,
@@ -20,6 +25,7 @@ import {
   getPublicDirectoryService,
   type PublicDirectoryBusiness,
 } from "../../../server/directory";
+import { homeCounts } from "../../../server/directory/home-counts";
 import { homeRowSpecs } from "../../../server/directory/home-rows";
 import { publicBusinessView } from "../../../server/directory/public-view";
 import { getTranslator, titled } from "../../../server/i18n";
@@ -120,7 +126,7 @@ export default async function SearchPage({
     if (error instanceof DirectoryAccessError && error.status === 400) invalidFilters = true;
   }
   function pageHref(next: number) {
-    return `/pretraga${directorySearchSuffix({ ...params, page: String(next) })}`;
+    return `/pretraga${directorySearchSuffix({ ...params, page: String(next) }) || "?page=1"}`;
   }
   function categoryName(id: string) {
     const name = categories.find((item) => item.id === id)?.name;
@@ -158,10 +164,36 @@ export default async function SearchPage({
       womenOnly ||
       row,
   );
+  // The bare address: the phone opens on the categories, as the Play app; any search, or
+  // "?page=1", opens the list. From 761px the list always stands.
+  const start = available && !Object.keys(params).length;
+  const counts = start ? await homeCounts({ blockViewer }) : null;
+  const tiles = homeCategoryTiles(
+    categories
+      .filter((category) => category.parentId === null)
+      .map((category) => ({
+        id: category.id,
+        name: category.name,
+        label: category.accommodation ? "Smještaj" : category.name,
+        count: counts?.byCategory.get(category.id) ?? 0,
+      })),
+    Number.POSITIVE_INFINITY,
+  ).tiles.sort((a, b) => b.count - a.count);
+  const countLabel = (count: number) =>
+    t(
+      bosnianForm(
+        count,
+        msg("{count} djelatnost"),
+        msg("{count} djelatnosti"),
+        msg("{count} djelatnosti"),
+      ),
+      { count },
+    );
   return (
-    <main id="glavni-sadrzaj" className={styles.page}>
-      <h1 className={styles.title}>{t("Djelatnosti")}</h1>
+    <main id="glavni-sadrzaj" className={styles.page} data-start={start ? "" : undefined}>
       <DirectorySearchForm
+        title={t("Djelatnosti")}
+        start={start ? { count: counts ? countLabel(counts.total) : null } : undefined}
         featuredOnly={featuredOnly}
         openNow={openNow}
         sisterLed={sisterLed}
@@ -185,7 +217,33 @@ export default async function SearchPage({
         subcategoryId={subcategoryId}
         categories={categories}
       />
-      <div>
+      {start && (
+        <nav className={styles.tiles} aria-label={t("Kategorije")}>
+          {tiles.map(({ id, name, label, count }) => {
+            const photo = categoryPhoto(label);
+            return (
+              <Link
+                key={id}
+                className={`${homeRows.tile} ${styles.tile}`}
+                data-photo={photo ? "" : undefined}
+                href={`/pretraga?${new URLSearchParams({ categoryId: id })}`}
+              >
+                {photo && <Image src={photo} alt="" fill sizes="50vw" unoptimized />}
+                <span>
+                  {t(name)}
+                  {count > 0 && <small>{countLabel(count)}</small>}
+                </span>
+                {!photo && <CategoryMark name={name} />}
+              </Link>
+            );
+          })}
+          <Link className={styles.all} href="/pretraga?page=1">
+            {t("Sve djelatnosti")}
+            <Icon name="chevron" />
+          </Link>
+        </nav>
+      )}
+      <div className={styles.results}>
         <section aria-label={t("Rezultati pretrage")}>
           <div className={styles.resultsHeading}>
             <h2 aria-live="polite">
@@ -193,22 +251,17 @@ export default async function SearchPage({
                 ? filtered
                   ? t("Rezultati pretrage")
                   : t("Sve djelatnosti")
-                : t(
-                    sisterLed
-                      ? bosnianForm(
-                          total,
-                          msg("{count} djelatnost čija je vlasnica sestra"),
-                          msg("{count} djelatnosti čije su vlasnice sestre"),
-                          msg("{count} djelatnosti čije su vlasnice sestre"),
-                        )
-                      : bosnianForm(
-                          total,
-                          msg("{count} djelatnost"),
-                          msg("{count} djelatnosti"),
-                          msg("{count} djelatnosti"),
-                        ),
-                    { count: total },
-                  )}
+                : sisterLed
+                  ? t(
+                      bosnianForm(
+                        total,
+                        msg("{count} djelatnost čija je vlasnica sestra"),
+                        msg("{count} djelatnosti čije su vlasnice sestre"),
+                        msg("{count} djelatnosti čije su vlasnice sestre"),
+                      ),
+                      { count: total },
+                    )
+                  : countLabel(total)}
             </h2>
             <nav className={styles.viewSwitch} aria-label={t("Prikaz rezultata")}>
               <span aria-current="page">{t("Lista")}</span>
@@ -248,7 +301,7 @@ export default async function SearchPage({
                 return (
                   <li key={key}>
                     <Link
-                      href={`/pretraga${directorySearchSuffix(remaining)}`}
+                      href={`/pretraga${directorySearchSuffix(remaining) || "?page=1"}`}
                       aria-label={t("Ukloni filter: {label}", { label })}
                     >
                       <span>{label}</span>
@@ -292,7 +345,7 @@ export default async function SearchPage({
               query={query || undefined}
               withoutOpenFilter={
                 openNow && total === 0
-                  ? `/pretraga${directorySearchSuffix({ ...params, otvoreno: undefined, page: undefined })}`
+                  ? `/pretraga${directorySearchSuffix({ ...params, otvoreno: undefined, page: undefined }) || "?page=1"}`
                   : undefined
               }
             />

@@ -29,7 +29,7 @@
   color: var(--ui-text);
 }
 .heroContent {
-  padding-bottom: var(--space-4);
+  padding-bottom: 14px;
 }
 .hero h1 {
   margin: 0;
@@ -58,27 +58,31 @@
   overflow-wrap: anywhere;
 }
 
-/* Search: one plain field; the place is the accent pill inside it. */
+/* Search as in the Play app: one field, the city as an accent button at its end. */
 .search {
   position: relative;
   z-index: 1;
   display: flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: 2px;
+  box-sizing: border-box;
   max-width: 720px;
-  height: 44px;
-  padding-inline: 2px 6px;
-  border-radius: var(--ui-radius-sm);
-  background: var(--ui-input);
+  height: 54px;
+  padding-inline: 8px 6px;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
   box-shadow: var(--ui-list-lift);
   color: var(--home-ink);
+}
+.search:has(input:focus-visible) {
+  outline: 2px solid var(--ui-focus);
 }
 .searchSubmit {
   display: grid;
   flex: none;
   place-items: center;
   width: 36px;
-  height: 40px;
+  height: var(--tap);
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -86,8 +90,8 @@
   color: var(--ui-muted);
 }
 .searchSubmit svg {
-  width: 18px;
-  height: 18px;
+  width: 19px;
+  height: 19px;
 }
 .searchQuery {
   display: flex;
@@ -97,13 +101,13 @@
 .search input {
   width: 100%;
   min-width: 0;
-  height: 40px;
+  height: 48px;
   padding: 0;
   border: 0;
   background: transparent;
   color: inherit;
   font-size: var(--fs-card);
-  outline-offset: 0;
+  outline: 0;
 }
 .search input::placeholder {
   color: var(--ui-muted);
@@ -117,54 +121,53 @@
   flex: none;
   align-items: center;
   gap: var(--space-1);
-  height: 32px;
+  max-width: 150px;
+  height: 42px;
   padding-inline: var(--space-3);
-  border-radius: var(--ui-radius-pill);
+  border: 0;
+  border-radius: var(--ui-radius-sm);
   background: var(--ui-accent);
   color: var(--ui-on-accent);
+  font: inherit;
+  font-size: var(--fs-meta);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-bold);
+  transition: scale var(--motion-press) var(--ease-out);
+}
+.searchPlace:active {
+  scale: 0.97;
+}
+.searchPlace:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+.searchPlace span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .searchPlace svg {
   flex: none;
-  width: 13px;
-  height: 13px;
-  stroke-width: 2.4;
-}
-/* 16px keeps the phone from zooming into the field; the pill reads as a 12px label. */
-.search .searchPlace input {
-  width: 11ch;
-  max-width: 34vw;
-  height: 32px;
-  font-size: 16px;
-  font-weight: var(--fw-bold);
-  field-sizing: content;
-}
-.search .searchPlace input::placeholder {
-  color: var(--ui-on-accent);
-}
-.searchPlace:focus-within {
-  outline: 3px solid var(--ui-focus);
-  outline-offset: 2px;
-}
-.search .searchPlace input:focus-visible {
-  outline: 0;
+  width: 15px;
+  height: 15px;
 }
 
-/* One tap to a city: a line of chips from edge to edge; the chosen one is filled. */
+/* The cities, while one is being chosen: a line of chips from edge to edge. */
 .cityChips {
   display: flex;
   gap: var(--space-2);
   /* The line starts where the column does. */
-  padding: 14px calc((100% - var(--home-width)) / 2) 4px;
+  padding: 14px calc((100% - var(--home-width)) / 2) 0;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
 }
-/* The row fades out at its end, so a chip cut by the edge reads as "more this way". */
-.cityChips {
-  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+.cityChips[hidden] {
+  display: none;
 }
-:global([dir="rtl"]) .cityChips {
-  mask-image: linear-gradient(to left, #000 calc(100% - 24px), transparent);
+.cityChips nav {
+  display: flex;
+  gap: var(--space-2);
 }
 .cityChips::-webkit-scrollbar {
   display: none;
@@ -173,19 +176,28 @@
   display: flex;
   flex: none;
   align-items: center;
+  box-sizing: border-box;
   height: 36px;
   padding: 0 15px;
+  border: 0;
   border-radius: var(--ui-radius-pill);
   background: var(--ui-surface);
   box-shadow: var(--ui-list-lift);
   color: var(--ui-text-secondary);
-  font-size: var(--fs-label);
-  line-height: var(--lh-label);
+  font: inherit;
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
   font-weight: var(--fw-bold);
   white-space: nowrap;
   text-decoration: none;
   transition: scale var(--motion-fast) var(--ease-out);
   position: relative;
+}
+/* 16px keeps the phone from zooming into the field. */
+input.cityChip {
+  width: 168px;
+  font-size: 16px;
+  font-weight: var(--fw-medium);
 }
 /* The drawn chip is 36 px; its target reaches 44 px into the strip's padding. */
 .cityChip::before {
@@ -202,14 +214,15 @@
   scale: 0.96;
 }
 @media (prefers-reduced-motion: reduce) {
-  .cityChip {
+  .cityChip,
+  .searchPlace {
     transition: none;
   }
 }
 
 /* Sections */
 .section {
-  padding-block: 28px 0;
+  padding-block: 18px 0;
 }
 .section:last-of-type {
   padding-bottom: 28px;
@@ -218,21 +231,14 @@
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  gap: 16px;
-  margin-bottom: 12px;
+  gap: 12px;
+  margin-bottom: 14px;
 }
 .sectionHeading h2 {
   font-size: var(--fs-section);
   font-weight: var(--fw-heavy);
   line-height: var(--lh-section);
-  letter-spacing: -0.01em;
-}
-/* A quiet line under a heading ("Izdvojila administracija AhiBizza"), on the wide home only. */
-.sectionSub {
-  margin: 4px 0 0;
-  color: var(--ui-muted);
-  font-size: 15px;
-  line-height: 22px;
+  letter-spacing: -0.02em;
 }
 .availability {
   color: var(--ui-muted);
@@ -304,7 +310,6 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
-  margin-top: 12px;
 }
 .fullWidth {
   grid-column: 1 / -1;
@@ -366,6 +371,11 @@
   .hero {
     padding-top: 66px;
   }
+  /* The Play app's title: 32 px. */
+  .hero h1 {
+    font-size: calc(var(--fs-display) - 2px);
+    line-height: 36px;
+  }
   .cityChips {
     padding-inline: calc((100% - var(--home-width-narrow)) / 2);
   }
@@ -404,9 +414,6 @@
 }
 .webOnly {
   display: none;
-}
-.featuredPair {
-  display: contents;
 }
 @media (min-width: 1000px) {
   .phoneOnly {

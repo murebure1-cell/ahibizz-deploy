@@ -1,0 +1,475 @@
+/*
+ * "AhiBizz uživo" (the owner's drawing of 2026-12-25): the globe with the numbers that roll. Dark
+ * in both themes, as space is, so it uses the values that stay dark. White numbers, the glass of the
+ * Play app's bars, and gold only in the lights of the globe.
+ */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The wheels of a number. */
+.number {
+  display: inline-flex;
+  direction: ltr;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+  /* The wheels come and go softly, so a digit never runs over the words. */
+  mask: linear-gradient(transparent, #000 13% 87%, transparent);
+}
+.number[data-hit] {
+  animation: number-hit 700ms var(--ease-out) var(--hit-delay) backwards;
+}
+/* The widest digit, 0, takes 0.64em; the margins keep the digits as close as drawn. */
+.wheel {
+  display: block;
+  width: 0.66em;
+  margin: 0 -0.03em;
+  letter-spacing: 0;
+  height: 1em;
+  overflow: hidden;
+}
+.strip,
+.rolling {
+  display: block;
+}
+.wheel b {
+  display: block;
+  height: 1em;
+  font-weight: inherit;
+  text-align: center;
+}
+.rolling {
+  transform: translateY(calc(var(--steps) * -1em));
+  animation: wheel-roll var(--roll) cubic-bezier(0.1, 0.75, 0.1, 1) backwards;
+}
+@keyframes wheel-roll {
+  from {
+    transform: none;
+  }
+}
+@keyframes number-hit {
+  22% {
+    transform: scale(1.13);
+  }
+}
+
+/* A small light that beats beside "Uživo". */
+.pulse {
+  position: relative;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--tier-basic-m2);
+}
+.pulse::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: inherit;
+  content: "";
+  animation: live-ping 1.8s var(--ease-out) infinite;
+}
+@keyframes live-ping {
+  to {
+    opacity: 0;
+    transform: scale(3.4);
+  }
+}
+
+/* The card on Početna. */
+.card {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  height: 236px;
+  padding: var(--space-4);
+  overflow: hidden;
+  border-radius: var(--ui-radius-xl);
+  background: var(--tier-basic-b1);
+  color: #fff;
+  transition: scale var(--motion-press) var(--ease-out);
+}
+/* On Početna it stands under the search, inside the page's own margins. */
+.home {
+  width: min(calc(100% - 40px), 1200px);
+  margin: 14px auto;
+}
+@media (min-width: 1000px) {
+  .home {
+    width: 100%;
+    margin: 0;
+    height: 264px;
+    padding: var(--space-5);
+  }
+  .home .cardGlobe {
+    inset: 0 0 0 auto;
+    width: 480px;
+  }
+  .home .cardShade {
+    background:
+      linear-gradient(90deg, var(--tier-basic-b1) 58%, transparent 74%),
+      linear-gradient(0deg, var(--tier-basic-b1), transparent 40%);
+  }
+  :global([dir="rtl"]) .home .cardGlobe {
+    inset: 0 auto 0 0;
+  }
+  :global([dir="rtl"]) .home .cardShade {
+    background:
+      linear-gradient(270deg, var(--tier-basic-b1) 58%, transparent 74%),
+      linear-gradient(0deg, var(--tier-basic-b1), transparent 40%);
+  }
+}
+.card:active {
+  scale: 0.97;
+}
+.cardGlobe {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.cardShade {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      var(--tier-basic-b1) 18%,
+      color-mix(in srgb, var(--tier-basic-b1) 55%, transparent) 48%,
+      transparent 74%
+    ),
+    linear-gradient(0deg, var(--tier-basic-b1) 22%, transparent 52%);
+}
+:global([dir="rtl"]) .cardShade {
+  background: linear-gradient(0deg, var(--tier-basic-b1) 22%, transparent 60%);
+}
+.cardTop {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--tier-basic-sub);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fw-bold);
+}
+.cardTop svg {
+  width: 20px;
+  height: 20px;
+  margin-inline-start: auto;
+}
+:global([dir="rtl"]) .cardTop svg {
+  transform: scaleX(-1);
+}
+.cardBig {
+  margin-top: var(--space-3);
+  font-size: 82px;
+  line-height: 1;
+}
+.cardWord {
+  margin-top: 2px;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+.cardRest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 20px;
+  margin-top: auto;
+  color: var(--tier-basic-sub);
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: var(--fw-semibold);
+}
+.cardRest .number {
+  color: #fff;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+  vertical-align: -3px;
+}
+
+/* The whole screen. */
+.screen {
+  position: relative;
+  display: flex;
+  width: min(100%, 560px);
+  min-height: max(700px, 100dvh);
+  flex-direction: column;
+  justify-content: flex-end;
+  margin: 0 auto;
+  overflow: hidden;
+  background: #0b0d10;
+  color: #fff;
+}
+:global(body):has(.screen) {
+  background: #0b0d10;
+}
+.globe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.shade {
+  position: absolute;
+  inset: auto 0 0;
+  height: 66%;
+  background: linear-gradient(transparent, rgb(11 13 16 / 0.82) 34%, #0b0d10 58%);
+  pointer-events: none;
+}
+.top {
+  position: absolute;
+  inset: max(14px, env(safe-area-inset-top, 0px)) var(--space-4) auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.round,
+.live,
+.news > span,
+.sheet {
+  background: rgb(27 32 39 / 0.62);
+  box-shadow:
+    inset 0 0.5px 0 rgb(255 255 255 / 0.22),
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.08);
+  backdrop-filter: blur(24px) saturate(170%);
+}
+.round {
+  display: grid;
+  width: var(--tap);
+  height: var(--tap);
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  color: inherit;
+  transition: scale var(--motion-press) var(--ease-out);
+}
+.round:active {
+  scale: 0.9;
+}
+a.round svg {
+  transform: rotate(180deg);
+}
+:global([dir="rtl"]) a.round svg {
+  transform: none;
+}
+.live {
+  display: flex;
+  height: 36px;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 15px;
+  border-radius: var(--ui-radius-pill);
+  font-size: 15px;
+  font-weight: 600;
+}
+.shareStatus {
+  position: absolute;
+  inset: 52px 0 auto;
+}
+.shareStatus:not(:empty) {
+  padding: var(--space-3);
+  border-radius: var(--ui-radius-md);
+  background: var(--tier-basic-b2);
+  font-size: var(--fs-meta);
+  overflow-wrap: anywhere;
+}
+.news {
+  position: absolute;
+  inset: calc(max(14px, env(safe-area-inset-top, 0px)) + 54px) var(--space-4) auto;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.news > span {
+  display: flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 18px 11px 12px;
+  border-radius: 22px;
+  background: rgb(27 32 39 / 0.8);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+  opacity: 0;
+  transform: translateY(-26px) scale(0.92);
+  transition:
+    transform 500ms var(--ease-out),
+    opacity 250ms var(--ease-out);
+}
+.news svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  padding: 4px;
+  border-radius: 50%;
+  background: var(--tier-basic-m2);
+  color: #03140b;
+  stroke-width: 3;
+}
+.news > span[data-on] {
+  opacity: 1;
+  transform: none;
+}
+.info {
+  position: relative;
+  padding: 0 var(--space-4) max(22px, env(safe-area-inset-bottom, 0px));
+  text-align: center;
+}
+.big {
+  font-size: min(33vw, 132px);
+  line-height: 1;
+}
+.bigWord {
+  margin: 4px 0 22px;
+  font-size: 20px;
+  line-height: 25px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.sheet {
+  overflow: hidden;
+  border-radius: 26px;
+}
+.three {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: var(--space-4) 0 14px;
+  color: rgb(235 240 246 / 0.66);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+}
+.three:active {
+  background: rgb(255 255 255 / 0.06);
+}
+.add:active {
+  opacity: 0.8;
+  scale: 0.97;
+}
+.three > span {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+}
+.three > span + span {
+  border-inline-start: 0.5px solid rgb(255 255 255 / 0.16);
+}
+.small {
+  color: #fff;
+  font-size: 32px;
+  line-height: 1;
+}
+.small .number {
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.goal {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-inline-start: var(--space-4);
+  padding: 12px var(--space-4) 12px 0;
+  border-top: 0.5px solid rgb(255 255 255 / 0.16);
+  text-align: start;
+}
+.goal p {
+  margin: 0;
+}
+.goal p b,
+.goal p span {
+  display: block;
+}
+.goal p b {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.goal p span {
+  color: rgb(235 240 246 / 0.66);
+  font-size: 14px;
+  line-height: 19px;
+  font-weight: 500;
+}
+.ring {
+  position: relative;
+  flex: none;
+  width: 46px;
+  height: 46px;
+}
+.ring svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: color-mix(in srgb, var(--tier-basic-m2) 22%, transparent);
+  stroke-width: 5.5;
+  transform: rotate(-90deg);
+}
+.ring circle + circle {
+  stroke: var(--tier-basic-m2);
+  stroke-dasharray: 1;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 1.5s var(--ease-out);
+}
+.ring b {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.add {
+  display: grid;
+  height: 54px;
+  place-items: center;
+  margin-top: 14px;
+  border-radius: var(--ui-radius-pill);
+  background: var(--tier-basic-m2);
+  color: #03140b;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  transition:
+    scale var(--motion-press) var(--ease-out),
+    opacity var(--motion-press);
+}
+.screen :focus-visible,
+.card:focus-visible {
+  outline: 3px solid var(--ui-ink-accent);
+  outline-offset: 3px;
+}
+/* On a computer the ball fades out at the sides of the column instead of being cut. */
+@media (min-width: 761px) {
+  .globe {
+    mask: linear-gradient(90deg, transparent, #000 18% 82%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .number[data-hit],
+  .rolling,
+  .pulse::after {
+    animation: none;
+  }
+  .ring circle + circle,
+  .news > span {
+    transition: opacity 200ms;
+  }
+}

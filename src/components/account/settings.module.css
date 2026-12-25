@@ -70,23 +70,8 @@
   font-weight: 700;
 }
 
-/* The theme: one of three, chosen in place and saved at once. */
-.theme {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px 14px 14px;
-}
-.themeName {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  font-size: var(--fs-card);
-  line-height: 22px;
-  font-weight: var(--fw-medium);
-}
-/* The look is the shared segmented control (rows.module.css .segment); here only the radios. */
-.theme .segments {
+/* The theme: one of three, chosen in place and saved at once.    The look is the shared segmented control (rows.module.css .segment); here only the radios. */
+.segments.segments {
   margin: 0;
 }
 .segments label {
@@ -120,6 +105,19 @@
   background-color: transparent;
   box-shadow: none;
   border-radius: 0;
+}
+/* A plain icon, as in the rows under it: no tile. */
+.push > div:first-child > span:first-child {
+  width: 24px;
+  height: 24px;
+  margin-inline: 2px;
+  background: none;
+  color: var(--ui-text);
+}
+.push > div:first-child > span:first-child svg {
+  --icon-soft: 0.2;
+  width: 24px;
+  height: 24px;
 }
 .push > :not(div:first-child) {
   margin: 0 14px 12px;

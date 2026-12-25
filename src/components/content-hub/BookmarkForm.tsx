@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { Icon } from "../Icon";
+import { useT } from "../i18n/LocaleProvider";
 import { bookmarkArticle } from "./blog-actions";
 import styles from "./content-hub.module.css";
 
@@ -14,6 +15,7 @@ export function BookmarkForm({
   actor: string;
   initialSaved: boolean;
 }) {
+  const t = useT();
   const [state, action, pending] = useActionState(bookmarkArticle, { saved: null, error: "" });
   const saved = state.saved ?? initialSaved;
   return (
@@ -23,7 +25,7 @@ export function BookmarkForm({
       <input type="hidden" name="save" value={saved ? "no" : "yes"} />
       <button type="submit" className={styles.bookmark} aria-pressed={saved} disabled={pending}>
         <Icon name={saved ? "check" : "heart"} />
-        {saved ? "Ukloni iz sačuvanih" : "Sačuvaj članak"}
+        {saved ? t("Ukloni iz sačuvanih") : t("Sačuvaj članak")}
       </button>
       {state.error && <p role="alert">{state.error}</p>}
     </form>

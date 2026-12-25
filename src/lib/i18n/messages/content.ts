@@ -14,12 +14,6 @@ export const content: Messages = {
     "ابحث في المقالات",
     "Makalelerde ara",
   ],
-  "Npr. termin ili oglas": [
-    "E.g. appointment or ad",
-    "Z. B. Termin oder Anzeige",
-    "مثلًا: موعد أو إعلان",
-    "Örn. randevu ya da ilan",
-  ],
   "Teme bloga": ["Blog topics", "Blog-Themen", "مواضيع المدونة", "Blog konuları"],
   "Sve teme": ["All topics", "Alle Themen", "كل المواضيع", "Tüm konular"],
   "Sačuvani članci": [
@@ -1336,12 +1330,6 @@ export const content: Messages = {
     "{count} yeni mesaj",
   ],
   "Pročitaj još": ["Read more", "Weiterlesen", "اقرأ المزيد", "Daha fazla oku"],
-  "Npr. lozinka, termin, članarina": [
-    "E.g. password, appointment, membership",
-    "Z. B. Passwort, Termin, Mitgliedschaft",
-    "مثلًا: كلمة المرور، موعد، عضوية",
-    "Örn. şifre, randevu, üyelik",
-  ],
   Teme: ["Topics", "Themen", "المواضيع", "Konular"],
   "Česta pitanja": ["Common questions", "Häufige Fragen", "الأسئلة الشائعة", "Sık sorulan sorular"],
   "Piši nam. Odgovor stiže na email naloga.": [
@@ -1532,4 +1520,17 @@ export const content: Messages = {
     ],
   države: ["countries", "Länder", "الدول", "ülke"],
   gradovi: ["cities", "Städte", "المدن", "şehir"],
+  "Kako možemo pomoći?": [
+    "How can we help?",
+    "Wie können wir helfen?",
+    "كيف يمكننا المساعدة؟",
+    "Nasıl yardımcı olabiliriz?",
+  ],
+  "Nalog i privatnost": [
+    "Account and privacy",
+    "Konto und Datenschutz",
+    "الحساب والخصوصية",
+    "Hesap ve gizlilik",
+  ],
+  "Sačuvaj članak": ["Save article", "Artikel speichern", "احفظ المقال", "Makaleyi kaydet"],
 };

@@ -2,83 +2,61 @@ import Image from "next/image";
 import Link from "next/link";
 import { type HomeBannerView, homeBannerDefaultCta } from "../../lib/home-banner";
 import { bosnian, type Translate } from "../../lib/i18n/translate";
-import styles from "./home-sponsored.module.css";
+import styles from "./home-slides.module.css";
 
 /**
- * The home's one sponsored banner, as drawn ("Sponzorisano · Selidbe Brzi Kombi"): a photo with
- * a dark scrim, the label, the business and its place, the title and one button. The
- * administration alone sets it; it is never charged and names no price. Nothing when there is
- * no banner. The banner's own words are the administration's and are shown as written.
- * From 1000px it is the web card of the canvas: text on the card's own surface, the photo on
- * the inline-end 58% fading into it.
+ * One sponsored slide of the home, as in the Play app: the photograph, "Sponzorisano", the
+ * business, the title and a pill. The banner's own words are shown as they were written.
  */
 export function HomeSponsoredBanner({
   banner,
   t = bosnian,
 }: {
-  banner: HomeBannerView | null;
+  banner: HomeBannerView;
   t?: Translate;
 }) {
-  if (!banner) return null;
-  const place = [banner.businessName, banner.businessCity].filter(Boolean).join(" · ");
-  const cta = banner.ctaLabel === homeBannerDefaultCta ? t("Pošalji upit") : banner.ctaLabel;
+  const who = [banner.businessName, banner.businessCity].filter(Boolean).join(" · ");
   const content = (
     <>
-      {banner.image ? (
-        <span className={styles.media}>
-          <Image
-            className={styles.photo}
-            src={banner.image.src}
-            alt=""
-            fill
-            sizes="(min-width: 1000px) 60vw, calc(100vw - 32px)"
-            unoptimized
-          />
-        </span>
-      ) : null}
-      <span className={styles.scrim} aria-hidden="true" />
-      <span className={styles.label}>{t("Sponzorisano")}</span>
-      <span className={styles.text}>
-        {place && (
-          <span className={styles.place} dir="auto">
-            {place}
+      {banner.image && (
+        <Image src={banner.image.src} alt="" fill sizes="calc(100vw - 40px)" unoptimized />
+      )}
+      <span className={styles.tag}>{t("Sponzorisano")}</span>
+      <span className={styles.words}>
+        <span className={styles.text}>
+          {who && (
+            <span className={styles.who} dir="auto">
+              {who}
+            </span>
+          )}
+          <span className={styles.title} dir="auto">
+            {banner.title}
           </span>
-        )}
-        <span className={styles.title} dir="auto">
-          {banner.title}
+          {banner.subtitle && (
+            <span className={styles.line} dir="auto">
+              {banner.subtitle}
+            </span>
+          )}
         </span>
-        {banner.subtitle && (
-          <span className={styles.subtitle} dir="auto">
-            {banner.subtitle}
-          </span>
-        )}
-      </span>
-      <span className={styles.cta} dir="auto">
-        {cta}
+        <span className={styles.pill} dir="auto">
+          {banner.ctaLabel === homeBannerDefaultCta ? t("Pošalji upit") : banner.ctaLabel}
+        </span>
       </span>
     </>
   );
-  return (
-    <section
-      className={styles.banner}
-      aria-label={t("Sponzorisano")}
-      data-design="home-sponsored"
+  return banner.external ? (
+    <a
+      className={styles.slide}
       data-sponsored=""
+      href={banner.href}
+      target="_blank"
+      rel="noopener noreferrer sponsored"
     >
-      {banner.external ? (
-        <a
-          className={styles.link}
-          href={banner.href}
-          target="_blank"
-          rel="noopener noreferrer sponsored"
-        >
-          {content}
-        </a>
-      ) : (
-        <Link className={styles.link} href={banner.href} prefetch={false}>
-          {content}
-        </Link>
-      )}
-    </section>
+      {content}
+    </a>
+  ) : (
+    <Link className={styles.slide} data-sponsored="" href={banner.href} prefetch={false}>
+      {content}
+    </Link>
   );
 }

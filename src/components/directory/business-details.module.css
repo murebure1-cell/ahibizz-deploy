@@ -491,9 +491,82 @@
 }
 
 /* Signs that point along the reading direction turn round with it. */
-:global([dir="rtl"]) .hoursButton > svg {
-  transform: scaleX(-1);
-}
 :global([dir="rtl"]) .editorBack svg {
   transform: none;
+}
+
+/* Today's hours over the address on a business's page; a press opens the week. */
+.place,
+p.placeRow {
+  overflow: hidden;
+  margin: 0;
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+}
+.placeRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 52px;
+  padding: 8px 16px;
+  box-sizing: border-box;
+  list-style: none;
+}
+.placeRow::-webkit-details-marker {
+  display: none;
+}
+summary.placeRow {
+  cursor: pointer;
+}
+summary.placeRow:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: -2px;
+}
+.placeRow > span {
+  flex: 1;
+  min-width: 0;
+}
+.placeRow strong {
+  display: block;
+  font-size: var(--fs-body);
+  font-weight: var(--fw-semibold);
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.placeRow small {
+  display: block;
+  color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+.placeRow > svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+.placeRow > svg:last-child:not(:first-child) {
+  width: 14px;
+  height: 14px;
+  color: var(--ui-muted);
+  transition: rotate var(--motion-fast) var(--ease-out);
+}
+.place[open] .placeRow > svg:last-child {
+  rotate: 90deg;
+}
+.place > .hours {
+  gap: 0;
+  padding-bottom: 8px;
+}
+.place .hoursNow {
+  display: none;
+}
+.place .hoursDay {
+  min-height: 40px;
+  padding: 0 16px;
+  background: none;
+  color: var(--ui-text);
+}
+.place .hoursZone {
+  padding: 4px 16px;
 }

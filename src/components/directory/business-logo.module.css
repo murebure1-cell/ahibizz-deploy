@@ -26,7 +26,11 @@
   height: 54%;
 }
 
+/* Initials: quiet, on a quiet ground (owner: no green circles). */
+.surface:has(> .monogram) {
+  background: var(--ui-meko);
+}
 .monogram {
-  color: var(--ui-ink-accent);
+  color: var(--ui-text);
   font: inherit;
 }

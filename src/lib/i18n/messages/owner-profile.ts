@@ -4,6 +4,7 @@ import type { Messages } from "./types";
 export const ownerProfile: Messages = {
   Isticanje: ["Promote", "Hervorheben", "الإبراز", "Öne çıkarma"],
   Osnovano: ["Founded", "Gegründet", "التأسيس", "Kuruluş"],
+  "Vlasnica djelatnosti": ["Business owner", "Inhaberin", "صاحبة نشاط", "İşletme sahibi"],
   "Vlasnik djelatnosti": ["Business owner", "Inhaber", "صاحب نشاط", "İşletme sahibi"],
   "vlasnik djelatnosti": ["business owner", "Inhaber", "صاحب نشاط", "işletme sahibi"],
   "Kartica osnivača": ["Founder’s card", "Gründerkarte", "بطاقة المؤسس", "Kurucu kartı"],

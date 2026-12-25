@@ -742,7 +742,7 @@ textarea.input {
 /* As drawn: a soft accent cover without the logo, a dark photo circle, small field labels,
    dark skill chips and a "+ Dodaj vještinu" pill. */
 .editCover .defaultCover {
-  background: linear-gradient(160deg, var(--ui-accent-soft), transparent 90%);
+  background: none;
 }
 .editCover .coverBrand {
   display: none;
@@ -814,7 +814,7 @@ textarea.input {
   height: 120px;
   margin: var(--space-2) var(--rows-inset, var(--space-4)) 0;
   border-radius: 20px;
-  background: linear-gradient(135deg, var(--ui-accent-soft), var(--ui-meko));
+  background: var(--ui-surface-raised);
   box-shadow: var(--ui-list-lift);
 }
 .editCover .defaultCover {
@@ -825,8 +825,8 @@ textarea.input {
 }
 .editAvatar {
   border-width: 4px;
-  background: var(--ui-accent-soft);
-  color: var(--ui-accent-text);
+  background: var(--ui-meko);
+  color: var(--ui-text);
 }
 .editAvatar .initials {
   font-size: 24px;

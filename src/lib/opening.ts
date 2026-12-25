@@ -183,6 +183,7 @@ export const appSections = [
   "sacuvane-pretrage",
   "sadrzaj",
   "story",
+  "uzivo",
 ] as const;
 
 /** Whether an address belongs to the app: the front address or one of the app's sections. */

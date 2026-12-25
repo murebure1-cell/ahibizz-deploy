@@ -65,8 +65,8 @@
   border-radius: var(--ui-radius-sm);
   width: 35px;
   height: 35px;
-  background: var(--ui-accent-soft);
-  color: var(--ui-accent-text);
+  background: var(--ui-meko);
+  color: var(--ui-text);
 }
 .mark svg {
   width: 18px;

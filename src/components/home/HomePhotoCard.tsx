@@ -6,8 +6,8 @@ import {
   safeBusinessImage,
   sizedBusinessImage,
 } from "../../lib/public-business";
-import { AhiMark } from "../AhiMark";
 import { BusinessRating } from "../directory/BusinessRating";
+import { CategoryMark } from "../directory/CategoryMark";
 import { FavoriteButton } from "../favorites/FavoriteButton";
 import { VerificationBadge } from "../VerificationBadge";
 import { HomeDistance } from "./HomeDistance";
@@ -15,26 +15,27 @@ import { HomeOpenPill } from "./HomeOpenPill";
 import styles from "./home-cards.module.css";
 
 /**
- * The web home's photo card, for rows where the photo is the decision (Restorani, Zdravlje i
- * ljepota, Sve za dom): a 200px photo with the distance as a chip over it, the name with the
- * verification mark, kind · place, the rating with its count and the open status. The name is
- * the one link and covers the card; the heart is the existing "Sačuvaj profil" control and sits above it.
+ * The home's card of a business, as the Play app's HomeCard: the photo with the open status, the
+ * heart and the distance over it, the name with the verification mark, kind · place, the rating
+ * and "Sponzorisano". The name is the one link and covers the card; the heart sits above it.
  */
 export function HomePhotoCard({
   business,
   preview = false,
+  example = false,
   t = bosnian,
 }: {
   business: PublicBusinessView;
   preview?: boolean;
+  /** The sample business says so. */
+  example?: boolean;
   t?: Translate;
 }) {
   const image =
     safeBusinessImage(business.image, preview) ?? safeBusinessImage(business.logo, preview);
   const kind = business.subcategoryName || business.categoryName;
-  // A paid place always says so (Sponzorisano rule, 2026-12-07).
   const facts = [
-    business.sponsored ? t("Sponzorisano") : null,
+    example ? t("Primjer") : null,
     kind ? t(kind) : null,
     business.city?.trim() || null,
   ]
@@ -44,16 +45,13 @@ export function HomePhotoCard({
     <article className={styles.photoCard} data-design="home-photo-card">
       <span className={styles.photoMedia}>
         {image ? (
-          <Image
-            src={sizedBusinessImage(image.src, 480)}
-            alt=""
-            fill
-            sizes="(min-width: 1000px) 25vw, 1px"
-            unoptimized
-          />
+          <Image src={sizedBusinessImage(image.src, 480)} alt="" fill sizes="262px" unoptimized />
         ) : (
-          <AhiMark size={52} />
+          <CategoryMark name={business.categoryName} className={styles.photoEmpty} />
         )}
+        <span className={styles.photoOpen}>
+          <HomeOpenPill details={business.details} tone="photo" />
+        </span>
         {!preview && (
           <HomeDistance
             latitude={business.latitude}
@@ -84,7 +82,8 @@ export function HomePhotoCard({
           <span className={styles.rating}>
             <BusinessRating summary={business.reviews} inline />
           </span>
-          <HomeOpenPill details={business.details} />
+          {/* A paid place always says so (Sponzorisano rule, 2026-12-07). */}
+          {business.sponsored && <span className={styles.sponsored}>{t("Sponzorisano")}</span>}
         </span>
       </span>
     </article>
