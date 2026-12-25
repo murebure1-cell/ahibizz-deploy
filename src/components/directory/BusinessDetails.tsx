@@ -232,3 +232,44 @@ export function BusinessHoursSheet({ details }: { details: BusinessDetails }) {
     </>
   );
 }
+
+/** Today's hours over the address, as in the app; a press opens the week under them. */
+export function BusinessHoursRow({
+  details,
+  address,
+}: {
+  details?: BusinessDetails | null;
+  address: string;
+}) {
+  const t = useT();
+  const now = useNow(details);
+  const week = details?.hours?.length === 7 && details.timezone ? weekSpans(details.hours) : null;
+  if (!week)
+    return address ? (
+      <p className={styles.placeRow}>
+        <Icon name="pin" />
+        <strong dir="auto">{address}</strong>
+      </p>
+    ) : null;
+  const local = now ? workedWeek(details, now) : null;
+  const today = local?.week[local.weekday - 1];
+  return (
+    <details className={styles.place} id="business-hours">
+      <summary className={styles.placeRow}>
+        <Icon name={address ? "pin" : "clock"} />
+        <span>
+          <strong>
+            {!today
+              ? t("Radno vrijeme")
+              : today.length
+                ? `${t("Danas")} ${today.map(spanLabel).join(" · ")}`
+                : t("Danas zatvoreno")}
+          </strong>
+          {address && <small dir="auto">{address}</small>}
+        </span>
+        <Icon name="chevron" />
+      </summary>
+      <BusinessHours details={details} />
+    </details>
+  );
+}

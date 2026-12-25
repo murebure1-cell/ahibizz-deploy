@@ -6,14 +6,14 @@
   align-items: center;
   justify-content: center;
   gap: 14px;
-  width: 150px;
+  width: 168px;
   min-height: 192px;
-  border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius-lg);
   background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
   color: var(--ui-text);
-  font-size: var(--fs-meta);
-  line-height: var(--lh-meta);
+  font-size: var(--fs-body);
+  line-height: 20px;
   text-decoration: none;
   transition: scale var(--motion-fast) var(--ease-out);
 }

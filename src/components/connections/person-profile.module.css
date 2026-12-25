@@ -1,46 +1,25 @@
 /*
- * A person's public profile as drawn (canvas ProfilOsnivac): a cover band, the photo centred
- * over its edge, name, marks and a short bio, three counts, the two actions, earned badges and
- * the businesses. The founder alone gets the accent wash with dots and a turning accent ring.
+ * A person's public profile, as its owner sees it (ProfileHead, owner's word of 2026-12-25): the
+ * pattern and the metal of the membership, the numbers, the two actions and the businesses.
  */
-.page {
+article.page {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
   max-width: 640px;
   margin-inline: auto;
-  padding-bottom: 8px;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 0 8px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
-.cover {
+.bar {
   position: relative;
-  height: 196px;
-  overflow: hidden;
-  background:
-    radial-gradient(ellipse at 75% 5%, var(--ui-ink-raised) 0, transparent 58%),
-    linear-gradient(120deg, var(--ui-ink), var(--ui-ink-raised));
-}
-.page[data-founder] .cover {
-  background: linear-gradient(160deg, var(--ui-accent-soft) 0%, var(--ui-page) 92%);
-}
-.page[data-founder] .cover::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  opacity: 0.5;
-  background-image: radial-gradient(var(--ui-accent-border) 1.2px, transparent 1.4px);
-  background-size: 18px 18px;
-  pointer-events: none;
-}
-.coverPhoto {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.coverBar {
-  position: absolute;
-  inset: 18px 20px auto;
-  z-index: 2;
   display: flex;
+  min-height: 48px;
+  align-items: center;
   justify-content: space-between;
+  padding-inline: var(--space-4);
 }
 .circle {
   display: grid;
@@ -48,28 +27,25 @@
   width: 44px;
   height: 44px;
   padding: 0;
-  border: 1px solid var(--ui-over-line);
+  border: 0;
   border-radius: 50%;
-  background: var(--ui-over);
+  background: var(--ui-meko);
   color: var(--ui-text);
   cursor: pointer;
-  backdrop-filter: blur(12px);
   transition: scale var(--motion-press) var(--ease-out);
 }
-.circle:active {
-  scale: 0.95;
+.circle:active,
+.story:active {
+  scale: 0.96;
 }
 .circle svg {
   width: 20px;
   height: 20px;
 }
-.coverBar > a.circle svg {
-  transform: scaleX(-1);
-}
 .shareStatus {
   position: absolute;
   top: 52px;
-  right: 0;
+  right: 16px;
   font-size: 12px;
   color: var(--ui-text);
 }
@@ -77,298 +53,50 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin-top: -64px;
-  padding: 0 20px;
-  text-align: center;
-}
-.portrait {
-  position: relative;
-  z-index: 2;
-  display: grid;
-  place-items: center;
-  width: 124px;
-  height: 124px;
-}
-.portrait > :last-child {
-  position: relative;
-  width: 112px;
-  height: 112px;
-  border: 4px solid var(--ui-surface);
-  box-shadow: none;
-}
-.ring {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: conic-gradient(
-    from 210deg,
-    var(--ui-accent),
-    transparent 35%,
-    var(--ui-accent) 60%,
-    transparent 85%,
-    var(--ui-accent)
-  );
-  animation: ring-turn 9s linear infinite;
-}
-@keyframes ring-turn {
-  to {
-    transform: rotate(360deg);
-  }
-}
-.name {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  margin: 12px 0 0;
-  font-size: 24px;
-  line-height: 30px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-.bio {
-  max-width: 340px;
-  margin: 10px 0 0;
-  color: var(--ui-muted);
-  font-size: 14px;
-  line-height: 20px;
-  white-space: pre-line;
-}
-.facts {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px 14px;
-  margin: 8px 0 0;
-  color: var(--ui-muted);
-  font-size: 13px;
-  line-height: 18px;
-}
-.facts span {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-.facts svg {
-  width: 15px;
-  height: 15px;
-}
-.stats {
-  display: flex;
-  margin: 16px 20px 0;
-  padding: 12px 0;
-  border: 1px solid var(--ui-border);
-  border-radius: 20px;
-  background: var(--ui-glass);
-}
-.stats div {
-  display: flex;
-  flex: 1;
-  flex-direction: column-reverse;
-  align-items: center;
-  gap: 2px;
-}
-.stats dt {
-  color: var(--ui-muted);
-  font-size: 12px;
-  line-height: 16px;
-}
-.stats dd {
-  margin: 0;
-  font-size: 18px;
-  line-height: 24px;
-  font-weight: 800;
-}
-.actions {
-  display: flex;
-  flex-wrap: wrap;
   gap: 10px;
-  margin: 12px 20px 0;
-}
-.actions > * {
-  flex: 1 1 140px;
-  justify-content: center;
-  min-height: 48px;
-  border-radius: 16px;
-}
-.section {
-  margin: 18px 20px 0;
-}
-.section h2 {
-  margin: 0 0 10px;
-  color: var(--ui-muted);
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-/* The membership card on the profile stands still, at a phone-friendly size. */
-.memberCard {
-  margin-block: 4px 8px;
-}
-/* On a wider screen it stands in the middle, under the centred name and numbers. */
-@media (min-width: 761px) {
-  .memberCard {
-    align-self: center;
-    margin-inline: auto;
-  }
-}
-.medals {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.medals li {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  width: 72px;
-  font-size: 11px;
-  line-height: 14px;
-  font-weight: 700;
+  padding: 6px 20px 0;
   text-align: center;
 }
-.medals li span {
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 18px;
-  background: var(--ui-accent-soft);
-  box-shadow: inset 0 0 0 2px var(--ui-accent);
-  color: var(--ui-accent-text);
-}
-.medals svg {
-  width: 24px;
-  height: 24px;
-  stroke-width: 1.9;
-}
-@media (prefers-reduced-motion: reduce) {
-  .ring {
-    animation: none;
-  }
-  .circle {
-    transition: none;
-  }
-}
-/* Edge to edge, as drawn: no card around the profile and no strip beside it on a phone. */
-article.page {
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-}
-.screen {
-  width: 100%;
-  max-width: none;
+.identity h1 {
   margin: 0;
-  padding: 0 0 120px;
 }
-@media (min-width: 700px) {
-  .screen {
-    padding-top: 24px;
-  }
-  .page .cover {
-    border-radius: 24px;
-  }
-}
-
-/*
- * 2026-11-27: the friends and people screens give .workspace an inset; the public profile shares
- * that class and must stay edge to edge, with the cover reaching the top of a phone screen and no
- * site header above it, as drawn.
- */
-.screen > section {
-  box-sizing: border-box;
-  width: 100%;
-  padding: 0;
-}
-@media (max-width: 700px) {
-  :global(body):has(.screen) :global(.site-header) {
-    display: none;
-  }
-  .screen .cover {
-    height: calc(196px + env(safe-area-inset-top, 0px));
-    border-radius: 0;
-  }
-  .screen .coverBar {
-    inset: calc(14px + env(safe-area-inset-top, 0px)) 16px auto;
-  }
-}
-.screen .section h2 {
-  font-size: 13px;
-  line-height: 18px;
-  font-weight: 700;
-  letter-spacing: 0;
-  text-transform: none;
-}
-
-/* Live Reels of the person's business, as drawn (2026-11-27): a still accent ring opens the story. */
-.storyRing {
-  position: absolute;
-  inset: 0;
+/* Live Reels of the person's business: an accent line around the photo opens the story. */
+.story {
   border-radius: 50%;
-  background: conic-gradient(
-    from 200deg,
-    var(--ui-accent),
-    var(--ui-accent-border),
-    var(--ui-accent)
-  );
-}
-a.portrait {
+  color: inherit;
+  outline: 3px solid var(--ui-accent);
+  outline-offset: 4px;
   transition: scale var(--motion-press) var(--ease-out);
 }
-a.portrait:active {
-  scale: 0.97;
+.story:focus-visible {
+  outline-color: var(--ui-text);
 }
-.medals + ul {
-  margin-top: 14px;
-}
-
-/*
- * The iPhone look (canvas NalogApp, PROFIL OSOBE, 2026-12-14): a soft accent wash fading into
- * the page, the photo in a page-coloured ring, the place quiet under the name, two equal
- * buttons, and the parts below under small group names like the account's lists.
- */
-.page:not([data-founder]) .cover {
-  background: linear-gradient(160deg, var(--ui-accent-soft), var(--ui-page));
-}
-.screen .cover {
-  height: calc(190px + env(safe-area-inset-top, 0px));
-}
-.identity {
-  gap: 6px;
-  margin-top: -56px;
-}
-.portrait {
-  width: 104px;
-  height: 104px;
-}
-.portrait > :last-child {
-  width: 104px;
-  height: 104px;
-  border-color: var(--ui-page);
-  box-shadow: var(--ui-list-lift);
-}
-.name {
+.facts,
+.bio {
+  max-width: 340px;
   margin: 0;
-}
-.facts {
-  margin: 0;
+  color: var(--ui-muted);
   font-size: var(--fs-body);
   line-height: 22px;
 }
+.bio {
+  white-space: pre-line;
+}
+.page .stats {
+  margin: 18px var(--space-4) 0;
+}
+.stats dd {
+  margin: 0;
+}
 .actions {
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
   margin: 18px var(--space-4) 0;
 }
 .actions > * {
+  flex: 1 1 140px;
+  justify-content: center;
   min-height: 50px;
   border: 0;
   border-radius: 14px;
@@ -379,23 +107,46 @@ a.portrait:active {
   background: var(--ui-surface);
   box-shadow: var(--ui-list-lift);
 }
-.stats {
-  margin: 18px var(--space-4) 0;
-  border: 0;
-  border-radius: 18px;
-  background: var(--ui-surface);
-  box-shadow: var(--ui-list-lift);
+.actions > [class*="primary"] {
+  order: -1;
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
 }
 .section {
   margin: 28px var(--space-4) 0;
 }
-.screen .section h2 {
-  margin: 0 0 var(--space-2);
-  padding-inline: var(--space-4);
-  color: var(--ui-muted);
-  font-size: var(--fs-meta);
+.section h2 {
+  margin: 0 0 12px 4px;
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
 }
-.actions > [class*="primary"] {
-  background: var(--ui-accent);
-  color: var(--ui-on-accent);
+/* Edge to edge: .workspace gives the friends and people screens an inset this one must not have. */
+.screen {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0 0 120px;
+}
+.screen > section {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0;
+}
+@media (max-width: 700px) {
+  :global(body):has(.screen) :global(.site-header) {
+    display: none;
+  }
+}
+@media (min-width: 700px) {
+  article.page {
+    padding-top: 32px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .circle,
+  .story {
+    transition: none;
+  }
 }

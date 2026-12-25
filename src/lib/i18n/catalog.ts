@@ -17,6 +17,7 @@ import { jobs } from "./messages/jobs";
 import { landing } from "./messages/landing";
 import { landingMembers } from "./messages/landing-members";
 import { landingTour } from "./messages/landing-tour";
+import { live } from "./messages/live";
 import { mapPoints } from "./messages/map-points";
 import { marketing } from "./messages/marketing";
 import { membership } from "./messages/membership";
@@ -235,18 +236,6 @@ const shell: Record<string, CatalogEntry> = {
   ),
 
   // Sign in, sign up and password
-  "Lijepo te je opet vidjeti.": e(
-    "Good to see you again.",
-    "Schön, dich wiederzusehen.",
-    "سعداء برؤيتك مجددًا.",
-    "Seni yeniden görmek güzel.",
-  ),
-  "Prijavi se u svoj AhiBizz.": e(
-    "Sign in to your AhiBizz.",
-    "Melde dich bei deinem AhiBizz an.",
-    "سجّل الدخول إلى حسابك في AhiBizz.",
-    "AhiBizz hesabına giriş yap.",
-  ),
   "Prijavi se": e("Sign in", "Anmelden", "تسجيل الدخول", "Giriş yap"),
   "Napravi nalog.": e("Create an account.", "Konto erstellen.", "أنشئ حسابًا.", "Hesap oluştur."),
   "Potvrdi email i odmah možeš ući.": e(
@@ -1083,6 +1072,7 @@ export const catalogAreas: Record<string, Messages> = {
   content,
   landing,
   landingTour,
+  live,
   landingMembers,
   intro,
   investment,

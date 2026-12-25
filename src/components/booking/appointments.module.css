@@ -431,6 +431,10 @@
   background: var(--ui-surface);
   box-shadow: var(--ui-list-lift);
 }
+[data-design="appointments"] .card:not([data-past]) .tile {
+  background: var(--ui-meko);
+  color: var(--ui-text);
+}
 [data-design="appointments"] .tile {
   width: 54px;
   height: 58px;
@@ -447,7 +451,8 @@
 [data-design="appointments"] .actions .action {
   height: 40px;
   border: 0;
-  color: var(--ui-accent-text);
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-meko);
 }
 [data-design="appointments"] .actions .action[data-danger] {
   color: var(--ui-danger);

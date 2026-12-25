@@ -63,7 +63,9 @@ import { EmptyState } from "../EmptyState";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import { LoadingSkeleton } from "../LoadingSkeleton";
+import { phPencilSimple } from "../ph-icons";
 import { EmptySwap } from "../ui/EmptySwap";
+import { Ph } from "../ui/Panel";
 import { rowStyles } from "../ui/Rows";
 import { SkeletonSwap } from "../ui/SkeletonSwap";
 import { useBanner } from "../ui/Toast";
@@ -84,6 +86,10 @@ const messageDate = new Intl.DateTimeFormat("en-GB", {
   timeZone: messageZone,
 });
 type MailboxFilters = { query: string; unreadOnly: boolean };
+const inboxes = [
+  ["business", msg("Moje djelatnosti")],
+  ["personal", msg("Lično")],
+] as const;
 const baseFilters: MailboxFilters = { query: "", unreadOnly: false };
 
 function listKey(inbox: MessageInbox, page: number, { query, unreadOnly }: MailboxFilters) {
@@ -117,6 +123,11 @@ function previewDate(value: Date, today: Date, locale: Locale) {
     ? messageTime.format(value)
     : recentDay(value, today, locale, { timeZone: messageZone });
 }
+/** Conversations with something unread among those listed; the list itself has more pages. */
+function unreadThreads(items: { unreadCount: number }[]) {
+  return items.filter((item) => item.unreadCount > 0).length;
+}
+
 /** "2 nove poruke": Bosnian counts in three forms. */
 function newMessagesText(count: number) {
   return bosnianForm(
@@ -256,7 +267,8 @@ export function MessagingInbox({
   const router = useRouter();
   const [inbox, setInbox] = useState<MessageInbox>("personal");
   // Unread customer messages wait under "Moje djelatnosti" while another pill is shown.
-  const [businessWaiting, setBusinessWaiting] = useState(false);
+  /** Conversations with something unread in each inbox, as last read: the numbers on the segment. */
+  const [waiting, setWaiting] = useState<Partial<Record<MessageInbox, number>>>({});
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState(baseFilters);
@@ -483,6 +495,8 @@ export function MessagingInbox({
         )
           return;
         if (!criteria.query) listCache.current.set(key, value);
+        if (!criteria.query && value.page === 1)
+          setWaiting((known) => ({ ...known, [selectedInbox]: unreadThreads(value.items) }));
         setListFailed(false);
         setAuthorityVerified(true);
         setRequiresLogin(false);
@@ -980,8 +994,7 @@ export function MessagingInbox({
         autoInbox.current = "done";
         listCache.current.set(listKey("business", 1, unread), value);
         const now = view.current;
-        if (value.items.some((thread) => thread.unreadCount > 0) && now.inbox !== "business")
-          setBusinessWaiting(true);
+        setWaiting((known) => ({ ...known, business: unreadThreads(value.items) }));
         if (
           !mayMove ||
           startingInbox({ personal: [], business: value.items }) !== "business" ||
@@ -1460,8 +1473,7 @@ export function MessagingInbox({
     const date = new Date(item.createdAt);
     return { item, date, day: dayHeading(date, today, locale) };
   });
-  // Conversations with something unread among those listed; the list itself has more pages.
-  const unreadShown = threads.filter((item) => item.unreadCount > 0).length;
+  const unreadShown = unreadThreads(threads);
   const feedback = (
     <>
       {error && (
@@ -1529,7 +1541,7 @@ export function MessagingInbox({
               )}
               <div>
                 {unreadShown > 0 && (
-                  <span className={styles.unreadTotal}>
+                  <span className={styles.srOnly}>
                     {t(
                       bosnianForm(
                         unreadShown,
@@ -1543,15 +1555,6 @@ export function MessagingInbox({
                 )}
                 <button
                   type="button"
-                  className={styles.unreadToggle}
-                  aria-pressed={filters.unreadOnly}
-                  onClick={() => filterUnread(!filters.unreadOnly)}
-                  disabled={interactionLocked}
-                >
-                  {t("Nepročitani")}
-                </button>
-                <button
-                  type="button"
                   className={styles.refresh}
                   onClick={refresh}
                   disabled={interactionLocked || !usable}
@@ -1560,66 +1563,81 @@ export function MessagingInbox({
                 >
                   <Icon name="refresh" />
                 </button>
+                {/* A new conversation starts from the person or the business written to. */}
+                <Link
+                  className={styles.compose}
+                  href={inbox === "personal" ? "/ljudi" : "/pretraga"}
+                  aria-label={t("Nova poruka")}
+                  title={t("Nova poruka")}
+                  prefetch={false}
+                >
+                  <Ph icon={phPencilSimple} />
+                </Link>
               </div>
+            </div>
+            <div className={styles.findRow}>
+              <div className={styles.searchField}>
+                <span className={styles.searchIcon}>
+                  <Icon name="search" />
+                </span>
+                <input
+                  ref={inboxSearch}
+                  type="search"
+                  autoComplete="off"
+                  aria-label={t("Pretraži poruke")}
+                  placeholder={t("Pretraži poruke")}
+                  maxLength={messageSearchLimit}
+                  disabled={interactionLocked || !usable}
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                />
+                {search && (
+                  <button
+                    type="button"
+                    className={styles.clearSearch}
+                    disabled={interactionLocked}
+                    aria-label={t("Obriši pretragu")}
+                    onClick={() => {
+                      setSearch("");
+                      inboxSearch.current?.focus();
+                    }}
+                  >
+                    <Icon name="close" />
+                  </button>
+                )}
+              </div>
+              <button
+                type="button"
+                className={styles.unreadToggle}
+                aria-pressed={filters.unreadOnly}
+                onClick={() => filterUnread(!filters.unreadOnly)}
+                disabled={interactionLocked}
+              >
+                {t("Nepročitani")}
+              </button>
             </div>
             <fieldset className={`${rowStyles.segment} ${styles.pills}`}>
               <legend className={styles.srOnly}>{t("Sandučić")}</legend>
-              <button
-                type="button"
-                aria-pressed={inbox === "personal"}
-                onClick={() => switchInbox("personal")}
-                disabled={interactionLocked}
-              >
-                {t("Lično")}
-              </button>
-              <button
-                type="button"
-                aria-pressed={inbox === "business"}
-                onClick={() => {
-                  setBusinessWaiting(false);
-                  switchInbox("business");
-                }}
-                disabled={interactionLocked}
-              >
-                {t("Moje djelatnosti")}
-                {businessWaiting && inbox !== "business" && (
-                  <>
-                    <span className={styles.waitingDot} aria-hidden="true" />
-                    <span className={styles.srOnly}>{t("nepročitanih poruka")}</span>
-                  </>
-                )}
-              </button>
-            </fieldset>
-            <div className={styles.searchField}>
-              <span className={styles.searchIcon}>
-                <Icon name="search" />
-              </span>
-              <input
-                ref={inboxSearch}
-                type="search"
-                autoComplete="off"
-                aria-label={t("Pretraži razgovore")}
-                placeholder={t("Pretraži razgovore")}
-                maxLength={messageSearchLimit}
-                disabled={interactionLocked || !usable}
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-              />
-              {search && (
+              {inboxes.map(([key, label]) => (
                 <button
+                  key={key}
                   type="button"
-                  className={styles.clearSearch}
+                  aria-pressed={inbox === key}
+                  onClick={() => switchInbox(key)}
                   disabled={interactionLocked}
-                  aria-label={t("Obriši pretragu")}
-                  onClick={() => {
-                    setSearch("");
-                    inboxSearch.current?.focus();
-                  }}
                 >
-                  <Icon name="close" />
+                  {t(label)}
+                  {(waiting[key] ?? 0) > 0 && (
+                    <>
+                      <span className={styles.waiting} aria-hidden="true">
+                        {waiting[key]}
+                      </span>
+                      <span className={styles.srOnly}>{t("nepročitanih poruka")}</span>
+                    </>
+                  )}
                 </button>
-              )}
-            </div>
+              ))}
+            </fieldset>
           </header>
           {!selected && !gate && feedback}
           {showSafetyTip && !filters.query && !filters.unreadOnly && (
@@ -1709,10 +1727,8 @@ export function MessagingInbox({
                         )}
                         {item.unreadCount > 0 && (
                           <span className={styles.unread}>
-                            <span className={styles.srOnly}>
-                              {item.unreadCount > 99 ? "99+" : item.unreadCount}{" "}
-                              {t("nepročitanih poruka")}
-                            </span>
+                            {item.unreadCount > 99 ? "99+" : item.unreadCount}{" "}
+                            <span className={styles.srOnly}>{t("nepročitanih poruka")}</span>
                           </span>
                         )}
                       </span>

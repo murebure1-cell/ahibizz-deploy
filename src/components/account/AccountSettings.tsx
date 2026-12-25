@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { blockedPeoplePath } from "../../lib/account-blocks";
-import { accountChoicesRequest } from "../../lib/account-choices";
+import { type AccountChoices, accountChoicesRequest } from "../../lib/account-choices";
 import {
   AccountSettingsError,
   accountSettingsActorRequest,
@@ -25,7 +25,6 @@ import {
 import { verificationRequestsOpen } from "../../lib/support-requests";
 import type { SafeAccountProfile } from "../../server/auth/accounts";
 import { useAppAppearance } from "../appearance/AppAppearance";
-import { Icon } from "../Icon";
 import { chosenLocale, type LanguageChoice } from "../i18n/LanguagePicker";
 import { useI18n } from "../i18n/LocaleProvider";
 import { DevicePush } from "../pwa/DevicePush";
@@ -35,9 +34,9 @@ import { SwitchRow } from "./PrivacyScreens";
 import styles from "./settings.module.css";
 
 const choices = [
-  { value: "system", label: msg("Uređaj") },
-  { value: "light", label: msg("Svijetla") },
+  { value: "system", label: msg("Automatski") },
   { value: "dark", label: msg("Tamna") },
+  { value: "light", label: msg("Svijetla") },
 ] as const;
 const policyNames: Record<MessagePolicy, string> = {
   everyone: msg("Svi"),
@@ -239,9 +238,9 @@ function SettingsWorkspace({
   // The person's own choices; the administration account has none of them.
   const personalChoices = own && !administration;
   // The options for sisters and who may write; read only for the signed-in account's own screen.
-  const [benefits, setBenefits] = useState<boolean | null>(null),
-    [benefitsBusy, setBenefitsBusy] = useState(false),
-    [benefitsError, setBenefitsError] = useState(false),
+  const [chosen, setChosen] = useState<AccountChoices | null>(null),
+    [choiceBusy, setChoiceBusy] = useState(false),
+    [choiceError, setChoiceError] = useState(false),
     [writers, setWriters] = useState<{ policy: MessagePolicy; requests: number } | null>(null),
     // A read that failed is said so: "Isključeno" or a hidden row would state what is not known.
     [unread, setUnread] = useState({ benefits: false, writers: false });
@@ -249,7 +248,7 @@ function SettingsWorkspace({
     if (!personalChoices) return;
     const abort = new AbortController();
     accountChoicesRequest(initial.id, undefined, abort.signal)
-      .then((value) => setBenefits(value.sistersBenefits))
+      .then(setChosen)
       .catch(() => {
         if (!abort.signal.aborted) setUnread((now) => ({ ...now, benefits: true }));
       });
@@ -260,20 +259,22 @@ function SettingsWorkspace({
       });
     return () => abort.abort();
   }, [personalChoices, initial.id]);
-  async function changeBenefits(sistersBenefits: boolean) {
-    if (benefitsBusy) return;
-    setBenefitsBusy(true);
-    setBenefitsError(false);
+  const benefits = chosen?.sistersBenefits ?? null;
+  async function change(next: Partial<AccountChoices>) {
+    if (choiceBusy) return;
+    setChoiceBusy(true);
+    setChoiceError(false);
     try {
-      setBenefits((await accountChoicesRequest(initial.id, { sistersBenefits })).sistersBenefits);
+      setChosen(await accountChoicesRequest(initial.id, next));
     } catch {
-      setBenefitsError(true);
+      setChoiceError(true);
     } finally {
-      setBenefitsBusy(false);
+      setChoiceBusy(false);
     }
   }
+  const noChoice = chosen === null || choiceBusy;
   const openRequests = writers && writers.policy !== "everyone" ? writers.requests : 0;
-  const manual = t("Ručna provjera. Ne dolazi s članarinom.");
+  const sessions = <Row icon="phone" title={t("Aktivne prijave")} href="/nalog/prijave" />;
   return (
     <div className={styles.settings} aria-busy={loading || saving}>
       {/* As drawn, Postavke lead back to "Moj profil"; the administration's own to its work. */}
@@ -282,92 +283,31 @@ function SettingsWorkspace({
         backHref={administration ? "/administracija" : "/nalog"}
         backLabel={administration ? t("Administracija") : t("Moj profil")}
       />
-      {own && (
-        <RowGroup title={t("Nalog")}>
-          {administration ? (
-            <Row icon="shield" title={account.name} sub={account.email} />
-          ) : (
-            <Row
-              icon="user"
-              title={t("Podaci naloga")}
-              sub={`${account.name} · ${account.email}`}
-              href="/nalog?odjeljak=profil"
-              end={
-                account.emailVerified ? undefined : (
-                  <RowPill kind="wait">{t("Čeka potvrdu")}</RowPill>
-                )
-              }
-            />
-          )}
-          <Row
-            icon="key"
-            title={t("Lozinka")}
-            value={t("Promijeni lozinku")}
-            href="/nalog/lozinka"
-          />
-          {!administration && <Row icon="globe" title={t("Google nalog")} href="/nalog/google" />}
-          <Row icon="phone" title={t("Aktivne prijave")} href="/nalog/prijave" />
-        </RowGroup>
-      )}
-      {personalChoices && (
-        <RowGroup title={t("Verifikacija")}>
-          {verified === false ? (
-            <Row
-              icon="shield"
-              title={t("Verifikacija profila")}
-              value={verificationRequestsOpen ? t("Zatraži verifikaciju") : undefined}
-              href="/nalog/verifikacija"
-              end={
-                verificationRequestsOpen ? undefined : <RowPill kind="off">{t("Uskoro")}</RowPill>
-              }
-            />
-          ) : (
-            <Row
-              icon="shield"
-              title={t("Verifikacija profila")}
-              href="/nalog/verifikacija"
-              end={verified ? <RowPill kind="ok">{t("Verifikovan")}</RowPill> : undefined}
-            />
-          )}
-        </RowGroup>
-      )}
-      {personalChoices && <p className={rowStyles.footnote}>{manual}</p>}
-      <RowGroup title={t("Jezik i izgled")}>
-        <Row
-          icon="globe"
-          title={t("Jezik")}
-          value={languageChoice === "auto" ? t("Automatski") : localeNames[locale]}
-          href={`${languagePath}?od=${languageFromSettings}`}
-        />
-        <div className={styles.theme}>
-          <span className={styles.themeName} aria-hidden="true">
-            <Icon name="moon" className={rowStyles.icon} />
-            {t("Tema aplikacije")}
-          </span>
-          <fieldset
-            className={`${rowStyles.segment} ${styles.segments}`}
-            disabled={loading || saving || !loaded || blocked}
-          >
-            <legend className={styles.srOnly}>{t("Tema aplikacije")}</legend>
-            {choices.map((choice) => (
-              <label key={choice.value} data-selected={draft === choice.value}>
-                <input
-                  type="radio"
-                  name="appearance"
-                  value={choice.value}
-                  checked={draft === choice.value}
-                  onChange={() => {
-                    setDraft(choice.value);
-                    setNotice("");
-                    void save(choice.value);
-                  }}
-                />
-                {t(choice.label)}
-              </label>
-            ))}
-          </fieldset>
-        </div>
-      </RowGroup>
+      <section className={rowStyles.group}>
+        <h2>{t("Izgled")}</h2>
+        <fieldset
+          className={`${rowStyles.segment} ${styles.segments}`}
+          disabled={loading || saving || !loaded || blocked}
+        >
+          <legend className={styles.srOnly}>{t("Tema aplikacije")}</legend>
+          {choices.map((choice) => (
+            <label key={choice.value} data-selected={draft === choice.value}>
+              <input
+                type="radio"
+                name="appearance"
+                value={choice.value}
+                checked={draft === choice.value}
+                onChange={() => {
+                  setDraft(choice.value);
+                  setNotice("");
+                  void save(choice.value);
+                }}
+              />
+              {t(choice.label)}
+            </label>
+          ))}
+        </fieldset>
+      </section>
       <div className={styles.feedback}>
         {error && (
           <p role="alert" className={styles.error}>
@@ -393,6 +333,60 @@ function SettingsWorkspace({
           </Link>
         )}
       </div>
+      {own && (
+        <RowGroup title={t("Račun")}>
+          {administration ? (
+            <Row icon="shield" title={account.name} sub={account.email} />
+          ) : (
+            <Row
+              icon="user"
+              title={t("Lični podaci")}
+              sub={`${account.name} · ${account.email}`}
+              href="/nalog?odjeljak=profil"
+              end={
+                account.emailVerified ? undefined : (
+                  <RowPill kind="wait">{t("Čeka potvrdu")}</RowPill>
+                )
+              }
+            />
+          )}
+          <Row
+            icon="key"
+            title={t("Lozinka")}
+            value={t("Promijeni lozinku")}
+            href="/nalog/lozinka"
+          />
+          {!administration && <Row icon="lock" title={t("Google nalog")} href="/nalog/google" />}
+          <Row
+            icon="globe"
+            title={t("Jezik")}
+            value={languageChoice === "auto" ? t("Automatski") : localeNames[locale]}
+            href={`${languagePath}?od=${languageFromSettings}`}
+          />
+          {administration ? (
+            sessions
+          ) : (
+            <Row
+              icon="shield"
+              title={t("Verifikacija profila")}
+              sub={t("Ručna provjera. Ne dolazi s članarinom.")}
+              value={
+                verified === false && verificationRequestsOpen
+                  ? t("Zatraži verifikaciju")
+                  : undefined
+              }
+              href="/nalog/verifikacija"
+              end={
+                verified ? (
+                  <RowPill kind="ok">{t("Verifikovan")}</RowPill>
+                ) : verified === false && !verificationRequestsOpen ? (
+                  <RowPill kind="off">{t("Uskoro")}</RowPill>
+                ) : undefined
+              }
+            />
+          )}
+        </RowGroup>
+      )}
       {personalChoices && (
         <RowGroup title={t("Obavijesti")}>
           <section
@@ -403,16 +397,31 @@ function SettingsWorkspace({
           >
             <DevicePush actor={initial.id} />
           </section>
-          <Row
+          <SwitchRow
             icon="bell"
-            title={t("Vrste obavijesti")}
-            sub={t("Poruke, termini, reelovi · telefon i email")}
-            href="/nalog/obavijesti/postavke"
+            title={t("Termini i poruke")}
+            checked={Boolean(chosen?.pushBookings && chosen.pushMessages)}
+            disabled={noChoice}
+            onChange={(next) => void change({ pushBookings: next, pushMessages: next })}
+          />
+          <SwitchRow
+            icon="qr"
+            title={t("Akcije u blizini")}
+            checked={chosen?.pushOffers ?? false}
+            disabled={noChoice}
+            onChange={(next) => void change({ pushOffers: next })}
+          />
+          <SwitchRow
+            icon="shop"
+            title={t("Novi na AhiBizzu")}
+            checked={chosen?.pushNews ?? false}
+            disabled={noChoice}
+            onChange={(next) => void change({ pushNews: next })}
           />
         </RowGroup>
       )}
       {personalChoices && (
-        <RowGroup title={t("Privatnost")}>
+        <RowGroup title={t("Privatnost i sigurnost")}>
           <Row icon="eye" title={t("Vidljivost profila")} href="/nalog/vidljivost" />
           <SwitchRow
             icon="sister"
@@ -429,8 +438,8 @@ function SettingsWorkspace({
                   : t("Isključeno. Nalog je isti za sve.")
             }
             checked={benefits ?? false}
-            disabled={benefits === null || benefitsBusy}
-            onChange={(next) => void changeBenefits(next)}
+            disabled={noChoice}
+            onChange={(next) => void change({ sistersBenefits: next })}
           />
           {/* Shown with the options on, and always while a limit is in force, so it is never hidden. */}
           {messagePolicyRowShown(
@@ -467,15 +476,28 @@ function SettingsWorkspace({
             />
           )}
           <Row icon="block" title={t("Blokirani korisnici")} href={blockedPeoplePath} />
+          {sessions}
+          <Row
+            icon="bell"
+            title={t("Vrste obavijesti")}
+            sub={t("Poruke, termini, reelovi · telefon i email")}
+            href="/nalog/obavijesti/postavke"
+          />
           <Row icon="download" title={t("Preuzmi svoje podatke")} href="/nalog/podaci" />
         </RowGroup>
       )}
-      {own && benefitsError && (
+      {own && choiceError && (
         <div className={styles.feedback}>
           <p role="alert" className={styles.error}>
             {t("Postavka nije sačuvana. Pokušaj ponovo.")}
           </p>
         </div>
+      )}
+      {personalChoices && (
+        <RowGroup>
+          <Row icon="help" title={t("Pomoć")} href="/pomoc" />
+          <Row icon="doc" title={t("Pravila i privatnost")} href="/privatnost" />
+        </RowGroup>
       )}
       {/* Alone and red at the end, as drawn; signing out is at the end of "Moj profil". */}
       {personalChoices && (

@@ -20,8 +20,8 @@ import styles from "./public-search.module.css";
 import { SisterLedPill } from "./SisterLedPill";
 
 /**
- * One result of the search as drawn (iPhone look, "search"): a photo tile, the name, kind and
- * place, whether it is open, and the way in. The marks a card carries stay, quietly, on a line.
+ * One result of the search as the Play app's ResultCard: the photo, the name, kind and place, the
+ * rating with "Sponzorisano", then whether it is open and the marks as small quiet pills.
  */
 export function DirectoryResultRow({
   business,
@@ -55,24 +55,18 @@ export function DirectoryResultRow({
       >
         <span className={styles.thumb} data-vt-source={business.id}>
           {image ? (
-            <Image src={sizedBusinessImage(image.src, 160)} alt="" fill sizes="64px" unoptimized />
+            <Image src={sizedBusinessImage(image.src, 480)} alt="" fill sizes="104px" unoptimized />
           ) : (
-            <BusinessLogo src={logo?.src} alt="" sizes="64px" />
+            <BusinessLogo src={logo?.src} alt="" sizes="104px" />
           )}
         </span>
         <span className={styles.resultText}>
-          <span className={styles.resultTitle} dir="auto">
-            {business.title}
+          <span className={styles.resultTitle}>
+            <span dir="auto">{business.title}</span>
             {business.verified && <VerificationBadge kind="business" />}
           </span>
-          {where && (
-            <span className={styles.resultSub}>
-              <CategoryMark name={business.categoryName} size="sm" />
-              {where}
-            </span>
-          )}
+          {where && <span className={styles.resultSub}>{where}</span>}
           <span className={styles.resultOpen}>
-            <BusinessOpenStatus details={business.details} checkedAt={checkedAt} inline />
             {Boolean(business.reviews?.count) && (
               <BusinessRating summary={business.reviews} inline />
             )}
@@ -81,27 +75,25 @@ export function DirectoryResultRow({
               longitude={business.longitude}
               chip={styles.resultDistance}
             />
+            {business.sponsored && (
+              <span className={styles.resultSponsored}>{t("Sponzorisano")}</span>
+            )}
           </span>
-          {(business.sponsored ||
-            business.featured ||
-            top ||
-            business.package ||
-            business.sisterLed ||
-            business.womenOnlyService) && (
-            <span className={styles.resultMarks}>
-              {business.sponsored && <span data-mark="sponsored">{t("Sponzorisano")}</span>}
-              {business.featured && <span>{t("Istaknuto")}</span>}
-              {top && <span>{t(topRatedLook.name)}</span>}
-              {business.package && (
-                <span data-package={business.package}>
-                  {t("Članarina")}{" "}
-                  <strong>{business.package === "business" ? "Business" : "Startup"}</strong>
-                </span>
-              )}
-              {business.sisterLed && <SisterLedPill />}
-              {business.womenOnlyService && <span>{t("Samo za žene")}</span>}
+          <span className={styles.resultMarks}>
+            <span>
+              <BusinessOpenStatus details={business.details} checkedAt={checkedAt} inline />
             </span>
-          )}
+            {business.featured && <span>{t("Istaknuto")}</span>}
+            {top && <span>{t(topRatedLook.name)}</span>}
+            {business.package && (
+              <span data-package={business.package}>
+                {t("Članarina")}{" "}
+                <strong>{business.package === "business" ? "Business" : "Startup"}</strong>
+              </span>
+            )}
+            {business.sisterLed && <SisterLedPill />}
+            {business.womenOnlyService && <span>{t("Samo za žene")}</span>}
+          </span>
         </span>
       </BusinessLink>
       <span className={styles.resultFavorite}>

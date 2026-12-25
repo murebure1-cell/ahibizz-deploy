@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { readOverview } from "../../lib/account-overview";
+import { type AccountOverviewFacts, readOverview } from "../../lib/account-overview";
 import { type BookingSettings, longestService } from "../../lib/booking";
 import {
   bookingActorRequest,
@@ -85,6 +85,7 @@ import hub from "./business-hub.module.css";
 import { DirectoryResultCard } from "./DirectoryResultCard";
 import styles from "./directory.module.css";
 import { type BusinessScreen, MyBusinesses, type OwnPart } from "./MyBusinesses";
+import { MyBusinessesStart } from "./MyBusinessesStart";
 import wide from "./my-businesses.module.css";
 import { PublishBar, PublishHead, PublishIntro, publishStyles } from "./PublishSteps";
 import { SisterLedSetting } from "./SisterLedSetting";
@@ -112,7 +113,13 @@ function PhoneList({ own, children }: { own: boolean; children: ReactNode }) {
 }
 /** True when the account's package has no room left. A failed read leaves the answer to the server. */
 async function packageFull(accountId: string | undefined): Promise<boolean | "lapsed"> {
-  if (!accountId) return false;
+  const facts = await accountFacts(accountId);
+  // The free Basic year ended unpaid: nothing can be added until it is paid.
+  if (facts?.membershipLapsed) return "lapsed";
+  return facts !== null && businessLimitReached(facts);
+}
+async function accountFacts(accountId: string | undefined): Promise<AccountOverviewFacts | null> {
+  if (!accountId) return null;
   try {
     const response = await fetch("/api/account/overview", {
       cache: "no-store",
@@ -122,13 +129,9 @@ async function packageFull(accountId: string | undefined): Promise<boolean | "la
       headers: { "X-AhiBizz-Account-ID": accountId },
       signal: AbortSignal.timeout(8000),
     });
-    if (!response.ok) return false;
-    const facts = readOverview(await response.json(), accountId);
-    // The free Basic year ended unpaid: nothing can be added until it is paid.
-    if (facts.membershipLapsed) return "lapsed";
-    return businessLimitReached(facts);
+    return response.ok ? readOverview(await response.json(), accountId) : null;
   } catch {
-    return false;
+    return null;
   }
 }
 function errorMessage(error: unknown) {
@@ -276,6 +279,21 @@ export function BusinessManager({
     active: DirectoryBusiness[];
     summary: OwnBusinesses | null;
   } | null>(null);
+  // On a phone his screen opens with the list; one business is a step further, so the browser's
+  // way back returns to the list.
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [facts, setFacts] = useState<AccountOverviewFacts | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another list may have used a place.
+  useEffect(() => {
+    if (!own || !active) return setFacts(null);
+    let wanted = true;
+    void accountFacts(expectedAccountId).then((read) => {
+      if (wanted) setFacts(read);
+    });
+    return () => {
+      wanted = false;
+    };
+  }, [own, active, expectedAccountId, ownList?.active.length]);
   const [ownPart, setOwnPart] = useState<Exclude<OwnPart, "archived"> | null>(null);
   const [categories, setCategories] = useState<CategoryOption[]>([]);
   const [editing, setEditing] = useState<DirectoryBusiness | null | undefined>(undefined);
@@ -632,6 +650,38 @@ export function BusinessManager({
     denied,
     current,
   ]);
+
+  useEffect(() => {
+    if (own) setOpenId(window.history.state?.ahiBusiness ?? null);
+  }, [own]);
+  const screenOpen = Boolean(
+    editing ||
+      mediaBusiness ||
+      detailsBusiness ||
+      bookingBusiness ||
+      stayBusiness ||
+      rentalBusiness,
+  );
+  useEffect(() => {
+    if (!own) return;
+    const step = () => {
+      const next: string | null = window.history.state?.ahiBusiness ?? null;
+      // Back from a screen of the open business leads to that business, not past it.
+      if (openId && next !== openId && screenOpen && !editorDirty) {
+        window.history.pushState({ ...window.history.state, ahiBusiness: openId }, "");
+        setEditing(undefined);
+        setMediaBusiness(null);
+        setDetailsBusiness(null);
+        setBookingBusiness(null);
+        setStayBusiness(null);
+        setRentalBusiness(null);
+        return;
+      }
+      setOpenId(next);
+    };
+    window.addEventListener("popstate", step);
+    return () => window.removeEventListener("popstate", step);
+  }, [own, openId, screenOpen, editorDirty]);
 
   /** One of a business's screens, from the table of a wide screen. */
   function openScreen(screen: BusinessScreen, item: DirectoryBusiness) {
@@ -1430,6 +1480,7 @@ export function BusinessManager({
       </div>
     );
   }
+  const opened = own ? (items?.find((item) => item.id === openId) ?? null) : null;
   const pagination = !loginRequired && !onlyBusinessId && (page > 1 || canContinue) && (
     <div className={styles.pagination}>
       <button
@@ -1457,28 +1508,48 @@ export function BusinessManager({
           large title and "+" in the bar; the wide button follows the list. */}
       {!embedded && editing === undefined && (
         <div className={hub.phoneBar}>
-          <ScreenBar
-            title={all && isOwner ? t("Sve djelatnosti") : t("Moje djelatnosti")}
-            backHref="/nalog"
-            backLabel={t("Moj profil")}
-          >
-            {!onlyBusinessId && !onCreationClosed && (
-              <button
-                type="button"
-                className={rowStyles.barAction}
-                aria-label={t("Dodaj djelatnost")}
-                disabled={locked || loading || categories.length === 0}
-                onClick={openNew}
-              >
-                <Icon name="plus" />
-              </button>
-            )}
-          </ScreenBar>
+          {opened ? (
+            <>
+              <header className={rowStyles.bar} data-screen-bar="">
+                <button
+                  type="button"
+                  className={rowStyles.back}
+                  onClick={() => window.history.back()}
+                >
+                  <Icon name="chevron" />
+                  <span className={rowStyles.backText}>{t("Moje djelatnosti")}</span>
+                </button>
+                <span className={rowStyles.small} aria-hidden="true">
+                  {t("Uredi djelatnost")}
+                </span>
+              </header>
+              <h1 className={rowStyles.large}>{t("Uredi djelatnost")}</h1>
+            </>
+          ) : (
+            <ScreenBar
+              title={all && isOwner ? t("Sve djelatnosti") : t("Moje djelatnosti")}
+              backHref="/nalog"
+              backLabel={t("Moj profil")}
+            >
+              {!onlyBusinessId && !onCreationClosed && (
+                <button
+                  type="button"
+                  className={rowStyles.barAction}
+                  data-accent=""
+                  aria-label={t("Dodaj djelatnost")}
+                  disabled={locked || loading || categories.length === 0}
+                  onClick={openNew}
+                >
+                  <Icon name="plus" />
+                </button>
+              )}
+            </ScreenBar>
+          )}
         </div>
       )}
       <div
         className={own ? `${styles.header} ${wide.narrow}` : styles.header}
-        data-list={editing === undefined && items?.length ? "" : undefined}
+        data-list={editing === undefined && items?.length && !opened ? "" : undefined}
       >
         {!embedded && (
           <div>
@@ -1731,6 +1802,21 @@ export function BusinessManager({
         </>
       ) : onCreationClosed ? null : (
         <PhoneList own={own}>
+          {own && items && !opened && (
+            <MyBusinessesStart
+              items={items}
+              facts={facts}
+              reels={ownList?.summary?.reels ?? null}
+              categories={categories}
+              warnings={ownWarnings}
+              archived={archived}
+              onOpen={(id) => {
+                window.history.pushState({ ...window.history.state, ahiBusiness: id }, "");
+                setOpenId(id);
+                window.scrollTo(0, 0);
+              }}
+            />
+          )}
           {returning && (
             <form
               className={styles.returnForm}
@@ -1782,8 +1868,8 @@ export function BusinessManager({
             </form>
           )}
           <div
-            className={styles.listControls}
-            style={onlyBusinessId ? { display: "none" } : undefined}
+            className={own ? `${styles.listControls} ${hub.quiet}` : styles.listControls}
+            style={onlyBusinessId || opened ? { display: "none" } : undefined}
           >
             {isOwner && (
               <search aria-label={t("Pretraga djelatnosti")}>
@@ -1936,7 +2022,7 @@ export function BusinessManager({
             </div>
           )}
           <div className={styles.list} data-stagger="">
-            {items?.map((item) => {
+            {(own ? opened && [opened] : items)?.map((item) => {
               const stays =
                 item.hasStayUnits ||
                 hasStayCategory(categories, item.categoryId, item.subcategoryId);

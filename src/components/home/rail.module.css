@@ -89,3 +89,17 @@
     transition: opacity var(--motion-press) var(--ease-out);
   }
 }
+/* On the phone a row runs from edge to edge of the screen, its first card under the heading. */
+@media (max-width: 700px) {
+  .rail:not([data-listings]) .viewport {
+    margin-inline: calc(-1 * var(--space-5));
+  }
+  .rail:not([data-listings]) .viewport::before,
+  .rail:not([data-listings]) .viewport::after {
+    display: none;
+  }
+  .rail:not([data-listings]) .track {
+    padding: 1px var(--space-5) 4px;
+    scroll-padding-inline: var(--space-5);
+  }
+}

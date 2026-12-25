@@ -1,12 +1,14 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { emptyStateStyles } from "./EmptyState";
 import { Icon } from "./Icon";
 import styles from "./status-screen.module.css";
 import { rowStyles as rows } from "./ui/Rows";
 
 /**
  * A fault or a missing page in the iPhone look (canvas OstaloApp, e_greska and e_404): the bar
- * with the way home, then the sign in a soft tile, a title, one sentence and the ways on. Used
+ * with the way home, then the quiet AhiBizz sign as on an
+ * empty screen, a title, one sentence and the ways on. Used
  * by the error, global error and "not found" pages; it has no state, so it is drawn on the
  * server and inside client error boundaries alike.
  */
@@ -41,7 +43,9 @@ export function StatusScreen({
       </header>
       <div className={styles.body}>
         <span
-          className={tone === "danger" ? `${styles.bubble} ${styles.danger}` : styles.bubble}
+          className={
+            tone === "danger" ? `${emptyStateStyles.icon} ${styles.danger}` : emptyStateStyles.icon
+          }
           aria-hidden="true"
         >
           {icon}

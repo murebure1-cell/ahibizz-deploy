@@ -9,12 +9,6 @@ export const membership: Messages = {
     "بطاقة عضويتي",
     "Üyelik kartım",
   ],
-  "Pokaži je ili podijeli profil.": [
-    "Show it or share your profile.",
-    "Zeig sie oder teile dein Profil.",
-    "اعرضها أو شارك ملفك الشخصي.",
-    "Göster ya da profilini paylaş.",
-  ],
   Prednja: ["Front", "Vorderseite", "الوجه الأمامي", "Ön yüz"],
   Zadnja: ["Back", "Rückseite", "الوجه الخلفي", "Arka yüz"],
   "Broj člana": ["Member number", "Mitgliedsnummer", "رقم العضو", "Üye numarası"],
@@ -84,5 +78,11 @@ export const membership: Messages = {
     "Das Verwaltungskonto hat keine Mitgliedskarte.",
     "حساب الإدارة ليس له بطاقة عضوية.",
     "Yönetim hesabının üyelik kartı yoktur.",
+  ],
+  "Pokaži kod: otvara tvoj AhiBizz profil.": [
+    "Show the code: it opens your AhiBizz profile.",
+    "Zeig den Code: er öffnet dein AhiBizz-Profil.",
+    "اعرض الرمز: يفتح ملفك على AhiBizz.",
+    "Kodu göster: AhiBizz profilini açar.",
   ],
 };

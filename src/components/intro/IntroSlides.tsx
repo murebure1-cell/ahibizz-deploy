@@ -1,50 +1,38 @@
 "use client";
 
 import Link from "next/link";
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { msg } from "../../lib/i18n/translate";
-import { AhiLogo } from "../brand/AhiLogo";
-import { Icon, type IconName } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
 import { introSeenKey } from "./IntroOnce";
 import styles from "./intro.module.css";
 
-const slides: { title: string; text: string; icon: IconName }[] = [
+/** The three slides of the Play app (uvod-slajd), with the same photographs. */
+const slides = [
   {
-    title: msg("Pronađi pravu uslugu."),
+    title: msg("Sve na jednom mjestu."),
     text: msg("Restorani, majstori, smještaj i vozila u tvom gradu, na listi ili na mapi."),
-    icon: "search",
+    photo: "/images/uvod/namjestaj.webp",
   },
   {
     title: msg("Dogovori se direktno."),
-    text: msg("Piši djelatnostima, zakaži termin ili rezerviši noćenje. Plaćaš kod djelatnosti."),
-    icon: "message",
+    text: msg("Piši djelatnosti, zakaži termin ili pošalji zahtjev, bez posrednika."),
+    photo: "/images/uvod/pekara.webp",
   },
   {
     title: msg("Naša mreža, naša snaga."),
     text: msg("Objavi svoju djelatnost i budi tamo gdje te ljudi traže."),
-    icon: "shop",
+    photo: "/images/uvod/dogovor.webp",
   },
 ];
-
-/** Twelve dots on the orbit, every third one large, as drawn. */
-const orbit = Array.from({ length: 12 }, (_, k) => {
-  const a = (k / 12) * Math.PI * 2;
-  return {
-    k,
-    x: Math.round(1500 + Math.cos(a) * 1280) / 10,
-    y: Math.round(1500 + Math.sin(a) * 1280) / 10,
-    big: k % 3 === 0,
-  };
-});
 
 /** Where the intro leads: signing in, which links on to making an account. Open while closed. */
 const onward = "/prijava";
 
 /**
- * The intro with slides (UlazApp "uvod"): logo and "Preskoči", the orbit with the slide's icon,
- * title and text, the dots and "Dalje"; the last slide's button says "Počni". A swipe, the arrow
- * keys or a dot changes the slide.
+ * The intro with slides, as in the Play app: the slide's photograph running into the page with
+ * "Preskoči" over it, the dots, title and text, and "Dalje"; the last slide's button says "Počni".
+ * A swipe, the arrow keys or a dot changes the slide.
  */
 export function IntroSlides() {
   const t = useT();
@@ -104,45 +92,20 @@ export function IntroSlides() {
       }}
     >
       <div className={styles.column}>
-        <div className={styles.top}>
-          <AhiLogo className={styles.logo} />
-          <Link href={onward} className={styles.skip}>
-            {t("Preskoči")}
-          </Link>
+        <div className={styles.art} aria-hidden="true">
+          {/* All three are there from the start, so the next photograph is loaded when it comes. */}
+          {slides.map((item, k) => (
+            <span
+              key={item.photo}
+              className={styles.photo}
+              data-on={k === index ? "" : undefined}
+              style={{ backgroundImage: `url(${item.photo})` }}
+            />
+          ))}
         </div>
-
-        <div className={styles.art}>
-          <div className={styles.ring}>
-            <svg
-              className={styles.orbit}
-              viewBox="0 0 300 300"
-              aria-hidden="true"
-              style={{ "--turn": `${index * 0.5}rad` } as CSSProperties}
-            >
-              <circle className={styles.path} cx="150" cy="150" r="128" />
-              <circle className={styles.core} cx="150" cy="150" r="86" />
-              <g className={styles.dots}>
-                {orbit.map((dot) => (
-                  <circle
-                    key={dot.k}
-                    cx={dot.x}
-                    cy={dot.y}
-                    r={dot.big ? 6 : 3.5}
-                    opacity={dot.big ? 1 : 0.5}
-                  />
-                ))}
-              </g>
-            </svg>
-            <Icon key={index} name={slide.icon} className={styles.icon} strokeWidth={1.6} />
-          </div>
-        </div>
-
-        <div className={styles.copy} aria-live="polite">
-          <div key={index} className={styles.slide} data-way={way}>
-            <h1>{t(slide.title)}</h1>
-            <p>{t(slide.text)}</p>
-          </div>
-        </div>
+        <Link href={onward} className={styles.skip}>
+          {t("Preskoči")}
+        </Link>
 
         <div className={styles.pager}>
           {slides.map((item, k) => (
@@ -155,6 +118,13 @@ export function IntroSlides() {
               onClick={() => show(k)}
             />
           ))}
+        </div>
+
+        <div className={styles.copy} aria-live="polite">
+          <div key={index} className={styles.slide} data-way={way}>
+            <h1>{t(slide.title)}</h1>
+            <p>{t(slide.text)}</p>
+          </div>
         </div>
 
         {last ? (

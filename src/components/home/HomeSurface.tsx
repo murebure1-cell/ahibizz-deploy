@@ -1,7 +1,5 @@
-import Form from "next/form";
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
-import { homePlacePath } from "../../lib/front-page";
 import type { HomeCategory } from "../../lib/home";
 import { bosnian, msg, type Translate } from "../../lib/i18n/translate";
 import {
@@ -10,10 +8,10 @@ import {
   type VisualDesign,
 } from "../../lib/visual-design";
 import { Icon, type IconName } from "../Icon";
-import { homeQuickCities } from "./cities";
 import { HomeCategories } from "./HomeCategories";
 import { HomeLogoMarquee } from "./HomeLogoMarquee";
 import { HomeRail } from "./HomeRail";
+import { HomeSearch } from "./HomeSearch";
 import { HomeSeeAll } from "./HomeSeeAll";
 import styles from "./home.module.css";
 
@@ -56,7 +54,6 @@ export function HomeListingsSection({
   title,
   href,
   kind,
-  sub,
   children,
   t = bosnian,
 }: {
@@ -64,8 +61,6 @@ export function HomeListingsSection({
   title: string;
   href?: string;
   kind: "featured" | "newest";
-  /** A quiet line under the heading, on the wide web home only. */
-  sub?: string;
   children: ReactNode;
 }) {
   const id = `home-${kind}-heading`;
@@ -76,14 +71,7 @@ export function HomeListingsSection({
       aria-labelledby={id}
     >
       <div className={styles.sectionHeading}>
-        {sub ? (
-          <div>
-            <h2 id={id}>{title}</h2>
-            <p className={`${styles.sectionSub} ${styles.webOnly}`}>{sub}</p>
-          </div>
-        ) : (
-          <h2 id={id}>{title}</h2>
-        )}
+        <h2 id={id}>{title}</h2>
         {href && (
           <>
             <span className={styles.phoneOnly}>
@@ -124,39 +112,16 @@ export function HomeNearbySection({
     >
       <div className={styles.sectionHeading}>
         <h2 id="nearby-heading">{title}</h2>
+        {control}
         {mapLabel && (
           <Link href="/mapa" className={styles.subtleLink}>
             {mapLabel}
           </Link>
         )}
       </div>
-      {control}
       {before}
       <div className={styles.nearbyGrid}>{children}</div>
     </section>
-  );
-}
-
-/** One tap to a city, as drawn under the search; the chosen one is filled. */
-function HomeCityChips({ place, t }: { place: string; t: Translate }) {
-  const cities =
-    place && !homeQuickCities.includes(place) ? [place, ...homeQuickCities] : homeQuickCities;
-  const chip = (label: string, city: string) => (
-    <Link
-      key={city}
-      href={homePlacePath(city)}
-      scroll={false}
-      className={styles.cityChip}
-      aria-current={city === place ? "page" : undefined}
-    >
-      {label}
-    </Link>
-  );
-  return (
-    <nav className={styles.cityChips} aria-label={t("Brzi izbor grada")}>
-      {chip(t("Svi gradovi"), "")}
-      {cities.map((city) => chip(city, city))}
-    </nav>
   );
 }
 
@@ -177,7 +142,8 @@ export function HomeSurface({
   slots,
   after,
   web,
-  phoneTop,
+  phoneMiddle,
+  live,
   t = bosnian,
 }: {
   t?: Translate;
@@ -204,8 +170,10 @@ export function HomeSurface({
    * with it, the phone home's sections are drawn on phones only.
    */
   web?: ReactNode;
-  /** On phones only, first under the search: "Pitaj AhiDota" (the web home has its own). */
-  phoneTop?: ReactNode;
+  /** After Reels: "Pitaj AhiDota" and the globe (the web home has its own). */
+  phoneMiddle?: ReactNode;
+  /** "AhiBizz uživo", right under the phone's search; the web home places its own. */
+  live?: ReactNode;
 }) {
   const titles = design.sectionTitles ?? {};
   const featuredTitle = t(titles.featured || msg("Istaknute djelatnosti"));
@@ -257,36 +225,22 @@ export function HomeSurface({
     logos: <HomeLogoMarquee title={titles.logos ? t(titles.logos) : undefined} t={t} />,
   };
 
-  // As drawn, the city chips, "Kategorije" and "Reels" lead under the search, wherever the
-  // published order puts the two sections; the rest follows that order.
-  const leading = ["categories", "reels"];
-  const lead = (
+  // The Play app's order leads whatever the published order says (owner, 2026-12-25): the banner,
+  // "Kategorije", "U blizini", Reels, AhiDot with the globe, the best rated and "Za žene"; the
+  // other rows follow the published order.
+  const shown = (ids: readonly string[]) =>
+    ids.map((id) => design.homeOrder.includes(id) && <Fragment key={id}>{sections[id]}</Fragment>);
+  const leading = ["sponsored", "categories", "nearby", "reels"];
+  const second = ["featured", "women"];
+  const blocks = (
     <>
-      <HomeCityChips place={place} t={t} />
-      {leading.map(
-        (id) => design.homeOrder.includes(id) && <Fragment key={id}>{sections[id]}</Fragment>,
-      )}
+      {shown(leading)}
+      {phoneMiddle}
+      {shown(second)}
+      {shown(design.homeOrder.filter((id) => ![...leading, ...second].includes(id)))}
+      {after}
     </>
   );
-  // "Istaknute djelatnosti" and "U blizini" kept together in the published order; on a phone
-  // the pair is no box at all.
-  const order = design.homeOrder.filter((id) => !leading.includes(id));
-  const blocks: ReactNode[] = [];
-  for (let index = 0; index < order.length; index++) {
-    const id = order[index] ?? "";
-    const next = order[index + 1];
-    if ((id === "featured" && next === "nearby") || (id === "nearby" && next === "featured")) {
-      blocks.push(
-        <div key="featured-nearby" className={styles.featuredPair}>
-          {sections[id]}
-          {sections[next ?? ""]}
-        </div>,
-      );
-      index++;
-      continue;
-    }
-    blocks.push(<Fragment key={id}>{sections[id]}</Fragment>);
-  }
 
   return (
     <main id="glavni-sadrzaj" className={styles.home} data-opening>
@@ -300,51 +254,16 @@ export function HomeSurface({
             {design.heroSubtitle && <p className={styles.heroSubtitle}>{t(design.heroSubtitle)}</p>}
           </div>
         </section>
-        {/* What to find on the left, where in the accent pill on the right. */}
-        <div className={styles.container}>
-          <Form action={searchAction} className={styles.search} data-design="home-search">
-            <button
-              type="submit"
-              className={styles.searchSubmit}
-              aria-label={t("Pretraži djelatnosti")}
-              data-design="home-search-submit"
-            >
-              <Icon name="search" />
-            </button>
-            <label className={styles.searchQuery}>
-              <span className={styles.srOnly}>{t("Naziv ili usluga")}</span>
-              <input type="search" name="q" placeholder={t("Šta tražiš?")} maxLength={120} />
-            </label>
-            <label className={styles.searchPlace}>
-              <Icon name="pin" />
-              <span className={styles.srOnly}>{t("Grad ili mjesto")}</span>
-              <input
-                name={placeField}
-                placeholder={t("Svi gradovi")}
-                defaultValue={place}
-                maxLength={100}
-                autoComplete="address-level2"
-              />
-            </label>
-          </Form>
-        </div>
+        <HomeSearch key={place} action={searchAction} placeField={placeField} place={place} />
+        {live}
       </div>
       {web ? (
         <>
-          <div className={styles.phoneOnly}>
-            {phoneTop}
-            {lead}
-            {blocks}
-            {after}
-          </div>
+          <div className={styles.phoneOnly}>{blocks}</div>
           <div className={styles.webOnly}>{web}</div>
         </>
       ) : (
-        <>
-          {lead}
-          {blocks}
-          {after}
-        </>
+        blocks
       )}
     </main>
   );

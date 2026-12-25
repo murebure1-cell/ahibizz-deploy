@@ -66,7 +66,7 @@ export const sampleMember = {
 
 export const memberCardTexts = {
   title: msg("Moja članska kartica"),
-  lead: msg("Pokaži je ili podijeli profil."),
+  lead: msg("Pokaži kod: otvara tvoj AhiBizz profil."),
   front: msg("Prednja"),
   back: msg("Zadnja"),
   name: msg("Ime i prezime"),

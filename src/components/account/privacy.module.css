@@ -143,22 +143,22 @@ label:has(> .check:checked)::before {
   border-top: 0;
 }
 
-/* Ko ti može pisati, as drawn (2026-11-29): the accent card, the choice, and lists of people. */
+/* Ko ti može pisati, as drawn (2026-11-29): the card, the choice, and lists of people. */
 .benefit {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin: 14px var(--rows-inset, 20px) 0;
+  margin: 14px var(--rows-inset, var(--space-4)) 0;
   padding: 12px 14px;
-  border: 1px solid var(--ui-accent-border);
-  border-radius: var(--ui-radius-lg);
-  background: var(--ui-accent-soft);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
 }
 .benefit > svg {
   flex: none;
   width: 20px;
   height: 20px;
-  color: var(--ui-accent-text);
+  color: var(--ui-text);
 }
 .benefitTitle {
   font-size: 15px;

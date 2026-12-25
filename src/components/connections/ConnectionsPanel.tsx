@@ -18,13 +18,14 @@ import {
 } from "../../lib/connections-client";
 import { msg } from "../../lib/i18n/translate";
 import { messageLink } from "../../lib/messaging";
+import { EmptyState } from "../EmptyState";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import { rowStyles } from "../ui/Rows";
 import { SkeletonSwap } from "../ui/SkeletonSwap";
 import { VerificationBadge } from "../VerificationBadge";
 import styles from "./connections.module.css";
-import { PersonAvatar, type PersonMediaUrl, personLocation } from "./PeopleSearch";
+import { OwnerTag, PersonAvatar, type PersonMediaUrl, personLine } from "./PeopleSearch";
 
 type PendingWrite = {
   path: string;
@@ -49,11 +50,14 @@ export function ConnectionsPanel({
   heading = true,
   request = connectionRequest,
   profileHref = (id: string) => `/ljudi/${encodeURIComponent(id)}`,
-  peopleHref = "/ljudi",
+  peopleHref = "/ljudi?prikaz=prijedlozi",
   imageUrl,
   expectedAccountId,
   inAccount = false,
+  fixed,
 }: {
+  /** One list alone, as a part of Članovi (PeopleHub), which holds the title and the segment. */
+  fixed?: ConnectionView;
   active?: boolean;
   heading?: boolean;
   /** Inside "Moj profil", where the phone screen bar above holds the title and the search. */
@@ -64,8 +68,8 @@ export function ConnectionsPanel({
   imageUrl?: PersonMediaUrl;
   expectedAccountId?: string;
 }) {
-  const { t, locale } = useI18n();
-  const [view, setView] = useState<ConnectionView>("contacts"),
+  const { t } = useI18n();
+  const [view, setView] = useState<ConnectionView>(fixed ?? "contacts"),
     [page, setPage] = useState(1),
     [items, setItems] = useState<ConnectionItem[]>([]),
     [hasMore, setHasMore] = useState(false),
@@ -152,7 +156,7 @@ export function ConnectionsPanel({
         scopedRequest(`connections?view=${view}&page=${page}`, {
           signal: nextController.signal,
         }),
-        view === "contacts" && page === 1
+        view === "contacts" && page === 1 && !fixed
           ? scopedRequest("connections?view=incoming&page=1", {
               signal: nextController.signal,
             })
@@ -227,7 +231,7 @@ export function ConnectionsPanel({
       )
         setLoading(false);
     }
-  }, [page, view, clearDeniedAccess, scopedRequest, expectedAccountId, t]);
+  }, [page, view, clearDeniedAccess, scopedRequest, expectedAccountId, fixed, t]);
 
   useEffect(() => {
     if (active) void load();
@@ -361,9 +365,10 @@ export function ConnectionsPanel({
               ) : (
                 t("Profil nije javno dostupan")
               )}
+              {item.person && <OwnerTag person={item.person} />}
             </h3>
-            {item.person && personLocation(item.person, locale) && (
-              <p className={styles.location}>{personLocation(item.person, locale)}</p>
+            {item.person && personLine(item.person, t) && (
+              <p className={styles.location}>{personLine(item.person, t)}</p>
             )}
           </div>
         </div>
@@ -377,16 +382,20 @@ export function ConnectionsPanel({
                   disabled={disabled}
                   onClick={() => act(item, "accept")}
                 >
-                  <Icon name="check" /> {t("Prihvati")}
+                  {t("Prihvati")}
                 </button>
               )}
               <button
                 type="button"
                 className={styles.secondary}
                 disabled={disabled}
+                aria-label={
+                  fixed && item.person ? t("Odbij {name}", { name: item.person.name }) : undefined
+                }
+                data-icon={fixed && item.person ? "" : undefined}
                 onClick={() => act(item, "decline")}
               >
-                {t("Odbij")}
+                {fixed && item.person ? <Icon name="close" /> : t("Odbij")}
               </button>
             </>
           ) : rowView === "outgoing" ? (
@@ -396,7 +405,7 @@ export function ConnectionsPanel({
               disabled={disabled}
               onClick={() => act(item, "cancel")}
             >
-              {t("Povuci zahtjev")}
+              {t("Povuci")}
             </button>
           ) : (
             item.person && (
@@ -418,10 +427,11 @@ export function ConnectionsPanel({
     <section
       className={styles.workspace}
       aria-label={t("Prijatelji")}
-      data-in-account={inAccount ? "" : undefined}
+      data-in-account={inAccount || fixed ? "" : undefined}
+      data-fixed={fixed}
     >
       {/* In the account, as drawn, "Pronađi ljude" stands under the list instead. */}
-      {!inAccount && (
+      {!inAccount && !fixed && (
         <div className={styles.heading}>
           {heading && <h2>{t("Prijatelji")}</h2>}
           <Link className={styles.secondary} href={peopleHref}>
@@ -429,21 +439,25 @@ export function ConnectionsPanel({
           </Link>
         </div>
       )}
-      <fieldset className={inAccount ? `${rowStyles.segment} ${styles.accountTabs}` : styles.tabs}>
-        <legend className={styles.visuallyHidden}>{t("Pregled prijateljstava")}</legend>
-        {views.map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            aria-pressed={view === key}
-            disabled={busy || pending !== null}
-            onClick={() => switchView(key)}
-          >
-            {t(label)}
-            {key !== "outgoing" && counts[key] ? ` · ${counts[key]}` : ""}
-          </button>
-        ))}
-      </fieldset>
+      {!fixed && (
+        <fieldset
+          className={inAccount ? `${rowStyles.segment} ${styles.accountTabs}` : styles.tabs}
+        >
+          <legend className={styles.visuallyHidden}>{t("Pregled prijateljstava")}</legend>
+          {views.map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={view === key}
+              disabled={busy || pending !== null}
+              onClick={() => switchView(key)}
+            >
+              {t(label)}
+              {key !== "outgoing" && counts[key] ? ` · ${counts[key]}` : ""}
+            </button>
+          ))}
+        </fieldset>
+      )}
       {error && (
         <div className={styles.error} role="alert">
           <p>{error}</p>
@@ -481,7 +495,25 @@ export function ConnectionsPanel({
           </section>
         }
       >
-        {ready && items.length === 0 && !loading && (
+        {ready && fixed && items.length > 0 && (
+          <h2 className={styles.groupTitle}>
+            {fixed === "contacts"
+              ? `${t("Prijatelji")}${counts.contacts ? ` · ${counts.contacts}` : ""}`
+              : fixed === "incoming"
+                ? t("Zahtjevi za prijateljstvo")
+                : t("Poslani zahtjevi")}
+          </h2>
+        )}
+        {ready && items.length === 0 && !loading && fixed && fixed !== "outgoing" && (
+          <EmptyState
+            icon="people"
+            title={t(emptyMessages[fixed])}
+            action={
+              fixed === "contacts" ? { href: peopleHref, label: t("Pronađi ljude") } : undefined
+            }
+          />
+        )}
+        {ready && items.length === 0 && !loading && !fixed && (
           <div className={styles.empty}>
             <Icon name="user" />
             <h3>{t(emptyMessages[view])}</h3>

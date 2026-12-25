@@ -394,6 +394,108 @@
   line-height: calc(var(--u) * 14);
 }
 
+.qrDots {
+  fill: var(--member-qr-ink);
+  stroke: var(--member-qr-ink);
+  stroke-width: 0.5;
+  stroke-linejoin: round;
+}
+
+/*
+ * "Članska kartica" as in the Play app (MemberCardFace): the whole card in the membership's metal,
+ * the large symbol in its corner, tilted back a little. The metals are the app's own values.
+ */
+.card[data-metal] .face {
+  --metal: linear-gradient(135deg, #7be3b7, #2fb57e 45%, #0a6e4b);
+  --card-ink: #ffffff;
+  --card-muted: color-mix(in srgb, var(--card-ink) 88%, transparent);
+  --card-name: var(--card-ink);
+  --card-metal: var(--card-ink);
+  --card-line: color-mix(in srgb, var(--card-ink) 16%, transparent);
+  --card-line2: color-mix(in srgb, var(--card-ink) 28%, transparent);
+  --card-shine-opacity: 0.6;
+  border-radius: calc(var(--u) * 29);
+  background: var(--metal);
+  transform: rotateX(8deg);
+}
+.card[data-metal][data-tier="startup"] .face {
+  --metal: linear-gradient(135deg, #ffffff, #c9ced6 40%, #8f98a3 70%, #e9ecf0);
+  --card-ink: #2e3440;
+}
+.card[data-metal][data-tier="business"] .face {
+  --metal: linear-gradient(135deg, #f6e2a0, #e8c068 40%, #c9962f 72%, #f2d78b);
+  --card-ink: #4a3508;
+}
+.card[data-metal][data-tier="enterprise"] .face {
+  --metal: linear-gradient(135deg, #ffffff, #dce6f7 28%, #b7c4e4 52%, #e8e2f6 76%, #ffffff);
+  --card-ink: #2f3a4a;
+}
+.card[data-metal] :is(.pattern, .edge) {
+  display: none;
+}
+.card[data-metal] .tier[data-gold] {
+  background: none;
+  color: var(--card-ink);
+}
+.card .metalMark {
+  position: absolute;
+  inset-inline-end: calc(var(--u) * -37);
+  inset-block-start: calc(var(--u) * -37);
+  inline-size: calc(var(--u) * 245);
+  block-size: auto;
+  opacity: 0.12;
+}
+.metalTop,
+.metalHolder {
+  position: absolute;
+  z-index: 2;
+  inset-inline: calc(var(--u) * 22);
+}
+.metalTop {
+  inset-block-start: calc(var(--u) * 22);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: calc(var(--u) * 19.5);
+  line-height: calc(var(--u) * 24);
+  font-weight: 800;
+}
+.metalTop > :first-child {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 10);
+}
+.card .metalTop svg {
+  inline-size: calc(var(--u) * 34);
+  block-size: auto;
+}
+.metalChip {
+  padding: calc(var(--u) * 6) calc(var(--u) * 12);
+  border-radius: var(--ui-radius-pill);
+  background: color-mix(in srgb, var(--card-ink) 14%, transparent);
+  font-size: calc(var(--u) * 14.5);
+  line-height: calc(var(--u) * 20);
+}
+.metalHolder {
+  inset-block-end: calc(var(--u) * 22);
+}
+.metalHolder .name {
+  display: block;
+  font-size: calc(var(--u) * 27);
+  line-height: calc(var(--u) * 32);
+  font-weight: 800;
+}
+.metalHolder > :last-child {
+  display: flex;
+  justify-content: space-between;
+  gap: calc(var(--u) * 14);
+  margin-block-start: calc(var(--u) * 6);
+  color: var(--card-muted);
+  font-size: calc(var(--u) * 16);
+  line-height: calc(var(--u) * 22);
+  font-weight: 700;
+}
+
 /* A showcase card (the landing) tilts a little under a fine pointer. */
 @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
   .card[data-showcase]:hover .face,

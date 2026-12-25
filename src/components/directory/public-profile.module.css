@@ -14,22 +14,41 @@
   scroll-margin-top: 96px;
 }
 
-/* Cover (iPhone look, drawing "biz"): the photo runs edge to edge, 300 px high on a phone, and
-   the card overlaps its lower edge. */
+/* The page of a business as the Play app draws it (2026-12-25): the photo 316 px high on a phone,
+   or the category's colour with its mark, and the card over the lower edge. */
 .cover {
   position: relative;
   display: grid;
   place-items: center;
   height: 300px;
-  background: var(--ui-surface-soft);
+  background: transparent;
 }
-
 .cover[data-photo="true"] {
   height: clamp(300px, 32vw, 400px);
-  background: transparent;
 }
 .cover > img {
   object-fit: cover;
+}
+.noPhoto {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding-bottom: 24px;
+}
+.kindMark.kindMark {
+  width: 96px;
+  height: 96px;
+}
+.kindMark.kindMark svg {
+  width: 54px;
+  height: 54px;
+}
+/* The field takes the mark's own colour: the same circle, spread behind it. */
+.noPhoto > .kindMark.kindMark.kindMark {
+  background: color-mix(in srgb, currentColor 27%, transparent);
+  box-shadow: 0 0 0 100vmax color-mix(in srgb, currentColor 12%, transparent);
 }
 
 /* A light veil at the top keeps the round controls readable on any photo. */
@@ -46,12 +65,6 @@
   pointer-events: none;
 }
 
-.cover > .brandMark {
-  margin-bottom: 40px;
-  object-fit: contain;
-  opacity: 0.69;
-}
-
 .coverBar {
   position: absolute;
   inset: max(16px, env(safe-area-inset-top, 0px)) 16px auto;
@@ -64,8 +77,6 @@
 
 .coverActions {
   position: relative;
-  display: flex;
-  gap: 10px;
   margin-inline-start: auto;
 }
 
@@ -100,71 +111,60 @@
 a.coverControl > svg[data-icon="chevron"] {
   rotate: 180deg;
 }
-:global([dir="rtl"]) a.coverControl > svg[data-icon="chevron"] {
-  rotate: none;
-}
 
-.shareStatus {
-  position: absolute;
-  top: 52px;
-  inset-inline-end: 0;
-  max-width: min(280px, 80vw);
-  padding: 8px 12px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-sm);
-  background: var(--ui-surface-soft);
-  color: var(--ui-text);
-  font-size: 13px;
-  overflow-wrap: anywhere;
-}
-
-.shareStatus:empty {
-  display: none;
-}
-
-/* Identity: one card over the lower edge of the cover: name, kind · place, open, three actions. */
 .identity {
   position: relative;
   z-index: 3;
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-3);
   min-width: 0;
   max-width: 720px;
-  margin: -36px 16px 0;
-  padding: 18px;
+  margin: -50px 16px 0;
+  padding: 16px;
   border-radius: var(--ui-radius-xl);
   background: var(--ui-surface);
   box-shadow: var(--ui-list-lift);
 }
-
 .identityTop {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   min-width: 0;
 }
-
+.newTag {
+  position: absolute;
+  top: -7px;
+  inset-inline-end: 8px;
+}
+.identityTop:has(.newTag) {
+  padding-inline-end: 80px;
+}
 .logo {
   position: relative;
   display: grid;
+  flex: none;
   place-items: center;
-  flex-shrink: 0;
-  width: 54px;
-  height: 54px;
+  width: 52px;
+  height: 52px;
   overflow: hidden;
-  border-radius: 50%;
-  background: var(--ui-ink);
-  color: var(--ui-ink-accent);
-  font-size: 17px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  border-radius: 15px;
+  background: var(--ui-meko);
+  color: var(--ui-text);
+  font-size: 20px;
+  font-weight: var(--fw-heavy);
 }
-
+/* Live Reels: an accent frame, and a press opens the story. */
+.logo[data-story] {
+  border: 2px solid var(--ui-accent);
+  transition: scale var(--motion-press) var(--ease-out);
+}
+.logo[data-story]:active {
+  scale: 0.96;
+}
 .logo img {
   object-fit: contain;
 }
-
 .title {
   display: flex;
   flex: 1;
@@ -172,23 +172,22 @@ a.coverControl > svg[data-icon="chevron"] {
   gap: 2px;
   min-width: 0;
 }
-
 .title :is(h1, h2) {
   color: var(--ui-text);
-  font-size: var(--fs-title);
+  font-size: 22px;
   font-weight: var(--fw-heavy);
-  line-height: var(--lh-title);
+  line-height: 27px;
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
+  text-wrap: wrap;
 }
-
 .summary {
   color: var(--ui-muted);
-  font-size: var(--fs-body);
-  line-height: var(--lh-body);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
   overflow-wrap: anywhere;
 }
-/* The business's subcategories (0089): the main one outlined in the accent. */
+/* The business's subcategories (0089), each opening search. */
 .kinds {
   display: flex;
   flex-wrap: wrap;
@@ -200,198 +199,191 @@ a.coverControl > svg[data-icon="chevron"] {
   align-items: center;
   min-height: 32px;
   padding: 0 12px;
-  border: 1px solid var(--ui-border);
   border-radius: 999px;
+  background: var(--ui-meko);
   color: var(--ui-text);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--fs-meta);
+  font-weight: var(--fw-semibold);
 }
 .kinds a[data-main] {
-  border-color: var(--ui-accent);
-  font-weight: 700;
+  font-weight: var(--fw-heavy);
 }
 
+/* Open now, the rating or "Kod nas od decembra", and what the owner states: small tags. */
 .facts {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 12px;
-  font-size: var(--fs-body);
-  line-height: var(--lh-body);
-}
-
-/* "Vlasnik: Ime" opens the owner's personal profile. */
-.ownerLink {
-  display: inline-flex;
-  align-items: center;
   gap: 6px;
-  align-self: flex-start;
-  min-height: 44px;
-  margin-block: -13px;
-  color: var(--ui-accent-text);
-  font-size: 13px;
-  font-weight: 600;
 }
-.ownerLink[data-plain] {
-  color: var(--ui-muted);
-}
-.ownerLink svg {
-  flex: none;
-  width: 16px;
-  height: 16px;
-}
-
 .facts:empty {
   display: none;
 }
-
-.facts > a:empty {
-  display: none;
-}
-
-/* A middle dot between the facts, as in a sentence. */
-.facts > :not(:empty) ~ :not(:empty)::before {
-  margin-inline-end: 12px;
-  color: var(--ui-muted);
-  content: "·";
-}
-
-.reviewLink {
+.facts > :not(dialog) {
   display: inline-flex;
   align-items: center;
   min-height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--ui-meko);
   color: var(--ui-text);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: var(--fw-bold);
 }
-
+.facts > :not(dialog):has([data-open="true"]) {
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+}
+.reviewLink svg {
+  color: var(--ui-gold);
+}
+.reviewLink small {
+  color: inherit;
+}
 .reviewLink:focus-visible {
   outline: 2px solid var(--ui-focus);
-  outline-offset: 4px;
+  outline-offset: 2px;
 }
 
 .quickActions {
+  position: relative;
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-columns: minmax(max-content, 1fr);
   gap: var(--space-2);
-  margin-top: 14px;
+  max-width: 720px;
+  margin: var(--space-3) 16px 0;
 }
-
-.quickActions:empty,
+.shareStatus {
+  position: absolute;
+  z-index: 1;
+  top: 52px;
+  inset-inline-end: 0;
+  max-width: min(280px, 80vw);
+  padding: 8px 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-surface-soft);
+  color: var(--ui-text);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.shareStatus:empty,
 .extraActions:empty {
   display: none;
 }
-
 .extraActions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
-
 .primary,
 .secondary {
-  font-family: inherit;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: 8px;
   min-width: 0;
-  height: 50px;
-  padding-inline: 8px;
+  min-height: 46px;
+  padding-inline: 14px;
   border: 0;
   border-radius: 14px;
-  background: var(--ui-accent);
-  color: var(--ui-on-accent);
-  font-size: var(--fs-card);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+  color: var(--ui-text);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: var(--fs-body);
   font-weight: var(--fw-bold);
-  white-space: nowrap;
+  line-height: 20px;
+  text-align: center;
   transition:
     background-color var(--motion-fast) var(--ease-out),
     scale var(--motion-press) var(--ease-out);
 }
-
+.primary {
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+}
 .primary:active,
 .secondary:active {
   scale: 0.97;
 }
-
-.secondary {
-  background: var(--ui-surface-soft);
-  box-shadow: var(--ui-list-lift);
-  color: var(--ui-accent-text);
-}
-
 @media (hover: hover) and (pointer: fine) {
   .primary:hover {
     background: var(--ui-accent-hover);
   }
-
   .secondary:hover {
     background: var(--ui-surface-hover);
   }
 }
-
-.primary svg,
 .secondary svg {
   flex-shrink: 0;
-  width: 18px;
-  height: 18px;
+  width: 19px;
+  height: 19px;
 }
-
-/* Jump links: a row of chips that scrolls sideways when it does not fit. */
 
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 318px;
+  grid-template-rows: auto 1fr;
   align-items: start;
-  gap: 16px;
-  margin-inline: 16px;
+  gap: var(--space-3) 16px;
+  margin: var(--space-3) 16px 0;
 }
-
+.intro,
 .details {
   display: grid;
-  gap: 14px;
+  grid-column: 1;
   min-width: 0;
 }
-
+.intro {
+  gap: var(--space-3);
+}
+.intro:empty {
+  display: none;
+}
+.details {
+  gap: 24px;
+}
 .section,
-.contact {
+.appointments {
   min-width: 0;
-  padding: 18px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-xl);
-  background: var(--ui-surface);
 }
-
-.sectionHeading,
-.contactHeading {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 12px;
+.appointments:empty,
+.profile:not(:has([id="business-appointments"] > *)) .appointmentsLink {
+  display: none;
 }
-
-.sectionHeading h2,
-.contactHeading h2 {
+.sectionHeading {
+  margin-bottom: var(--space-3);
+}
+.sectionHeading h2 {
   color: var(--ui-text);
-  font-size: 17px;
-  font-weight: 700;
-  line-height: 22px;
-  letter-spacing: -0.01em;
+  font-size: var(--fs-section);
+  font-weight: var(--fw-heavy);
+  line-height: var(--lh-section);
+  letter-spacing: -0.02em;
 }
-
-.description + ul {
-  margin-top: 14px;
+.card,
+.contact {
+  overflow: hidden;
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
 }
-
+.about {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-1) 4px;
+}
 .description {
-  color: var(--ui-text-secondary);
-  font-size: 15px;
-  line-height: 1.6;
+  color: var(--ui-text);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-
 .address {
   padding: 12px 16px;
   color: var(--ui-text);
@@ -400,47 +392,33 @@ a.coverControl > svg[data-icon="chevron"] {
   overflow-wrap: anywhere;
 }
 
-.appointments {
-  min-width: 0;
-}
-
-.appointments:empty,
-.profile:not(:has([id="business-appointments"] > *)) .appointmentsLink {
-  display: none;
-}
-
+/* The photos as a strip that scrolls sideways. */
 .gallery {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  width: min(100%, 480px);
-  gap: 3px;
-  overflow: hidden;
-  border-radius: var(--ui-radius-md);
+  display: flex;
+  gap: 8px;
+  margin-inline: -16px;
+  padding-inline: 16px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: 16px;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.gallery::-webkit-scrollbar {
+  display: none;
 }
 .thumbnail {
   position: relative;
-  display: block;
-  min-width: 0;
+  flex: none;
+  width: 118px;
+  height: 88px;
   overflow: hidden;
-  aspect-ratio: 1;
+  scroll-snap-align: start;
+  border-radius: 14px;
   background: var(--ui-surface-soft);
-}
-.thumbnail:only-child {
-  grid-column: 1 / -1;
-  aspect-ratio: 16 / 9;
 }
 .thumbnail img {
   object-fit: cover;
-}
-.morePhotos {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  background: #0b0d1099;
-  color: white;
-  font-size: 22px;
-  font-weight: 700;
 }
 .viewer {
   position: fixed;
@@ -518,31 +496,14 @@ a.coverControl > svg[data-icon="chevron"] {
   transform: rotate(180deg);
 }
 
+/* The map card is exactly the map: no grey strip under Google's footer. */
 .map {
   position: relative;
   isolation: isolate;
-  min-height: 200px;
   overflow: hidden;
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-surface-soft);
 }
 
 /* The ways there, as rows of the location card. */
-.directions p {
-  padding: 8px 16px 0;
-  color: var(--ui-muted);
-  font-size: var(--fs-meta);
-  line-height: var(--lh-meta);
-  font-weight: var(--fw-bold);
-}
-.directions :where(p) svg {
-  width: 13px;
-  height: 13px;
-}
-.directions > div {
-  display: flex;
-  flex-direction: column;
-}
 .directions a {
   position: relative;
   display: flex;
@@ -569,234 +530,198 @@ a.coverControl > svg[data-icon="chevron"] {
 .directions :where(a) svg {
   width: 18px;
   height: 18px;
-  color: var(--ui-accent-text);
-}
-.directions :where(a) svg:last-child:not(:first-child) {
-  width: 12px;
-  height: 12px;
-  margin-inline-start: auto;
   color: var(--ui-muted);
 }
-
+/* The owner and the ways to reach the business: one group, its icons plain. */
 .contact {
   position: sticky;
   top: 96px;
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  min-width: 0;
 }
-
 .contactRow {
   position: relative;
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: 14px;
   min-width: 0;
-  min-height: 60px;
-  padding: 8px 14px 8px 16px;
+  min-height: 52px;
+  margin: 0;
+  padding: 8px 16px;
+  color: var(--ui-text);
 }
 .contactRow + .contactRow::before {
   position: absolute;
   top: 0;
-  inset-inline: 46px 0;
+  inset-inline: 52px 0;
   height: 1px;
   background: var(--ui-line);
   content: "";
 }
-.contactRow:active {
+a.contactRow:active {
   background: var(--ui-surface-hover);
 }
-
-.contactRow > span {
+.contactRow > :is(span, strong) {
   flex: 1;
   min-width: 0;
 }
-
 .contactRow small {
   display: block;
   color: var(--ui-muted);
   font-size: var(--fs-meta);
   line-height: var(--lh-meta);
-  font-weight: var(--fw-semibold);
 }
-
 .contactRow strong {
   display: block;
-  color: var(--ui-text);
-  font-size: var(--fs-card);
-  font-weight: var(--fw-medium);
-  line-height: var(--lh-card);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-semibold);
+  line-height: 20px;
   overflow-wrap: anywhere;
 }
-
-.contactRow:hover strong {
-  color: var(--ui-accent-text);
-}
-
 .contactRow > svg {
-  flex-shrink: 0;
-  width: 18px;
-  height: 18px;
-  color: var(--ui-accent-text);
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+.contactRow > svg:last-child:not(:first-child) {
+  width: 14px;
+  height: 14px;
+  color: var(--ui-muted);
 }
 
-.contactRow > svg:last-child {
-  width: 13px;
-  height: 13px;
+.report {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  min-height: 44px;
+  margin: var(--space-4) auto 0;
+  padding-inline: 16px;
   color: var(--ui-muted);
+  font-size: var(--fs-meta);
+  font-weight: var(--fw-bold);
+}
+
+/* The bar at the bottom of a phone: call, message and the main thing, instead of the dock. */
+.bar {
+  display: none;
 }
 
 @media (max-width: 980px) {
   .layout {
     grid-template-columns: minmax(0, 1fr) 280px;
-    gap: 16px;
   }
+}
+.profile[data-embedded="true"] .layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+.profile[data-embedded="true"] :is(.contact, .details, .intro) {
+  position: static;
+  grid-area: auto;
 }
 
 @media (max-width: 760px) {
-  .profile {
-    padding-bottom: 40px;
+  .cover,
+  .cover[data-photo="true"] {
+    height: 316px;
   }
-
   .layout {
     grid-template-columns: minmax(0, 1fr);
   }
-
   .contact {
     position: static;
+    grid-area: auto;
+  }
+  .details {
+    margin-top: var(--space-2);
+  }
+  /* The number is behind the call button of the bar, as in the app. */
+  .profile:has(.bar) .contactRow[href^="tel:"],
+  .quickActions[data-bar] [data-wide] {
+    display: none;
+  }
+  .profile:has(.bar) {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    padding-bottom: 0;
+  }
+  .profile:has(.bar) > * {
+    flex: none;
+  }
+  .bar {
+    position: sticky;
+    z-index: 20;
+    bottom: 0;
+    display: flex;
+    gap: 10px;
+    margin-top: auto;
+    padding: 10px 16px max(16px, env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--ui-line);
+    background: var(--ui-surface);
+  }
+  .report {
+    margin-bottom: var(--space-6);
+  }
+  .bar a {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 54px;
+    min-height: 50px;
+    border-radius: 14px;
+    background: var(--ui-meko);
+    color: var(--ui-text);
+    transition: scale var(--motion-press) var(--ease-out);
+  }
+  .bar a:active {
+    scale: 0.97;
+  }
+  .bar a[data-main] {
+    flex: 1;
+    width: auto;
+    padding-inline: 12px;
+    background: var(--ui-accent);
+    color: var(--ui-on-accent);
+    font-size: var(--fs-card);
+    font-weight: var(--fw-bold);
+    text-align: center;
+  }
+  .bar svg {
+    width: 21px;
+    height: 21px;
+  }
+  .bar a:focus-visible {
+    outline: 2px solid var(--ui-focus);
+    outline-offset: 2px;
+  }
+  /* It stands where the dock would; while something is typed it leaves room, as the dock does. */
+  .profile:has(:is(textarea, input:not([type="checkbox"], [type="radio"])):focus) .bar {
+    visibility: hidden;
+  }
+  :global(html):has(.bar) :global([data-mobile-dock]) {
+    display: none;
+  }
+  :global(:root):has(.bar) :global(body) {
+    padding-bottom: 0;
   }
 }
 
 @media (min-width: 761px) {
-  .layout {
+  .layout,
+  .identity,
+  .quickActions {
     margin-inline: 24px;
   }
-
-  .cover[data-photo="true"] > img {
+  .layout {
+    margin-top: 20px;
+  }
+  .cover {
+    overflow: hidden;
     border-radius: 0 0 var(--ui-radius-xl) var(--ui-radius-xl);
   }
-
   .identity {
-    margin-inline: 24px;
-    padding: 22px;
+    padding: 20px;
   }
-}
-
-.profile[data-embedded="true"] .layout {
-  grid-template-columns: minmax(0, 1fr);
-}
-.profile[data-embedded="true"] .contact {
-  position: static;
-}
-
-/* As drawn ("biz"): each section is a small quiet heading over one grouped card. */
-.section,
-.contact {
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-}
-.sectionHeading,
-.contactHeading {
-  margin: 0 0 var(--space-2);
-  padding-inline: var(--space-4);
-}
-.sectionHeading h2,
-.contactHeading h2 {
-  color: var(--ui-muted);
-  font-size: var(--fs-meta);
-  line-height: var(--lh-meta);
-  font-weight: var(--fw-bold);
-  letter-spacing: 0;
-}
-.card {
-  overflow: hidden;
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-surface);
-  box-shadow: var(--ui-list-lift);
-}
-.card[data-pad] {
-  padding: 14px 16px;
-}
-.description {
-  color: var(--ui-text-secondary);
-  font-size: var(--fs-body);
-  line-height: var(--lh-body);
-}
-.layout {
-  margin-top: 28px;
-}
-.details {
-  gap: 28px;
-}
-/* The week as a grouped list: the day, then its hours; today in bold. The line "open now" is
-   already in the card at the top, so it is not repeated here. */
-.hoursCard > div {
-  gap: 0;
-}
-.hoursCard > div > p:first-child {
-  display: none;
-}
-.hoursCard li {
-  position: relative;
-  min-height: 44px;
-  padding: 0 16px;
-  border-radius: 0;
-  font-size: var(--fs-body);
-}
-.hoursCard li + li::before {
-  position: absolute;
-  top: 0;
-  inset-inline: 16px 0;
-  height: 1px;
-  background: var(--ui-line);
-  content: "";
-}
-.hoursCard li > span {
-  color: var(--ui-text);
-  font-weight: var(--fw-medium);
-}
-.hoursCard li[data-today] > span {
-  font-weight: var(--fw-bold);
-}
-.hoursCard li[data-today] {
-  background: transparent;
-  color: var(--ui-text);
-}
-.hoursCard > div > p:last-child:not(:first-child) {
-  padding: 8px 16px 12px;
-}
-
-/* The map card is exactly the map: no grey strip under Google's footer. */
-.map {
-  min-height: 0;
-  border-radius: 0;
-  background: transparent;
-}
-/* On a phone the last card ends above the floating dock. */
-@media (max-width: 760px) {
-  .profile {
-    padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px));
-  }
-}
-
-/* Live Reels, as drawn (2026-11-27): a turning-free accent ring around the logo opens the story. */
-.storyRing {
-  display: grid;
-  flex-shrink: 0;
-  place-items: center;
-  width: 62px;
-  height: 62px;
-  border-radius: 50%;
-  background: conic-gradient(
-    from 200deg,
-    var(--ui-accent),
-    var(--ui-accent-border),
-    var(--ui-accent)
-  );
-  transition: scale var(--motion-press) var(--ease-out);
-}
-.storyRing:active {
-  scale: 0.96;
-}
-.storyRing > .logo {
-  box-shadow: 0 0 0 3px var(--ui-page);
 }

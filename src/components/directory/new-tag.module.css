@@ -1,0 +1,39 @@
+.tag {
+  display: block;
+  width: 95px;
+  overflow: visible;
+  fill: var(--landing-deep-accent);
+  pointer-events: none;
+}
+.tag text {
+  fill: var(--landing-deep);
+  font-size: 17.5px;
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.02em;
+}
+.string {
+  fill: none;
+  stroke: var(--ui-muted);
+  stroke-linecap: round;
+  stroke-width: 1.5;
+}
+.swing {
+  transform-origin: 20px 1px;
+}
+.label {
+  rotate: 4deg;
+  transform-origin: 18.5px 36px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .swing {
+    animation: tag-swing 1.4s ease-in-out infinite alternate;
+  }
+}
+@keyframes tag-swing {
+  from {
+    transform: rotate(-5deg);
+  }
+  to {
+    transform: rotate(5deg);
+  }
+}

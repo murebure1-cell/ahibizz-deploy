@@ -53,7 +53,7 @@ const light: BillingThemeColours = {
   input_focus_border: "#0a6e4b",
 };
 const dark: BillingThemeColours = {
-  bg_primary: "#161a20",
+  bg_primary: "#14181d",
   bg_secondary: "#1b2027",
   text_primary: "#f3f5f7",
   text_secondary: "#d5dae0",

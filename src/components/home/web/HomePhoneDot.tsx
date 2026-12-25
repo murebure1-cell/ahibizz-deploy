@@ -10,7 +10,7 @@ import styles from "./web-home.module.css";
 
 /**
  * "Pitaj AhiDota" on the phone home (owner, 2026-12-06: the whole card under the search was too
- * much): one quiet row under the search; the conversation opens in a sheet when it is pressed.
+ * much): one quiet row; the conversation opens in a sheet when it is pressed.
  */
 export function HomePhoneDot({ accountId }: { accountId: string | null }) {
   const t = useT();
@@ -21,7 +21,7 @@ export function HomePhoneDot({ accountId }: { accountId: string | null }) {
         <DotCharacter className={styles.phoneDotFigure} mood="idle" />
         <span className={styles.phoneDotText}>
           <strong>{t("Pitaj AhiDota")}</strong>
-          <span>{t("Napiši AhiDotu…")}</span>
+          <span>{t("Gdje ima halal mesnica u Tuzli?")}</span>
         </span>
         <Icon name="chevron" aria-hidden="true" />
       </button>

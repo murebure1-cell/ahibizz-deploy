@@ -6,8 +6,8 @@
   --tc-b1: var(--ui-surface);
   --tc-b2: var(--ui-surface-soft);
   --tc-ring: var(--ui-accent);
-  --tc-av: var(--ui-accent-soft);
-  --tc-av-ink: var(--ui-accent-text);
+  --tc-av: var(--ui-meko);
+  --tc-av-ink: var(--ui-text);
   --tc-medal-ink: var(--ui-on-accent);
   --tc-ink: var(--ui-text);
   --tc-sub: var(--ui-muted);

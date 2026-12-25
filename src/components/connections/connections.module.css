@@ -833,7 +833,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding-right: 14px;
+  padding-inline-end: 14px;
 }
 .personRow > .personLink {
   flex: 1;
@@ -918,8 +918,8 @@
 .workspace[data-in-account] .avatar {
   width: 44px;
   height: 44px;
-  background: var(--ui-accent-soft);
-  color: var(--ui-accent-text);
+  background: var(--ui-meko);
+  color: var(--ui-text);
   font-size: var(--fs-card);
   font-weight: var(--fw-heavy);
 }
@@ -992,7 +992,7 @@
 }
 .workspace[data-people] .tabs {
   margin: 0 calc(-1 * var(--rows-inset, var(--space-4)));
-  padding: 14px var(--rows-inset, var(--space-4)) var(--space-1);
+  padding: 14px var(--rows-inset, var(--space-4)) var(--space-3);
 }
 .workspace[data-people] .tabs button {
   display: inline-flex;
@@ -1017,15 +1017,6 @@
   box-shadow: none;
   color: var(--ui-page);
 }
-.peopleTitle {
-  margin: 28px 0 var(--space-2);
-  padding-inline: var(--space-4);
-  color: var(--ui-muted);
-  font-size: var(--fs-meta);
-  line-height: var(--lh-meta);
-  font-weight: var(--fw-bold);
-  letter-spacing: 0;
-}
 .workspace[data-people] .grid {
   border: 0;
   border-radius: var(--ui-radius-md);
@@ -1036,21 +1027,22 @@
   background-image: linear-gradient(var(--ui-line), var(--ui-line));
   background-repeat: no-repeat;
   background-position: right top;
-  background-size: calc(100% - 70px) 1px;
+  background-size: calc(100% - 76px) 1px;
 }
 :global([dir="rtl"]) .workspace[data-people] .personCard + .personCard {
   background-position: left top;
 }
 .workspace[data-people] .personLink {
   min-height: 72px;
-  padding: var(--space-2) 0 var(--space-2) 14px;
+  padding-block: var(--space-2);
+  padding-inline: 14px 0;
 }
 .workspace[data-people] .avatar {
-  width: 44px;
-  height: 44px;
-  background: var(--ui-accent-soft);
-  color: var(--ui-accent-text);
-  font-size: var(--fs-body);
+  width: 50px;
+  height: 50px;
+  background: var(--ui-meko);
+  color: var(--ui-text);
+  font-size: 18px;
   font-weight: var(--fw-heavy);
 }
 .workspace[data-people] .personInfo {
@@ -1072,45 +1064,149 @@
   line-height: var(--lh-meta);
   font-weight: var(--fw-semibold);
 }
-.openBadge {
-  align-self: flex-start;
+/* The small button at the end of a row, as in the Play app: plain, and green only for "Prihvati". */
+.workspace[data-people] :is(.messageLink, .rowAdd, .rowSent, .actions > button) {
   display: inline-flex;
+  flex: none;
   align-items: center;
-  height: 22px;
-  margin-top: 3px;
-  padding: 0 9px;
-  border-radius: var(--ui-radius-pill);
-  background: var(--ui-accent-soft);
-  color: var(--ui-accent-text);
-  font-size: var(--fs-label);
-  line-height: var(--lh-label);
-  font-weight: var(--fw-bold);
-  white-space: nowrap;
-}
-.workspace[data-people] :is(.messageLink, .rowAdd, .rowSent) {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  justify-content: center;
   width: auto;
-  height: 36px;
-  min-height: 36px;
+  height: 34px;
+  min-height: 34px;
   padding: 0 14px;
   border: 0;
   border-radius: var(--ui-radius-pill);
-  background: transparent;
-  color: var(--ui-accent-text);
+  background: var(--ui-meko);
+  color: var(--ui-text);
   font-size: var(--fs-meta);
   line-height: var(--lh-meta);
-  font-weight: var(--fw-bold);
+  font-weight: var(--fw-heavy);
   text-decoration: none;
+}
+.workspace[data-people] :is(.rowAdd[data-accept], .actions > .primary) {
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
 }
 .workspace[data-people] .rowSent {
   color: var(--ui-muted);
 }
-.workspace[data-people] :is(.messageLink, .rowAdd):active {
-  background: var(--ui-meko);
+.workspace[data-people] :is(.messageLink, .rowAdd, .actions > button):active {
+  scale: 0.97;
+}
+/* 34 px to look at, 44 px to touch. */
+.workspace[data-people] :is(.messageLink, .rowAdd, .actions > button) {
+  position: relative;
+}
+.workspace[data-people] :is(.messageLink, .rowAdd, .actions > button)::after {
+  content: "";
+  position: absolute;
+  inset: -5px 0;
 }
 .workspace[data-people] .publicNote {
   margin: var(--space-2) var(--space-4) 0;
   font-weight: var(--fw-semibold);
+}
+.ownerTag {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  height: 22px;
+  margin-inline-start: 6px;
+  padding: 0 7px;
+  border-radius: 7px;
+  background: var(--ui-meko);
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-label);
+  line-height: 14px;
+  font-weight: var(--fw-bold);
+  vertical-align: middle;
+}
+
+/* The head of Članovi: the large title and one round button, no way back (a place of the dock). */
+.hubHead.hubHead {
+  position: static;
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding: max(var(--space-3), env(safe-area-inset-top, 0px)) var(--rows-inset, var(--space-4))
+    var(--space-1);
+}
+.hubHead.hubHead::before {
+  content: none;
+}
+.hubHead.hubHead > h1 {
+  grid-column: 1;
+  justify-self: start;
+  margin: 0;
+  font-size: var(--fs-display);
+  line-height: 41px;
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.03em;
+}
+.hubInvite {
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  border: 0;
+  border-radius: 50%;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+  color: var(--ui-accent-text);
+  cursor: pointer;
+  transition: scale var(--motion-press) var(--ease-out);
+}
+.hubInvite:active {
+  scale: 0.9;
+}
+.hubSegment.hubSegment {
+  margin: var(--space-3) 0 0;
+}
+.hubSegment > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.hubCount {
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+  font-size: var(--fs-label);
+  line-height: 1;
+  font-weight: var(--fw-heavy);
+  font-variant-numeric: tabular-nums;
+}
+/* Friends and requests inside Članovi: the frame around them is the hub's. */
+.workspace[data-fixed] {
+  padding: var(--space-4) 0 0;
+}
+.workspace[data-fixed="outgoing"]:not(:has(li, [role])) {
+  display: none;
+}
+.workspace[data-fixed] .groupTitle {
+  margin: 0;
+  padding-inline: var(--space-4);
+}
+.workspace[data-fixed] .connectionCard {
+  flex-wrap: nowrap;
+}
+.workspace[data-fixed] .connectionCard[data-view="incoming"] .actions,
+.workspace[data-fixed] .connectionCard[data-view="incoming"] .actions > button {
+  flex: none;
+}
+.ownerTag[data-sister] {
+  background: var(--ui-warm-soft);
+  color: var(--ui-warm-text);
+}
+.workspace[data-people] .actions > button[data-icon] {
+  width: 34px;
+  padding: 0;
+}
+.workspace[data-people] .actions > button[data-icon] svg {
+  width: 16px;
+  height: 16px;
 }

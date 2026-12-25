@@ -269,7 +269,11 @@ test("the page, the menu and the home are wired to the administration's list", (
   const home = readFileSync("src/components/home/DirectoryHome.tsx", "utf8");
   assert.doesNotMatch(home, /homeAllPromotions|istaknute=sve/);
   assert.match(home, /readHomeFeatured\(viewer\)/);
-  assert.match(home, /sub=\{t\("Izdvojila administracija AhiBizza"\)\}/);
+  // On the phone the chosen businesses are slides of the banner, as in the Play app.
+  assert.match(
+    home,
+    /<HomeSponsoredSlot[\s\S]*featured=\{Promise\.all\(\[featured, classification\]\)/,
+  );
   assert.match(home, /laterIds: chosen\?\.map\(\(\{ id \}\) => id\)/);
   for (const text of ["Istaknute na početnoj", "Izdvojila administracija AhiBizza"])
     assert.ok(catalog[text], text);

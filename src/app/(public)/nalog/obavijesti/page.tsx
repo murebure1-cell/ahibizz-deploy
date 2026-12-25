@@ -6,6 +6,8 @@ import { Icon } from "../../../../components/Icon";
 import { PushPrompt } from "../../../../components/pwa/PushPrompt";
 import { rowStyles, ScreenBar } from "../../../../components/ui/Rows";
 import {
+  type ActivityGroup,
+  activityGroups,
   activityInboxPath,
   activityLabel,
   activityTarget,
@@ -13,18 +15,40 @@ import {
   deviceNotificationSettingsPath,
 } from "../../../../lib/activity";
 import { businessUuid } from "../../../../lib/business-today";
-import { bosnianDateTime } from "../../../../lib/display-date";
+import { bosnianDateTime, recentDay } from "../../../../lib/display-date";
 import { homePath } from "../../../../lib/front-page";
 import { msg } from "../../../../lib/i18n/translate";
 import { markActivityRead, readActivity } from "../../../../server/account-activity";
 import { AccountAccessError } from "../../../../server/auth/accounts";
-import { getTranslator, titled } from "../../../../server/i18n";
+import { getLocale, getTranslator, titled } from "../../../../server/i18n";
 import { requireOpen } from "../../../../server/opening-gate";
 import styles from "./activity.module.css";
 
 export const dynamic = "force-dynamic";
 export const generateMetadata = titled("Obavijesti");
 const login = (returnPath: string) => `/prijava?nastavi=${encodeURIComponent(returnPath)}`;
+
+/** The parts of the list, as in the Play app. */
+const parts: [ActivityGroup | null, string][] = [
+  [null, msg("Sve")],
+  ["bookings", msg("Termini")],
+  ["offers", msg("Akcije")],
+  ["messages", msg("Poruke")],
+];
+const inbox = (group: ActivityGroup | undefined | null, page = 1) => {
+  const query = new URLSearchParams();
+  if (group) query.set("grupa", group);
+  if (page > 1) query.set("stranica", String(page));
+  return query.size ? `${activityInboxPath}?${query}` : activityInboxPath;
+};
+const zone = "Europe/Sarajevo";
+const clock = new Intl.DateTimeFormat("en-GB", {
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+  timeZone: zone,
+});
+const day = new Intl.DateTimeFormat("en-CA", { timeZone: zone });
 
 async function acknowledge(accountId: string, id?: string, version?: number) {
   "use server";
@@ -44,21 +68,32 @@ async function acknowledge(accountId: string, id?: string, version?: number) {
   redirect(target);
 }
 
-type Query = { stranica?: string | string[]; stavka?: string | string[]; pokusaj?: string };
+type Query = {
+  stranica?: string | string[];
+  stavka?: string | string[];
+  grupa?: string | string[];
+  pokusaj?: string;
+};
 export default async function ActivityPage({ searchParams }: { searchParams: Promise<Query> }) {
   await requireOpen();
-  const t = await getTranslator();
+  const [t, locale] = await Promise.all([getTranslator(), getLocale()]);
   const params = await searchParams;
   const selected = businessUuid(params.stavka) ? params.stavka.toLowerCase() : undefined;
   const page =
     typeof params.stranica === "string" && /^[1-9]\d{0,2}$/.test(params.stranica)
       ? Number(params.stranica)
       : 1;
-  const result = await readActivity(await headers(), page, selected).catch((error: unknown) => {
-    if (error instanceof AccountAccessError && [401, 403].includes(error.status))
-      redirect(login(selected ? `${activityInboxPath}?stavka=${selected}` : activityInboxPath));
-    return null;
-  });
+  const group =
+    typeof params.grupa === "string" && Object.hasOwn(activityGroups, params.grupa)
+      ? (params.grupa as ActivityGroup)
+      : undefined;
+  const result = await readActivity(await headers(), page, selected, group).catch(
+    (error: unknown) => {
+      if (error instanceof AccountAccessError && [401, 403].includes(error.status))
+        redirect(login(selected ? `${activityInboxPath}?stavka=${selected}` : activityInboxPath));
+      return null;
+    },
+  );
   const icon = (kind: string) =>
     kind === "message" || kind === "support"
       ? "message"
@@ -76,13 +111,16 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
                   ? "bell"
                   : kind === "badge" || kind === "review"
                     ? "star"
-                    : "calendar";
-  // As drawn (KomunikacijaApp, 2026-12-14): the unread ones under "Novo", the rest under "Ranije".
+                    : kind === "business"
+                      ? "shop"
+                      : "calendar";
+  const now = new Date();
+  const isToday = (at: string | Date) => day.format(new Date(at)) === day.format(now);
   const groups = result
     ? [
-        { title: msg("Novo"), items: result.items.filter((item) => item.unread) },
-        { title: msg("Ranije"), items: result.items.filter((item) => !item.unread) },
-      ].filter((group) => group.items.length)
+        { title: msg("Danas"), items: result.items.filter((item) => isToday(item.happenedAt)) },
+        { title: msg("Ranije"), items: result.items.filter((item) => !isToday(item.happenedAt)) },
+      ].filter((part) => part.items.length)
     : [];
   return (
     <main id="glavni-sadrzaj" className={`${rowStyles.screen} ${styles.page}`}>
@@ -95,7 +133,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
                 className={styles.barText}
                 aria-label={t("Označi sve pročitano")}
               >
-                {t("Pročitano")}
+                {t("Označi sve")}
               </button>
             </form>
           )}
@@ -110,9 +148,23 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
           </Link>
         </span>
       </ScreenBar>
+      <nav className={rowStyles.segment} aria-label={t("Vrste obavijesti")}>
+        {parts.map(([key, label]) => (
+          <Link
+            key={label}
+            href={inbox(key)}
+            className={styles.part}
+            aria-current={(group ?? null) === key ? "page" : undefined}
+            prefetch={false}
+            replace
+          >
+            {t(label)}
+          </Link>
+        ))}
+      </nav>
       <PushPrompt className={styles.pushPrompt} />
       {result && result.unread > 0 && (
-        <p className={styles.count}>
+        <p className={styles.srOnly}>
           {t("{count} nepročitanih", { count: result.unread === 100 ? "99+" : result.unread })}
         </p>
       )}
@@ -127,11 +179,11 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
         </p>
       ) : (
         <>
-          {groups.map((group) => (
-            <section key={group.title} className={styles.group} aria-label={t(group.title)}>
-              <h2>{t(group.title)}</h2>
+          {groups.map((part) => (
+            <section key={part.title} className={styles.group} aria-label={t(part.title)}>
+              <h2>{t(part.title)}</h2>
               <ul className={styles.list} data-stagger="">
-                {group.items.map((item) => (
+                {part.items.map((item) => (
                   <li key={item.id} data-selected={item.id === selected || undefined}>
                     <form action={acknowledge.bind(null, result.accountId, item.id, item.version)}>
                       <button
@@ -143,25 +195,26 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
                           <Icon name={icon(item.kind)} />
                         </span>
                         <span className={styles.content}>
-                          <strong>{t(activityLabel(item))}</strong>
-                          {item.kind === "suggestion" && (
-                            <span className={styles.context}>{activityText(item, t)}</span>
-                          )}
-                          {item.kind !== "suggestion" &&
-                            (item.businessTitle || item.subjectName) && (
-                              <span className={styles.context}>
-                                {[item.businessTitle, item.subjectName].filter(Boolean).join(" · ")}
-                              </span>
-                            )}
-                          <time dateTime={new Date(item.happenedAt).toISOString()}>
-                            {bosnianDateTime(item.happenedAt)}
-                          </time>
-                        </span>
-                        {item.unread && (
-                          <span className={styles.unread}>
-                            <span className={styles.srOnly}>{t("Novo")}</span>
+                          <span className={styles.head}>
+                            <strong>
+                              {t(activityLabel(item))}
+                              {item.unread && (
+                                <span className={styles.unread}>
+                                  <span className={styles.srOnly}>{t("Novo")}</span>
+                                </span>
+                              )}
+                            </strong>
+                            <time
+                              dateTime={new Date(item.happenedAt).toISOString()}
+                              title={bosnianDateTime(item.happenedAt)}
+                            >
+                              {isToday(item.happenedAt)
+                                ? clock.format(new Date(item.happenedAt))
+                                : recentDay(item.happenedAt, now, locale, { timeZone: zone })}
+                            </time>
                           </span>
-                        )}
+                          <span className={styles.context}>{activityText(item, t, locale)}</span>
+                        </span>
                       </button>
                     </form>
                   </li>
@@ -172,25 +225,19 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
           {!result.items.length && (
             <EmptyState
               icon="bell"
-              title={t("Sve je pročitano")}
+              title={t(group ? "Ovdje nema obavijesti." : "Sve je pročitano")}
               text={t("Nove poruke, termini i odluke administracije pojavit će se ovdje.")}
             />
           )}
           {(page > 1 || (page < 999 && result.hasMore)) && (
             <nav className={styles.pages} aria-label={t("Stranice obavijesti")}>
               {page > 1 && (
-                <Link
-                  className={styles.secondary}
-                  href={`${activityInboxPath}?stranica=${page - 1}`}
-                >
+                <Link className={styles.secondary} href={inbox(group, page - 1)}>
                   {t("Prethodna")}
                 </Link>
               )}
               {page < 999 && result.hasMore && (
-                <Link
-                  className={styles.secondary}
-                  href={`${activityInboxPath}?stranica=${page + 1}`}
-                >
+                <Link className={styles.secondary} href={inbox(group, page + 1)}>
                   {t("Sljedeća")}
                 </Link>
               )}

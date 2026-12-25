@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { cache, Fragment, type ReactNode, Suspense } from "react";
 import { BusinessAkcijeBlock } from "../../../../components/akcije/AkcijaList";
 import { PublicBooking } from "../../../../components/booking/PublicBooking";
+import { isNewHere } from "../../../../components/directory/new-here";
 import { PublicBusinessProfile } from "../../../../components/directory/PublicBusinessProfile";
 import profileStyles from "../../../../components/directory/public-profile.module.css";
 import styles from "../../../../components/directory/public-search.module.css";
@@ -220,6 +221,16 @@ export default async function PublicBusinessPage({
         .length
         ? `/story/${id}`
         : undefined;
+      // The wide button of the phone's bar, as the app picks it: a term, a vehicle, then a room.
+      const [terms, fleet, rooms] = await Promise.all([booking, rentals, stays]);
+      const mainAction =
+        terms?.enabled && terms.services.length > 0
+          ? { label: t("Zakaži termin"), href: "#business-appointments" }
+          : fleet?.vehicles.length
+            ? { label: t("Iznajmi vozilo"), href: `/djelatnosti/${id}/ponuda?vrsta=vozila` }
+            : rooms?.units.length
+              ? { label: t("Rezerviši smještaj"), href: `/djelatnosti/${id}/ponuda?vrsta=smjestaj` }
+              : undefined;
       return (
         <main id="glavni-sadrzaj">
           <ViewBeacon kind="business" id={business.id} />
@@ -230,6 +241,8 @@ export default async function PublicBusinessPage({
             }
             business={publicBusinessView(business, categories)}
             storyHref={storyHref}
+            newSince={isNewHere(business, new Date())}
+            mainAction={mainAction}
             ruleReportHref={owner ? undefined : reportBusinessPath(business.id)}
             ownerPerson={await readBusinessOwner(business.id, viewer?.id)}
             offerLinks={offers.map((offer) => (

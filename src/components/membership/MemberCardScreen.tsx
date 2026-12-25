@@ -17,9 +17,9 @@ import { MemberCard, ProfileQr } from "./MemberCard";
 import styles from "./member-card-screen.module.css";
 
 /**
- * "Moja članska kartica" (board "Članske kartice", phone screen): the member's own card for the
- * package the account holds, front or back, the facts printed on it, a large QR code and a way to
- * share the public profile it leads to. Nothing here orders a physical card or charges anything.
+ * "Članska kartica" as in the Play app: the member's own card in the membership's metal, the QR
+ * code that opens the public profile, sharing it and its visibility; below, the card's other side
+ * and the facts printed on it. Nothing here orders a physical card or charges anything.
  */
 export function MemberCardScreen({
   card,
@@ -65,9 +65,14 @@ export function MemberCardScreen({
     { label: memberCardTexts.since, value: String(card.sinceYear) },
   ];
   return (
-    <div className={rowStyles.screen}>
-      <ScreenBar title={t(memberCardTexts.title)} backHref="/nalog" backLabel={t("Moj profil")} />
-      <p className={rowStyles.lead}>{t(memberCardTexts.lead)}</p>
+    <div className={`${rowStyles.screen} ${styles.screen}`}>
+      <ScreenBar
+        title={t(memberCardTexts.open)}
+        backHref="/nalog"
+        backLabel={t("Moj profil")}
+        largeTitle={false}
+      />
+      <h1 className={`${rowStyles.large} ${styles.title}`}>{t(memberCardTexts.open)}</h1>
 
       <div className={styles.stage} id={`${switchId}-card`}>
         <MemberCard
@@ -80,11 +85,43 @@ export function MemberCardScreen({
           profileUrl={profileUrl}
           side={side}
           size="lg"
+          metal
           t={t}
         />
       </div>
 
-      <div className={rowStyles.segment}>
+      <button
+        type="button"
+        className={styles.qr}
+        aria-label={t(memberCardTexts.showQr)}
+        onClick={() => setQrOpen(true)}
+      >
+        <ProfileQr url={profileUrl} label={t(memberCardTexts.qrLabel)} rounded />
+      </button>
+      {card.profilePublic ? (
+        <p className={styles.hint}>{t(memberCardTexts.lead)}</p>
+      ) : (
+        <p className={`${styles.hint} ${styles.warning}`}>
+          {t(memberCardTexts.privateProfile)}{" "}
+          <Link href="/nalog/vidljivost">{t(memberCardTexts.makePublic)}</Link>
+        </p>
+      )}
+
+      <div className={`${rowStyles.actions} ${styles.actions}`}>
+        <button type="button" className="button" onClick={share}>
+          <Icon name="share" />
+          {t(memberCardTexts.share)}
+        </button>
+        <Link href="/nalog/vidljivost" className="button">
+          <Icon name="lock" />
+          {t("Vidljivost")}
+        </Link>
+      </div>
+      <p role="status" className={styles.status}>
+        {status}
+      </p>
+
+      <div className={`${rowStyles.segment} ${styles.sides}`}>
         {(["front", "back"] as const).map((value) => (
           <button
             key={value}
@@ -112,28 +149,6 @@ export function MemberCardScreen({
         />
       </RowGroup>
 
-      <div className={`${rowStyles.actions} ${styles.actions}`}>
-        <button type="button" className="button button-primary" onClick={() => setQrOpen(true)}>
-          <Icon name="qr" />
-          {t(memberCardTexts.showQr)}
-        </button>
-        <button type="button" className="button" onClick={share}>
-          <Icon name="share" />
-          {t(memberCardTexts.share)}
-        </button>
-      </div>
-      <p role="status" className={styles.status}>
-        {status}
-      </p>
-
-      {!card.profilePublic && (
-        <p className={`${rowStyles.infoCard} ${styles.warning}`}>
-          <span>
-            {t(memberCardTexts.privateProfile)}{" "}
-            <Link href="/nalog/vidljivost">{t(memberCardTexts.makePublic)}</Link>
-          </span>
-        </p>
-      )}
       <p className={rowStyles.footnote}>{t(memberCardTexts.digitalNote)}</p>
 
       <Sheet
@@ -148,6 +163,7 @@ export function MemberCardScreen({
               className={styles.bigQr}
               url={profileUrl}
               label={t(memberCardTexts.qrLabel)}
+              rounded
             />
           )}
           <p>{t(memberCardTexts.backHint)}</p>

@@ -5,7 +5,6 @@ import { bookingMoney } from "../../lib/booking";
 import { type BusinessMediaAsset, businessMediaUrl } from "../../lib/business-media";
 import type { RentalVehicle } from "../../lib/rentals";
 import type { StayUnit } from "../../lib/stays";
-import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
 import { rowStyles } from "../ui/Rows";
 import { unitFacts, vehicleFacts } from "./offer-facts";
@@ -47,8 +46,8 @@ export function OfferList({
         photo: car.photoSlot,
       }));
   return (
-    <div data-design="offer-list">
-      <h2 className={styles.heading}>{stays ? t("Smještaj") : t("Najam vozila")}</h2>
+    <div className={styles.onPage} data-design="offer-list">
+      <h2 className={styles.heading}>{stays ? t("Sobe i apartmani") : t("Vozila")}</h2>
       <div className={`${rowStyles.card} ${styles.cards}`}>
         {items.map((item) => {
           const photo = photos.find((image) => image.slot === item.photo);
@@ -59,8 +58,8 @@ export function OfferList({
               href={`/djelatnosti/${businessId}/ponuda?vrsta=${stays ? "smjestaj" : "vozila"}&stavka=${item.id}`}
               prefetch={false}
             >
-              <span className={styles.thumb} aria-hidden="true">
-                {photo ? (
+              {photo && (
+                <span className={styles.thumb} aria-hidden="true">
                   <Image
                     src={businessMediaUrl(businessId, photo, "public")}
                     width={56}
@@ -68,10 +67,8 @@ export function OfferList({
                     alt=""
                     unoptimized
                   />
-                ) : (
-                  <Icon name={stays ? "bed" : "car"} />
-                )}
-              </span>
+                </span>
+              )}
               <span className={styles.name}>
                 <strong dir="auto">{item.title}</strong>
                 <span>{item.facts}</span>

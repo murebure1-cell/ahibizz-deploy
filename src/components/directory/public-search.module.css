@@ -23,13 +23,28 @@
 }
 
 /* The bar: what to find, and one button that opens the filters (iPhone look, drawing "search"). */
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+  padding-inline-start: var(--space-1);
+}
 .title {
-  margin: 0 0 var(--space-4);
-  padding-inline: var(--space-1);
-  font-size: var(--fs-title);
-  line-height: var(--lh-title);
+  min-width: 0;
+  margin: 0;
+  font-size: var(--fs-display);
+  line-height: var(--lh-display);
   font-weight: var(--fw-heavy);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
+}
+/* On the phone the city and the map stand beside the title and the field, as in the Play app. */
+.cityPill,
+.round,
+.mapButton,
+.where {
+  display: none;
 }
 .form {
   display: grid;
@@ -518,40 +533,28 @@ legend.groupTitle {
   font-size: 14px;
   color: var(--ui-muted);
 }
-/* The results as one grouped list (drawing "search"): a photo tile, then the words, then the heart. */
+/* The results as the Play app's cards (ResultCard): the photo, then the words, the heart by the name. */
 .list {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-surface);
-  box-shadow: var(--ui-list-lift);
+  display: grid;
+  gap: var(--space-3);
 }
 .result {
   position: relative;
-  display: flex;
-  align-items: center;
-}
-.result + .result::before {
-  position: absolute;
-  top: 0;
-  inset-inline: 92px 0;
-  height: 1px;
-  background: var(--ui-line);
-  content: "";
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
 }
 .resultLink {
   display: flex;
-  flex: 1;
   align-items: center;
   gap: 14px;
   min-width: 0;
-  padding: 10px 0 10px 14px;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 10px;
+  border-radius: inherit;
   color: var(--ui-text);
   transition: background-color var(--motion-fast) var(--ease-out);
-}
-:global([dir="rtl"]) .resultLink {
-  padding: 10px 14px 10px 0;
 }
 .resultLink:active {
   background: var(--ui-surface-hover);
@@ -565,11 +568,20 @@ legend.groupTitle {
   display: grid;
   flex: none;
   place-items: center;
-  width: 64px;
-  height: 64px;
+  width: 104px;
+  height: 104px;
   overflow: hidden;
   border-radius: var(--ui-radius-md);
   background: var(--ui-surface-soft);
+}
+.thumb .thumbEmpty {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+}
+.thumb .thumbEmpty svg {
+  width: 44px;
+  height: 44px;
 }
 .thumb img {
   object-fit: cover;
@@ -578,7 +590,7 @@ legend.groupTitle {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   min-width: 0;
 }
 .resultTitle {
@@ -586,9 +598,11 @@ legend.groupTitle {
   align-items: center;
   gap: 6px;
   min-width: 0;
-  font-size: var(--fs-card);
-  line-height: var(--lh-card);
-  font-weight: var(--fw-bold);
+  /* Clear of the heart. */
+  margin-inline-end: 38px;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: var(--fw-heavy);
   overflow-wrap: anywhere;
 }
 .resultSub {
@@ -597,6 +611,7 @@ legend.groupTitle {
   font-size: var(--fs-meta);
   line-height: var(--lh-meta);
   font-weight: var(--fw-semibold);
+  text-align: start;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -615,23 +630,37 @@ legend.groupTitle {
 .resultDistance {
   color: var(--ui-muted);
 }
-.resultMarks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) 6px;
-  margin-top: 2px;
+.resultSponsored {
   color: var(--ui-muted);
   font-size: var(--fs-label);
   line-height: var(--lh-label);
-  font-weight: var(--fw-semibold);
-}
-.resultMarks > span:not(:first-child)::before {
-  margin-inline-end: 6px;
-  content: "·";
-}
-.resultMarks [data-mark="sponsored"] {
-  color: var(--ui-text);
   font-weight: var(--fw-bold);
+}
+.resultSponsored:not(:first-child) {
+  margin-inline-start: auto;
+}
+.resultMarks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  color: var(--ui-text-secondary);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-bold);
+}
+.resultMarks > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 22px;
+  box-sizing: border-box;
+  padding: 0 9px;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-surface-soft);
+}
+.resultMarks > span:empty,
+.resultMarks:not(:has(> :not(:empty))) {
+  display: none;
 }
 .resultMarks strong {
   color: var(--ui-accent-text);
@@ -640,17 +669,201 @@ legend.groupTitle {
   color: var(--ui-gold);
 }
 .resultFavorite {
-  display: grid;
-  flex: none;
-  place-items: center;
-  padding-inline: 4px 8px;
+  position: absolute;
+  top: 2px;
+  inset-inline-end: 4px;
+}
+/* The plain heart of the Play app's card: no circle behind it. */
+.resultFavorite :is(a, button)[data-compact="true"] {
+  border-color: transparent;
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+@media (max-width: 760px) {
+  /* The app's tab screen: its own title, without the site's bar. */
+  :global(body):has(.page) :global(.site-header) {
+    display: none;
+  }
+  .page {
+    padding-top: max(var(--space-2), env(safe-area-inset-top, 0px));
+  }
+  .head {
+    min-height: var(--tap);
+    margin-bottom: var(--space-3);
+  }
+  .title {
+    font-size: calc(var(--fs-display) - 2px);
+  }
+  .round,
+  .mapButton {
+    display: grid;
+    flex: none;
+    place-items: center;
+    color: var(--ui-text);
+    background: var(--ui-surface);
+    box-shadow: var(--ui-list-lift);
+    transition: scale var(--motion-press) var(--ease-out);
+  }
+  .round {
+    width: var(--tap);
+    height: var(--tap);
+    margin-inline-end: -4px;
+    border-radius: 50%;
+    color: var(--ui-accent-text);
+  }
+  .round:active,
+  .mapButton:active,
+  .cityPill:active {
+    scale: 0.96;
+  }
+  .form .round svg,
+  .form .mapButton svg {
+    width: 20px;
+    height: 20px;
+  }
+  .cityPill {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-1);
+    max-width: 170px;
+    height: 36px;
+    padding-inline: var(--space-3);
+    border: 0;
+    border-radius: var(--ui-radius-pill);
+    background: var(--ui-surface);
+    box-shadow: var(--ui-list-lift);
+    color: var(--ui-text);
+    font: inherit;
+    font-size: var(--fs-meta);
+    line-height: var(--lh-meta);
+    font-weight: var(--fw-bold);
+    transition: scale var(--motion-press) var(--ease-out);
+  }
+  .form .cityPill svg {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    color: var(--ui-accent-text);
+  }
+  .cityPill span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .bar {
+    gap: 10px;
+  }
+  .field,
+  .filterToggle,
+  .mapButton {
+    height: 48px;
+    border-radius: 14px;
+  }
+  .field,
+  .filterToggle {
+    background: var(--ui-surface);
+  }
+  .filterToggle,
+  .mapButton {
+    width: 48px;
+    color: var(--ui-text);
+  }
+  /* Both stand above now: the city beside the title, the map beside the field. */
+  .cityFilter,
+  .viewSwitch {
+    display: none;
+  }
+  .chip {
+    height: 38px;
+    padding-inline: 14px;
+    font-size: var(--fs-meta);
+    line-height: var(--lh-meta);
+  }
+  .chips {
+    padding-top: var(--space-3);
+  }
+  .resultsHeading {
+    margin: var(--space-3) 0;
+    padding-inline: var(--space-1);
+  }
+
+  /* Nothing asked for yet: the field, the city's line and the categories. */
+  .form[data-start] :is(.filterToggle, .chips),
+  .page[data-start] .results {
+    display: none;
+  }
+  .form[data-start] .field {
+    height: var(--tap);
+    border-radius: var(--ui-radius-sm);
+    background: var(--ui-surface-soft);
+  }
+  .form[data-start] .field input {
+    font-weight: var(--fw-medium);
+  }
+  .where {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: 14px var(--space-1) var(--space-3);
+    color: var(--ui-muted);
+    font-size: 14px;
+    line-height: 18px;
+    font-weight: var(--fw-semibold);
+  }
+  .where button {
+    flex: none;
+    margin: -13px 0;
+    padding: 13px 0;
+    border: 0;
+    background: transparent;
+    color: var(--ui-accent-text);
+    font: inherit;
+    font-weight: var(--fw-bold);
+  }
+}
+.tiles {
+  display: none;
+}
+@media (max-width: 760px) {
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+.tile {
+  height: 158px;
+}
+.tile small {
+  display: block;
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-semibold);
+}
+.all {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: 50px;
+  border-radius: 14px;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+  color: var(--ui-accent-text);
+  font-size: var(--fs-card);
+  font-weight: var(--fw-bold);
+}
+.all svg {
+  width: 16px;
+  height: 16px;
 }
 
 @media (min-width: 761px) {
-  .title {
-    font-size: var(--fs-display);
-    line-height: var(--lh-display);
-  }
   .chips {
     flex-wrap: wrap;
     margin-inline: 0;
@@ -658,7 +871,7 @@ legend.groupTitle {
     overflow: visible;
   }
   .list {
-    max-width: 880px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
   }
 }
 

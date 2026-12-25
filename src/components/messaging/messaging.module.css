@@ -78,38 +78,48 @@
   font-weight: var(--fw-heavy);
   letter-spacing: -0.02em;
 }
+/* On the phone the large title of the Play app. */
+@media (max-width: 760px) {
+  .inboxTitle h1 {
+    font-size: var(--fs-display);
+    line-height: 41px;
+    letter-spacing: -0.03em;
+  }
+}
 .inboxTitle > div {
   display: flex;
   align-items: center;
   gap: 8px;
 }
-.unreadTotal {
-  color: var(--ui-accent-text);
-  font-size: var(--fs-meta);
-  line-height: var(--lh-meta);
-  font-weight: var(--fw-bold);
-  white-space: nowrap;
+/* The search and "Nepročitani" in one row, as in the Play app; turned on it is the page inverted. */
+.findRow {
+  display: flex;
+  gap: var(--space-2);
+  min-width: 0;
 }
-/* Only the unread ones: a small pill beside the title, accent when on. */
-.inboxTitle .unreadToggle {
+.findRow > .searchField {
+  flex: 1;
+}
+.findRow > .unreadToggle {
   flex: none;
-  height: 32px;
+  height: var(--tap);
   padding: 0 var(--space-3);
   border: 0;
-  border-radius: var(--ui-radius-pill);
-  background: var(--ui-meko);
-  color: var(--ui-accent-text);
-  font-size: var(--fs-label);
-  line-height: var(--lh-label);
+  border-radius: 13px;
+  background: var(--ui-input);
+  box-shadow: var(--ui-list-lift);
+  color: var(--ui-text);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
   font-weight: var(--fw-bold);
   white-space: nowrap;
   transition:
     background-color var(--motion-fast) var(--ease-out),
     color var(--motion-fast) var(--ease-out);
 }
-.inboxTitle .unreadToggle[aria-pressed="true"] {
-  background: var(--ui-accent);
-  color: var(--ui-on-accent);
+.findRow > .unreadToggle[aria-pressed="true"] {
+  background: var(--ui-text);
+  color: var(--ui-page);
 }
 .sectionLabel {
   color: var(--muted);
@@ -118,6 +128,7 @@
 }
 /* The round buttons of this screen: refresh, the way back, the menu of a conversation. */
 .refresh,
+.compose,
 .back,
 .conversationMenu summary {
   display: grid;
@@ -133,6 +144,7 @@
   transition: scale var(--motion-press) var(--ease-out);
 }
 .refresh:active,
+.compose:active,
 .back:active,
 .conversationMenu summary:active {
   scale: 0.94;
@@ -210,15 +222,28 @@
   line-height: 18px;
   font-weight: var(--fw-bold);
 }
-/* Unread customer messages wait under "Moje djelatnosti". */
-.waitingDot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-inline-start: 6px;
-  border-radius: 50%;
+/* How many conversations wait in an inbox. */
+.pills.pills > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.waiting,
+.unread {
+  display: grid;
+  place-items: center;
+  flex: none;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--ui-radius-pill);
   background: var(--ui-accent);
-  vertical-align: middle;
+  color: var(--ui-on-accent);
+  font-size: var(--fs-label);
+  line-height: 1;
+  font-weight: var(--fw-heavy);
+  font-variant-numeric: tabular-nums;
 }
 
 .threadList {
@@ -270,7 +295,7 @@
 .thread:focus-visible {
   outline-offset: -2px;
 }
-/* A picture in a soft accent circle: a person's initials, a business's sign. */
+/* A picture in a soft circle: a person's initials, a business's sign. */
 .avatar {
   display: grid;
   place-items: center;
@@ -279,8 +304,8 @@
   flex: none;
   overflow: hidden;
   border-radius: 50%;
-  background: var(--ui-accent-soft);
-  color: var(--ui-accent-text);
+  background: var(--ui-meko);
+  color: var(--ui-text);
   font-size: var(--fs-card);
   line-height: 22px;
   font-weight: var(--fw-heavy);
@@ -319,7 +344,7 @@
 .unreadThread .threadPreview {
   color: var(--ui-text-secondary);
 }
-/* The time level with the name, the unread dot level with the last message. */
+/* The time level with the name, the number of unread ones level with the last message. */
 .threadMeta {
   display: flex;
   flex-direction: column;
@@ -340,14 +365,11 @@
 .unreadThread .threadMeta time {
   color: var(--ui-accent-text);
 }
-.unread {
+.threadMeta .unread {
   position: relative;
-  flex: none;
-  width: 10px;
-  height: 10px;
-  margin-top: 4px;
-  border-radius: 50%;
-  background: var(--ui-accent);
+  min-width: 22px;
+  height: 22px;
+  padding: 0 7px;
 }
 .listEmpty,
 .welcome,
@@ -1016,7 +1038,7 @@
     display: flex;
   }
   :global(main[data-account-pane="messages"]) .inboxHeader {
-    padding-block-start: calc(52px + env(safe-area-inset-top, 0px));
+    padding-block-start: max(var(--space-3), env(safe-area-inset-top, 0px));
     padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
   }
   /* Pulling the list down refreshes it here, so the button is not needed. */
@@ -1033,6 +1055,20 @@
     padding-block-start: max(var(--space-1), env(safe-area-inset-top));
     padding-inline: max(var(--space-2), env(safe-area-inset-left))
       max(var(--space-2), env(safe-area-inset-right));
+  }
+  /* As in the Play app: the picture over the name, in the middle of the bar. */
+  :global(main[data-account-pane="messages"]) .conversationIdentity {
+    flex-direction: column;
+    gap: 2px;
+  }
+  :global(main[data-account-pane="messages"]) .conversationTitle {
+    flex: none;
+    max-width: 100%;
+    text-align: center;
+  }
+  :global(main[data-account-pane="messages"]) .conversationTitle h2 {
+    font-size: var(--fs-meta);
+    line-height: 17px;
   }
   :global(main[data-account-pane="messages"]) :is(.composer, .composerInfo, .contactBar) {
     padding-block-end: max(var(--space-3), env(safe-area-inset-bottom));

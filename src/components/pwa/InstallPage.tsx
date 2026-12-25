@@ -64,9 +64,9 @@ export function InstallPage({ backHref, backLabel }: { backHref: string; backLab
         <>
           {/* As drawn (DodatnoApp, 2026-12-16): where it installs, then the iPhone's taps. */}
           <RowGroup>
-            <Row icon="phone" title="Android" sub={t("Chrome → meni → Instaliraj aplikaciju")} />
+            <Row icon="mobile" title="Android" sub={t("Chrome → meni → Instaliraj aplikaciju")} />
             <Row
-              icon="phone"
+              icon="mobile"
               title="iPhone"
               sub={t("Safari → Podijeli → Dodaj na početni ekran")}
             />

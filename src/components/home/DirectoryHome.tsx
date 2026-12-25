@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { homeCategories, homePlace } from "../../lib/home";
+import { bestRated } from "../../lib/home-cards";
 import { msg, type Translate } from "../../lib/i18n/translate";
 import {
   type DirectoryCategory,
@@ -13,15 +14,19 @@ import { readHomeFeatured } from "../../server/home-featured";
 import { homeFreeSlot } from "../../server/home-free-slot";
 import { readHomePerson } from "../../server/home-web";
 import { getTranslator } from "../../server/i18n";
+import { readLiveTotals } from "../../server/live-totals";
 import { listPublicReels } from "../../server/reels/service";
 import { currentReelViewer } from "../../server/reels/viewer";
 import { readPublishedDesign } from "../../server/visual-design-store";
 import { DirectoryResultCard } from "../directory/DirectoryResultCard";
-import { HomeMapBanner } from "../map/HomeMapBanner";
+import { LiveHome } from "../live/LiveHome";
+import { HomeBusinessSlide } from "./HomeBusinessSlide";
 import { HomeCategories } from "./HomeCategories";
 import { HomeCategoryRow } from "./HomeCategoryRow";
+import { HomeGlobe } from "./HomeGlobe";
 import { HomeNearbyControl, HomeNearbyProvider, HomeNearbyResults } from "./HomeNearby";
 import { HomeReelCircles } from "./HomeReelCircles";
+import { HomeSlides } from "./HomeSlides";
 import { HomeSponsoredSlot } from "./HomeSponsoredSlot";
 import {
   HomeBusinessRail,
@@ -29,7 +34,7 @@ import {
   HomeNearbySection,
   HomeSurface,
 } from "./HomeSurface";
-import homeStyles from "./home.module.css";
+import slides from "./home-slides.module.css";
 import { HomePhoneDot, HomePhoneDotPending } from "./web/HomePhoneDot";
 import { HomeWeb } from "./web/HomeWeb";
 
@@ -50,22 +55,28 @@ const rowTitles: Record<HomeRowKey, string> = {
   forHome: msg("Sve za dom"),
 };
 
+/** The main categories that have a business here; all of them while the counts are unknown. */
 async function HomeDirectoryCategories({
   data,
+  counts,
   place,
   title,
   t,
 }: {
   data: Categories;
+  counts: Counts;
   place: string;
   title?: string;
   t: Translate;
 }) {
+  const [categories, counted] = await Promise.all([data, counts]);
   return (
     <HomeCategories
       t={t}
       title={title}
-      categories={homeCategories((await data) ?? [], place)}
+      categories={homeCategories(categories ?? [], place).filter(
+        ({ id }) => !counted?.total || counted.byCategory.has(id),
+      )}
       allHref={place ? `/kategorije?${new URLSearchParams({ mjesto: place })}` : "/kategorije"}
     />
   );
@@ -165,43 +176,43 @@ async function HomeNewestListings({
   );
 }
 
-/**
- * "Istaknute djelatnosti": only the businesses the administration chose (owner 2026-12-01),
- * never a paid promotion or a package; with none chosen the block is left out. Being chosen
- * is no verification and grants no mark.
- */
-async function HomeFeaturedListings({
+/** Up to three of the best rated with a photograph, as in the Play app; never the chosen ones. */
+async function HomeBestRated({
   data,
+  chosen,
   classification,
-  title,
   t,
 }: {
-  data: Featured;
+  data: Listings;
+  chosen: Featured;
   classification: Categories;
-  title: string;
   t: Translate;
 }) {
-  const [businesses, categories] = await Promise.all([data, classification]);
-  if (!businesses?.length) return null;
-  const views = businesses.map((business) => publicBusinessView(business, categories ?? []));
+  const [businesses, taken, categories] = await Promise.all([data, chosen, classification]);
+  const best = bestRated(
+    (businesses ?? [])
+      .filter((business) => !taken?.some(({ id }) => id === business.id))
+      .map((business) => publicBusinessView(business, categories ?? [])),
+  );
+  if (!best.length) return null;
   return (
-    // The phone's markup as before: the quiet line is drawn from 1000px only, where the web home
-    // (web/HomeWeb.tsx) stands in place of this section.
-    <HomeListingsSection
-      kind="featured"
-      title={title}
-      sub={t("Izdvojila administracija AhiBizza")}
-      t={t}
+    <section
+      className={`${slides.banner} ${slides.best}`}
+      aria-label={t("Najbolje ocijenjeno")}
+      data-design="home-featured"
     >
-      <div className={homeStyles.phoneOnly}>
-        <HomeBusinessRail
-          label={title}
-          cards={views.map((business) => (
-            <DirectoryResultCard key={business.id} business={business} compact />
-          ))}
-        />
-      </div>
-    </HomeListingsSection>
+      <HomeSlides>
+        {best.map((business) => (
+          <HomeBusinessSlide
+            key={business.id}
+            business={business}
+            tag={t("Najbolje ocijenjeno")}
+            icon="star"
+            t={t}
+          />
+        ))}
+      </HomeSlides>
+    </section>
   );
 }
 
@@ -220,25 +231,19 @@ async function HomeLocalDirectory({
 }) {
   const [businesses, categories] = await Promise.all([data, classification]);
   return (
-    <>
-      <HomeNearbyProvider
-        key={place}
-        categories={categories ?? []}
-        initialBusinesses={(businesses ?? []).map((business) =>
-          publicBusinessView(business, categories ?? []),
-        )}
-        available={place ? businesses !== null : categories !== null}
-        place={place}
-      >
-        <HomeNearbySection title={title} mapLabel={mapLabel} control={<HomeNearbyControl />}>
-          <HomeNearbyResults exampleId={homeExampleId} />
-        </HomeNearbySection>
-      </HomeNearbyProvider>
-      {/* A box of its own, as before, so the phone's section spacing stays as it was. */}
-      <div className={homeStyles.phoneOnly}>
-        <HomeMapBanner />
-      </div>
-    </>
+    <HomeNearbyProvider
+      key={place}
+      categories={categories ?? []}
+      initialBusinesses={(businesses ?? []).map((business) =>
+        publicBusinessView(business, categories ?? []),
+      )}
+      available={businesses !== null}
+      place={place}
+    >
+      <HomeNearbySection title={title} mapLabel={mapLabel} control={<HomeNearbyControl />}>
+        <HomeNearbyResults exampleId={homeExampleId} />
+      </HomeNearbySection>
+    </HomeNearbyProvider>
   );
 }
 
@@ -285,18 +290,29 @@ export async function DirectoryHome({ mjesto }: { mjesto?: string | string[] }) 
       .catch(() => null);
     return { place: city, businesses };
   });
-  const local: Listings = place ? near.then(({ businesses }) => businesses) : Promise.resolve(null);
+  // The phone's "U blizini" reads the chosen place, else everything, until the location is known.
+  const local: Listings = place
+    ? near.then(({ businesses }) => businesses)
+    : viewer.then(
+        (blockViewer) =>
+          service
+            ?.listPublic({}, false, blockViewer)
+            .then((value) => value.items)
+            .catch(() => null) ?? null,
+        () => null,
+      );
   const newest: Listings = viewer.then((blockViewer) =>
     service ? service.homeNewest(blockViewer).catch(() => null) : null,
   );
   const reels = viewer.then((blockViewer) =>
     listPublicReels(null, 6, 0, blockViewer).catch(() => null),
   );
+  const live = readLiveTotals();
   const titles = design.sectionTitles ?? {};
   const lastRow = design.homeOrder.findLast((id) =>
     (homeRowKeys as readonly string[]).includes(id),
   );
-  const nearbyTitle = t(titles.nearby || msg("U blizini"));
+  const nearbyTitle = [t(titles.nearby || msg("U blizini")), place].filter(Boolean).join(" · ");
   return (
     <>
       <HomeSurface
@@ -305,10 +321,14 @@ export async function DirectoryHome({ mjesto }: { mjesto?: string | string[] }) 
         searchAction="/pretraga"
         placeField="mjesto"
         place={place}
-        phoneTop={
-          <Suspense fallback={<HomePhoneDotPending />}>
-            <PhoneDot person={person} />
-          </Suspense>
+        live={<LiveHome totals={live} />}
+        phoneMiddle={
+          <>
+            <Suspense fallback={<HomePhoneDotPending />}>
+              <PhoneDot person={person} />
+            </Suspense>
+            <HomeGlobe t={t} />
+          </>
         }
         web={
           <HomeWeb
@@ -321,6 +341,7 @@ export async function DirectoryHome({ mjesto }: { mjesto?: string | string[] }) 
             newest={newest}
             reels={reels}
             near={near}
+            live={<LiveHome totals={live} />}
           />
         }
         discovery={
@@ -348,13 +369,20 @@ export async function DirectoryHome({ mjesto }: { mjesto?: string | string[] }) 
           ),
           sponsored: (
             <Suspense fallback={null}>
-              <HomeSponsoredSlot city={near.then((found) => found.place)} />
+              <HomeSponsoredSlot
+                city={near.then((found) => found.place)}
+                featured={Promise.all([featured, classification]).then(
+                  ([chosen, categories]) =>
+                    chosen?.map((business) => publicBusinessView(business, categories ?? [])) ?? [],
+                )}
+              />
             </Suspense>
           ),
           categories: (
             <Suspense fallback={null}>
               <HomeDirectoryCategories
                 data={classification}
+                counts={counts}
                 place={place}
                 title={titles.categories ? t(titles.categories) : undefined}
                 t={t}
@@ -363,12 +391,7 @@ export async function DirectoryHome({ mjesto }: { mjesto?: string | string[] }) 
           ),
           featured: (
             <Suspense fallback={null}>
-              <HomeFeaturedListings
-                data={featured}
-                classification={classification}
-                title={t(titles.featured || msg("Istaknute djelatnosti"))}
-                t={t}
-              />
+              <HomeBestRated data={local} chosen={featured} classification={classification} t={t} />
             </Suspense>
           ),
           newest: (
