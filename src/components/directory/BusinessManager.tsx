@@ -1535,6 +1535,7 @@ export function BusinessManager({
                 <button
                   type="button"
                   className={rowStyles.barAction}
+                  data-accent=""
                   aria-label={t("Dodaj djelatnost")}
                   disabled={locked || loading || categories.length === 0}
                   onClick={openNew}
