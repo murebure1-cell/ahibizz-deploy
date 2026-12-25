@@ -119,22 +119,31 @@
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
+/* On the phone the large title of the Play app (ScreenHeader): 34 px, tight. */
+@media (max-width: 760px) {
+  .large {
+    padding-top: 2px;
+    font-size: var(--fs-display);
+    line-height: 41px;
+    letter-spacing: -0.03em;
+  }
+}
 .back {
   display: inline-flex;
   align-items: center;
   justify-self: start;
   gap: 2px;
   min-width: 0;
-  max-width: 140px;
+  max-width: 200px;
   height: var(--tap);
   padding: 0 10px 0 2px;
   border: 0;
   border-radius: var(--ui-radius-sm);
   background: transparent;
   color: var(--ui-accent-text);
-  font-size: var(--fs-card);
-  line-height: var(--lh-card);
-  font-weight: var(--fw-semibold);
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: var(--fw-medium);
   text-decoration: none;
   white-space: nowrap;
   transition:
@@ -153,9 +162,8 @@
 }
 .back svg {
   flex: none;
-  width: 20px;
-  height: 20px;
-  stroke-width: 2.2;
+  width: 24px;
+  height: 24px;
   transform: rotate(180deg);
 }
 :global([dir="rtl"]) .back svg {
@@ -237,17 +245,13 @@
   opacity: 0.55;
   cursor: default;
 }
-/* The icon in a soft accent tile (30 px, radius 9, glyph 17 px). */
+/* The icon as in the Play app: 24 px in the row's own ink with a soft fill, no tile behind it. */
 .icon {
+  --icon-soft: 0.2;
   flex: none;
-  box-sizing: border-box;
-  width: 30px;
-  height: 30px;
-  padding: 6.5px;
-  border-radius: 9px;
-  background: var(--ui-accent-soft);
-  stroke-width: 2;
-  color: var(--ui-accent-text);
+  width: 24px;
+  height: 24px;
+  margin-inline: 2px;
 }
 .text {
   display: flex;
@@ -263,9 +267,6 @@
 }
 .row[data-tone="danger"] :is(.title, .icon) {
   color: var(--ui-danger);
-}
-.row[data-tone="danger"] .icon {
-  background: transparent;
 }
 .sub {
   margin-top: 2px;
@@ -291,7 +292,6 @@
   flex: none;
   width: 16px;
   height: 16px;
-  stroke-width: 2.4;
   color: var(--ui-muted);
   opacity: 0.7;
 }

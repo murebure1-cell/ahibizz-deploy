@@ -78,6 +78,14 @@
   font-weight: var(--fw-heavy);
   letter-spacing: -0.02em;
 }
+/* On the phone the large title of the Play app. */
+@media (max-width: 760px) {
+  .inboxTitle h1 {
+    font-size: var(--fs-display);
+    line-height: 41px;
+    letter-spacing: -0.03em;
+  }
+}
 .inboxTitle > div {
   display: flex;
   align-items: center;
@@ -279,8 +287,8 @@
   flex: none;
   overflow: hidden;
   border-radius: 50%;
-  background: var(--ui-accent-soft);
-  color: var(--ui-accent-text);
+  background: var(--ui-meko);
+  color: var(--ui-text);
   font-size: var(--fs-card);
   line-height: 22px;
   font-weight: var(--fw-heavy);

@@ -918,8 +918,8 @@
 .workspace[data-in-account] .avatar {
   width: 44px;
   height: 44px;
-  background: var(--ui-accent-soft);
-  color: var(--ui-accent-text);
+  background: var(--ui-meko);
+  color: var(--ui-text);
   font-size: var(--fs-card);
   font-weight: var(--fw-heavy);
 }
@@ -1048,8 +1048,8 @@
 .workspace[data-people] .avatar {
   width: 44px;
   height: 44px;
-  background: var(--ui-accent-soft);
-  color: var(--ui-accent-text);
+  background: var(--ui-meko);
+  color: var(--ui-text);
   font-size: var(--fs-body);
   font-weight: var(--fw-heavy);
 }
