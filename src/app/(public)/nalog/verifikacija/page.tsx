@@ -69,42 +69,55 @@ export default async function VerificationPage({
             <strong>
               {own.verified
                 ? t("Tvoj profil je verifikovan.")
-                : t("Tvoj profil još nije verifikovan.")}
+                : own.open
+                  ? t("Tvoj profil još nije verifikovan.")
+                  : t("Verifikacija je još u izradi.")}
             </strong>
             <p>
-              {t("Oznaka pokazuje da je administracija ručno provjerila ko stoji iza profila.")}
+              {own.verified || own.open
+                ? t("Oznaka pokazuje da je administracija ručno provjerila ko stoji iza profila.")
+                : t("Uskoro ćeš ovdje moći zatražiti provjeru profila.")}
             </p>
           </div>
-          <RowGroup title={t("Šta se provjerava")}>
-            <Row
-              icon="mail"
-              title={t("Email")}
-              sub={own.emailVerified ? t("Potvrđen") : t("Nije potvrđen")}
-            />
-            <Row
-              icon="user"
-              title={t("Identitet")}
-              sub={t("Da si osoba za koju se predstavljaš")}
-            />
-            {own.businesses > 0 && (
-              <Row
-                icon="shop"
-                title={t("Vlasništvo djelatnosti")}
-                sub={t("Ako imaš djelatnost, da je zaista tvoja")}
-              />
-            )}
-          </RowGroup>
-          <p className={styles.note}>
-            {t(
-              "Administracija ti se javlja i dogovara provjeru. Oznaka se ne kupuje i ne dolazi s članarinom.",
-            )}
-          </p>
-          {own.state === "waiting" && (
+          {!own.open && own.state === "waiting" && (
+            <p role="status" className={styles.feedback}>
+              {t("Tvoj zahtjev je sačuvan. Ne moraš ga slati ponovo.")}
+            </p>
+          )}
+          {(own.verified || own.open) && (
+            <>
+              <RowGroup title={t("Šta se provjerava")}>
+                <Row
+                  icon="mail"
+                  title={t("Email")}
+                  sub={own.emailVerified ? t("Potvrđen") : t("Nije potvrđen")}
+                />
+                <Row
+                  icon="user"
+                  title={t("Identitet")}
+                  sub={t("Da si osoba za koju se predstavljaš")}
+                />
+                {own.businesses > 0 && (
+                  <Row
+                    icon="shop"
+                    title={t("Vlasništvo djelatnosti")}
+                    sub={t("Ako imaš djelatnost, da je zaista tvoja")}
+                  />
+                )}
+              </RowGroup>
+              <p className={styles.note}>
+                {t(
+                  "Administracija ti se javlja i dogovara provjeru. Oznaka se ne kupuje i ne dolazi s članarinom.",
+                )}
+              </p>
+            </>
+          )}
+          {own.open && own.state === "waiting" && (
             <p role="status" className={styles.feedback}>
               {t("Zahtjev je poslan. Administracija će ga pregledati.")}
             </p>
           )}
-          {own.state === "none" && (
+          {own.open && own.state === "none" && (
             <>
               {outcome === "previse" && (
                 <p role="alert" className={styles.feedback} data-kind="error">

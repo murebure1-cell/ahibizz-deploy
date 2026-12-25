@@ -123,6 +123,24 @@ export const account: Messages = {
     "ملفك الشخصي غير موثّق بعد.",
     "Profilin henüz doğrulanmadı.",
   ],
+  "Verifikacija je još u izradi.": [
+    "Verification is still in the making.",
+    "Die Verifizierung ist noch in Arbeit.",
+    "التوثيق ما زال قيد الإعداد.",
+    "Doğrulama hâlâ hazırlanıyor.",
+  ],
+  "Uskoro ćeš ovdje moći zatražiti provjeru profila.": [
+    "Soon you will be able to request a profile check here.",
+    "Bald kannst du hier die Prüfung deines Profils anfragen.",
+    "قريبًا ستتمكن من طلب التحقق من ملفك الشخصي هنا.",
+    "Yakında buradan profil kontrolü isteyebileceksin.",
+  ],
+  "Tvoj zahtjev je sačuvan. Ne moraš ga slati ponovo.": [
+    "Your request is saved. You do not need to send it again.",
+    "Deine Anfrage ist gespeichert. Du musst sie nicht erneut senden.",
+    "طلبك محفوظ. لا داعي لإرساله مرة أخرى.",
+    "İsteğin kaydedildi. Tekrar göndermen gerekmez.",
+  ],
   "Zatraži verifikaciju": [
     "Request verification",
     "Verifizierung anfragen",
