@@ -382,6 +382,11 @@
 .barAction:hover {
   background: var(--ui-meko-jace);
 }
+/* The one that makes something new is the accent, as in the Play app. */
+.barAction[data-accent] {
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+}
 .barAction:active {
   scale: 0.9;
 }

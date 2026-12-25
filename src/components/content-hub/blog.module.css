@@ -1,8 +1,8 @@
 /*
  * The blog as drawn (canvas OtkrivanjeApp "blog" and "clanak", 2026-12-14): the bar, a search
- * field, topics as chips, the featured article as a large card with a soft cover, the rest as
- * rows of one grouped card; an article opens under the bar with its topic's sign on a soft cover.
- * Articles carry no pictures, so each topic's sign stands in for one.
+ * field, the featured article as a photograph with the words over its foot, topics as chips, the
+ * rest as rows of one grouped card; an article opens with its photograph running into the page.
+ * An article without a photograph carries the quiet AhiBizz symbol, as in the Play app.
  */
 .page {
   color: var(--ui-text);
@@ -73,26 +73,26 @@
 .pills a {
   display: inline-flex;
   flex: none;
-  height: 36px;
+  height: 34px;
   align-items: center;
   gap: 6px;
-  padding: 0 15px;
+  padding: 0 13px;
   border-radius: var(--ui-radius-pill);
   background: var(--ui-surface);
   box-shadow: var(--ui-list-lift);
-  color: var(--ui-text-secondary);
-  font-size: var(--fs-label);
-  line-height: var(--lh-label);
+  color: var(--ui-text);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
   font-weight: var(--fw-bold);
   text-decoration: none;
   transition: scale var(--motion-press) var(--ease-out);
   position: relative;
 }
-/* The drawn pill is 36 px; its target reaches 44 px into the strip's padding. */
+/* The drawn pill is 34 px; its target reaches 44 px into the strip's padding. */
 .pills a::before {
   content: "";
   position: absolute;
-  inset: -4px 0;
+  inset: -5px 0;
 }
 .pills a[aria-current] {
   background: var(--ui-text);
@@ -115,7 +115,7 @@
 /* The list's name, small and quiet above it (".gh"). */
 .section h2,
 .more h2 {
-  margin: 28px var(--space-8) var(--space-2);
+  margin: 14px var(--space-8) var(--space-2);
   color: var(--ui-muted);
   font-size: var(--fs-meta);
   line-height: var(--lh-meta);
@@ -123,77 +123,83 @@
   letter-spacing: 0;
 }
 
-/* The topic's sign, drawn large on a soft cover. */
-.art {
-  display: grid;
-  place-items: center;
-  width: 120px;
-  height: 96px;
-  border: 3px solid var(--ui-accent);
-  border-radius: 14px;
-  color: var(--ui-accent);
+.photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
-.art svg {
-  width: 44px;
-  height: 44px;
-  stroke-width: 1.6;
+.mark {
+  width: 34%;
+  aspect-ratio: 1;
+  background: currentColor;
+  mask: url("/app-icons/source-mark.svg") center / contain no-repeat;
 }
 
 .featured {
-  display: block;
-  margin: 0 var(--space-4) var(--space-4);
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 200px;
+  margin: var(--space-3) var(--space-4) 0;
   overflow: hidden;
   border-radius: var(--ui-radius-xl);
-  background: var(--ui-surface);
+  background: var(--ui-ink);
   box-shadow: var(--ui-list-lift);
-  color: var(--ui-text);
+  color: var(--sponsored-text);
   text-decoration: none;
   transition: scale var(--motion-press) var(--ease-out);
+}
+.featured .mark {
+  width: 72px;
+  margin-bottom: 60px;
+  opacity: 0.1;
+}
+/* The dark foot under the words. */
+.featured::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 30%, var(--sponsored-scrim-strong));
+  content: "";
 }
 .featured:active {
   scale: 0.99;
 }
-.cover {
-  position: relative;
-  display: grid;
-  height: 170px;
-  place-items: center;
-  background: var(--ui-accent-soft);
-}
-.label {
-  position: absolute;
-  inset-block-start: var(--space-3);
-  inset-inline-start: var(--space-3);
-  display: flex;
-  align-items: center;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: var(--ui-radius-pill);
-  background: var(--ui-bar);
-  color: var(--ui-text);
-  font-size: var(--fs-label);
-  line-height: var(--lh-label);
-  font-weight: var(--fw-bold);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-}
 .featuredText {
+  position: absolute;
+  z-index: 1;
+  inset: auto var(--space-4) 14px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 14px 18px var(--space-4);
+}
+.featuredText .label {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  height: 24px;
+  margin-bottom: var(--space-2);
+  padding: 0 9px;
+  border-radius: 7px;
+  background: var(--ui-ink-accent);
+  color: var(--ui-ink);
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: var(--fw-heavy);
 }
 .featuredText strong {
+  display: -webkit-box;
+  overflow: hidden;
   font-size: var(--fs-section);
-  line-height: var(--lh-section);
+  line-height: 25px;
   font-weight: var(--fw-heavy);
   letter-spacing: -0.01em;
   overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
 }
-.featuredText span {
-  color: var(--ui-muted);
-  font-size: var(--fs-body);
-  line-height: var(--lh-body);
+.featuredText > span:last-child {
+  color: var(--sponsored-label);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
 }
 
 /* The other articles: rows of one grouped card. */
@@ -212,8 +218,8 @@
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: 14px;
-  padding: 10px 14px;
+  gap: var(--space-3);
+  padding: var(--space-3) 14px;
   color: var(--ui-text);
   text-decoration: none;
   transition: background-color var(--motion-fast) var(--ease-out);
@@ -221,7 +227,7 @@
 .row + .row::before {
   position: absolute;
   top: 0;
-  inset-inline: 92px 0;
+  inset-inline: 14px 0;
   height: 1px;
   background: var(--ui-line);
   content: "";
@@ -232,17 +238,13 @@
 .thumb {
   display: grid;
   flex: none;
-  width: 64px;
-  height: 64px;
+  width: 76px;
+  height: 76px;
+  overflow: hidden;
   place-items: center;
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-accent-soft);
-  color: var(--ui-accent-text);
-}
-.thumb svg {
-  width: 26px;
-  height: 26px;
-  stroke-width: 1.8;
+  border-radius: 14px;
+  background: var(--ui-surface-soft);
+  color: var(--ui-muted);
 }
 .rowText {
   display: flex;
@@ -252,9 +254,9 @@
   gap: 2px;
 }
 .rowText strong {
-  font-size: var(--fs-card);
-  line-height: 1.3;
-  font-weight: var(--fw-bold);
+  font-size: var(--fs-body);
+  line-height: 20px;
+  font-weight: var(--fw-heavy);
   overflow-wrap: anywhere;
 }
 .rowText > span {
@@ -266,16 +268,10 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.chevron {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  stroke-width: 2.4;
-  color: var(--ui-muted);
-  opacity: 0.7;
-}
-:global([dir="rtl"]) .chevron {
-  transform: scaleX(-1);
+.rowText .topic {
+  color: var(--ui-accent-text);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-heavy);
 }
 .note {
   margin: 0 var(--space-5);
@@ -355,58 +351,89 @@
   width: 21px;
   height: 21px;
 }
+/* The head photograph runs into the page; the title stands over its foot. */
 .hero {
+  position: relative;
   display: grid;
-  height: 190px;
-  margin: var(--space-2) var(--space-4) 0;
+  height: 290px;
+  overflow: hidden;
   place-items: center;
-  border-radius: 22px;
-  background: var(--ui-accent-soft);
+  background: var(--ui-surface-raised);
+  mask-image: linear-gradient(180deg, rgb(0 0 0) 60%, transparent);
+}
+.hero .mark {
+  width: 84px;
+  opacity: 0.08;
+}
+@media (max-width: 760px) {
+  /* The bar lies over the photograph with round controls and turns solid as the page scrolls. */
+  .article {
+    --bar: max(52px, calc(env(safe-area-inset-top, 0px) + 48px));
+  }
+  .hero {
+    margin-top: calc(-1 * var(--bar));
+  }
+  .article > [data-screen-bar] > a {
+    justify-content: center;
+    width: var(--tap);
+    margin-inline-start: var(--space-2);
+    padding: 0;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--ui-ink) 48%, transparent);
+    color: var(--ui-on-ink);
+  }
+  .article > [data-screen-bar] > a > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+  .article .barShare {
+    margin-inline-end: var(--space-2);
+    background: color-mix(in srgb, var(--ui-ink) 48%, transparent);
+    color: var(--ui-on-ink);
+  }
+}
+@media (min-width: 761px) {
+  .hero {
+    margin-inline: var(--space-4);
+    border-radius: var(--ui-radius-xl);
+  }
 }
 .body {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 18px var(--space-5) 0;
+  gap: var(--space-3);
+  position: relative;
+  margin-top: -40px;
+  padding: 0 var(--space-5);
 }
 .body h1 {
   margin: 0;
-  font-size: var(--fs-title);
-  line-height: var(--lh-title);
+  font-size: 28px;
+  line-height: 33px;
   font-weight: var(--fw-heavy);
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
-.pill {
-  width: fit-content;
-  height: 24px;
-  padding: 0 9px;
-  border-radius: var(--ui-radius-pill);
-  background: var(--ui-accent-soft);
-  color: var(--ui-accent-text);
-  font-size: var(--fs-label);
-  line-height: 24px;
-  font-weight: var(--fw-bold);
-  text-decoration: none;
-}
 .meta {
   margin: 0;
-  color: var(--ui-muted);
-  font-size: var(--fs-body);
-  line-height: var(--lh-body);
+  color: var(--ui-accent-text);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--fw-heavy);
 }
 .lead {
-  margin: var(--space-2) 0 0;
+  margin: 0;
   color: var(--ui-text-secondary);
   font-size: var(--fs-card);
-  line-height: var(--lh-card);
-  font-weight: var(--fw-semibold);
+  line-height: 25px;
 }
 .text p {
-  margin: 0 0 10px;
+  margin: 0 0 var(--space-3);
   color: var(--ui-text-secondary);
   font-size: var(--fs-card);
-  line-height: var(--lh-card);
+  line-height: 25px;
 }
 /* Saving the article: the drawn button under the text (BookmarkForm). */
 .body :global(form) button {

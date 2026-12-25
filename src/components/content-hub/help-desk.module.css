@@ -1,6 +1,6 @@
 /*
  * The help centre in the iPhone look (canvas OstaloApp, pomoc, 2026-12-14): under the bar the
- * search field, the topics as chips, the common questions as one grouped card whose rows open
+ * search field, four topics as tiles, the common questions as one grouped card whose rows open
  * their answers, and writing to support. The pages of texts keep help.module.css.
  */
 .page {
@@ -57,64 +57,66 @@
     var(--ui-list-lift),
     0 0 0 2px var(--ui-focus);
 }
+/* Only once something is typed: before that the field is all there is, as in the Play app. */
 .search button {
+  display: grid;
   flex: none;
+  place-items: center;
+  width: 32px;
   height: 32px;
-  padding: 0 12px;
+  padding: 0;
   border: 0;
   border-radius: var(--ui-radius-pill);
   background: var(--ui-meko);
-  color: var(--ui-accent-text);
-  font: inherit;
-  font-size: var(--fs-meta);
-  font-weight: var(--fw-bold);
+  color: var(--ui-text);
   cursor: pointer;
 }
-/* The topics as chips (".chip"), in one row that scrolls. */
-.topics {
-  display: flex;
-  gap: var(--space-2);
-  margin: 0;
-  /* A fieldset grows to its content unless told otherwise: the row scrolls, the page does not. */
-  min-inline-size: 0;
-  padding: 14px var(--space-4) 4px;
-  overflow-x: auto;
-  border: 0;
-  scrollbar-width: none;
+.search button svg {
+  width: 17px;
+  height: 17px;
 }
-.topics::-webkit-scrollbar {
-  display: none;
+.search input:placeholder-shown + button:not(:focus-visible) {
+  opacity: 0;
+}
+/* The Play app's four tiles, two in a row. */
+.topics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: var(--space-3) var(--space-4) 0;
+  border: 0;
 }
 .topics button {
   display: flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  height: 36px;
-  padding: 0 15px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: 14px var(--space-3);
   border: 0;
-  border-radius: var(--ui-radius-pill);
+  border-radius: 18px;
   background: var(--ui-surface);
   box-shadow: var(--ui-list-lift);
-  color: var(--ui-text-secondary);
+  color: var(--ui-text);
   font: inherit;
-  font-size: var(--fs-label);
-  line-height: var(--lh-label);
-  font-weight: var(--fw-bold);
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: var(--fw-heavy);
+  text-align: start;
   cursor: pointer;
   transition: scale var(--motion-press) var(--ease-out);
 }
 .topics button[aria-pressed="true"] {
-  background: var(--ui-text);
-  box-shadow: none;
-  color: var(--ui-page);
+  background: var(--ui-surface-hover);
 }
 .topics button:active {
   scale: 0.97;
 }
 .topics svg {
-  width: 15px;
-  height: 15px;
+  width: 26px;
+  height: 26px;
+  color: var(--ui-accent-text);
 }
 /* The answer to the question asked (".crd"). */
 .answer {
@@ -177,7 +179,7 @@
 .group {
   display: flex;
   flex-direction: column;
-  padding: 28px var(--space-4) 0;
+  padding: 18px var(--space-4) 0;
 }
 .group > h2 {
   margin: 0 0 var(--space-2);
@@ -209,10 +211,10 @@
   min-height: 52px;
   align-items: center;
   gap: var(--space-3);
-  padding: 8px 14px 8px 16px;
-  font-size: var(--fs-card);
-  line-height: 22px;
-  font-weight: var(--fw-semibold);
+  padding: 14px;
+  font-size: var(--fs-body);
+  line-height: 20px;
+  font-weight: var(--fw-bold);
   list-style: none;
   cursor: pointer;
 }
@@ -244,7 +246,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 0 16px 14px;
+  padding: 0 14px 14px;
   color: var(--ui-text-secondary);
   font-size: var(--fs-body);
   line-height: 22px;
@@ -368,21 +370,15 @@
   color: var(--ui-text);
   text-decoration: none;
 }
-.tile {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  background: var(--ui-accent-soft);
-  color: var(--ui-accent-text);
+.email .mail {
+  width: 24px;
+  height: 24px;
+  margin-inline: 2px;
+  color: var(--ui-text);
+  opacity: 1;
+  --icon-soft: 0.2;
 }
-.tile svg {
-  width: 17px;
-  height: 17px;
-}
-.email > span:not(.tile) {
+.email > span {
   display: flex;
   flex: 1;
   min-width: 0;

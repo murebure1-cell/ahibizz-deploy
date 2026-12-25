@@ -29,7 +29,7 @@ export function HomeCategories({
       aria-labelledby="home-categories-heading"
       data-design="home-categories"
     >
-      <h2 id="home-categories-heading" className={styles.groupTitle}>
+      <h2 id="home-categories-heading" className={styles.tilesTitle}>
         {title ?? t("Kategorije")}
       </h2>
       <div className={styles.tiles}>

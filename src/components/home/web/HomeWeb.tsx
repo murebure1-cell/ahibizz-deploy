@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { type ReactNode, Suspense } from "react";
 import { homeDayLine } from "../../../lib/display-date";
 import { IS_PLAY_EDITION } from "../../../lib/distribution";
 import { homeCategories } from "../../../lib/home";
@@ -41,6 +41,8 @@ export type HomeWebData = {
   reels: Promise<PublicReel[] | null>;
   /** "U blizini" read for a place: the chosen one, else the person's own city. */
   near: Promise<{ place: string; businesses: PublicDirectoryBusiness[] | null }>;
+  /** "AhiBizz uživo", under the greeting. */
+  live: ReactNode;
 };
 
 /**
@@ -75,6 +77,7 @@ async function HomeWebContent({
   newest: newestRead,
   reels: reelsRead,
   near: nearRead,
+  live,
 }: HomeWebData) {
   const [t, locale, person, categories, counts, featured, slot, newest, reels, near] =
     await Promise.all([
@@ -137,6 +140,7 @@ async function HomeWebContent({
         <HomeAskDot accountId={person?.id ?? null} />
       </section>
 
+      {live}
       {cards.length > 0 && <HomeForYou cards={cards} t={t} />}
 
       {tiles.length > 0 && (

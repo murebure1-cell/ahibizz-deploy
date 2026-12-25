@@ -1,7 +1,7 @@
 /*
  * One business in the owner's list, in the iPhone look (canvas VlasnikApp, "Moje djelatnosti" and
  * "Uredi djelatnost", 2026-12-14): the business in a card (its picture, name, category and city,
- * its state), then its parts in grouped lists whose rows carry an icon in a soft accent tile.
+ * its state), then its parts in grouped lists whose rows carry a plain icon.
  */
 .hub {
   display: flex;
@@ -42,8 +42,8 @@
   height: 64px;
   place-items: center;
   border-radius: var(--ui-radius-md);
-  background: var(--ui-surface-raised);
-  color: var(--ui-accent-text);
+  background: var(--ui-meko);
+  color: var(--ui-text);
   font-size: var(--fs-section);
   line-height: var(--lh-section);
   font-weight: var(--fw-heavy);
@@ -170,7 +170,7 @@
 .row:has(small) {
   min-height: 60px;
 }
-/* An inset hairline after the icon tile. */
+/* An inset hairline after the icon. */
 .row + .row {
   background:
     linear-gradient(var(--ui-line), var(--ui-line)) no-repeat right top / calc(100% - 56px) 1px;
@@ -178,17 +178,13 @@
 :global([dir="rtl"]) .row + .row {
   background-position: left top;
 }
-/* The icon in a soft accent tile (30 px, radius 9, glyph 17 px). */
+/* The icon as in the Play app and rows.module.css: 24 px in the row's own ink, no tile. */
 .row > svg:first-child {
-  box-sizing: border-box;
+  --icon-soft: 0.2;
   flex: none;
-  width: 30px;
-  height: 30px;
-  padding: 6.5px;
-  border-radius: 9px;
-  background: var(--ui-accent-soft);
-  color: var(--ui-accent-text);
-  stroke-width: 2;
+  width: 24px;
+  height: 24px;
+  margin-inline: 2px;
 }
 .row > svg:last-child:not(:first-child) {
   flex: none;
@@ -197,9 +193,6 @@
   color: var(--ui-muted);
   opacity: 0.7;
   stroke-width: 2.4;
-}
-:global([dir="rtl"]) .row > svg:last-child:not(:first-child) {
-  transform: scaleX(-1);
 }
 .row span {
   display: flex;
@@ -246,7 +239,7 @@
 }
 
 /* Without the side menu (under 1000 px) the list is a screen of its own: the bar with the way
-   back, the large title and "+"; "Dodaj djelatnost" is the wide button under the list, with its
+   back, the large title and "+"; "Dodaj djelatnost" is the quiet wide button under the list, with its
    line under it. */
 .phoneBar,
 .hint {
@@ -287,9 +280,11 @@
     min-height: 50px;
     border: 0;
     border-radius: 14px;
-    background: var(--ui-accent);
+    background: var(--ui-surface);
+    box-shadow: var(--ui-list-lift);
+    color: var(--ui-accent-text);
     font-size: var(--fs-card);
-    font-weight: var(--fw-bold);
+    font-weight: var(--fw-heavy);
   }
   .phoneBar + [data-list] .hint {
     display: block;
@@ -298,5 +293,14 @@
     font-size: var(--fs-meta);
     line-height: var(--lh-meta);
     font-weight: var(--fw-semibold);
+  }
+  /* The archive and the refresh of his own list, under it. */
+  .quiet {
+    order: 3;
+    margin: 18px 0 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
   }
 }

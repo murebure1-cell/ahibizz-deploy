@@ -1,6 +1,5 @@
 "use client";
 
-import Form from "next/form";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -12,7 +11,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { homePath, homePlacePath } from "../../lib/front-page";
+import { homePlacePath } from "../../lib/front-page";
 import { fetchNearbyPages, nearbyDirectoryPath } from "../../lib/home-nearby";
 import type { PublicBusinessView } from "../../lib/public-business";
 import { pullRefreshEvent } from "../../lib/pull-to-refresh";
@@ -21,8 +20,13 @@ import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
 import { useDeviceLocation } from "../location/DeviceLocation";
 import { homeQuickCities } from "./cities";
+import { rowPhotos } from "./HomeCategoryRow";
+import { HomeMoreCard } from "./HomeMore";
+import { HomePhotoCard } from "./HomePhotoCard";
+import { HomeRail } from "./HomeRail";
 import { HomeBusinessRail, HomeEmptyState } from "./HomeSurface";
 import homeStyles from "./home.module.css";
+import rowStyles from "./home-rows.module.css";
 import styles from "./nearby.module.css";
 
 type NearbyProps = {
@@ -44,7 +48,6 @@ type NearbyContext = {
   retryRefresh: () => void;
   location: ReturnType<typeof useDeviceLocation>;
   chooseGps: () => void;
-  chooseCity: () => void;
 };
 const Context = createContext<NearbyContext | null>(null);
 
@@ -136,7 +139,8 @@ export function HomeNearbyProvider({
     const paginationPending =
       path && gpsResults?.path === path && request?.path === path && request.page > gpsResults.page;
     return {
-      businesses: useGps ? (gpsResults?.items ?? []) : initialBusinesses,
+      // Until the location is known the row shows what the page was read with.
+      businesses: useGps && gpsResults ? gpsResults.items : initialBusinesses,
       state: useGps
         ? !path
           ? "waiting"
@@ -171,9 +175,6 @@ export function HomeNearbyProvider({
         if (place) router.replace(homePlacePath(), { scroll: false });
         location.requestLocation();
       },
-      chooseCity() {
-        setUseGps(false);
-      },
     };
   }, [
     useGps,
@@ -195,65 +196,30 @@ export function useNearby() {
   return context;
 }
 
+/** In the heading: the way to the device's location, or a word while the list is read again. */
 export function HomeNearbyControl() {
   const t = useT();
-  const { location, chooseGps, chooseCity, place, useGps, refresh } = useNearby();
-  // With a working device location the list speaks for itself; only a refresh needs a status line.
+  const { location, chooseGps, useGps, refresh } = useNearby();
   if (useGps && location.point)
     return refresh ? (
-      <div className={styles.controls}>
-        <span className={styles.current} role="status">
-          <Icon name="pin" />
-          {refresh === "pending"
-            ? t("Osvježavamo rezultate…")
-            : t("Rezultati za prethodnu lokaciju")}
-        </span>
-      </div>
+      <span className={styles.current} role="status">
+        {refresh === "pending" ? t("Osvježavamo rezultate…") : t("Rezultati za prethodnu lokaciju")}
+      </span>
     ) : null;
+  if (location.permission === "denied") return null;
+  const label =
+    location.status === "locating" ? t("Pronalazimo lokaciju…") : t("Koristi moju lokaciju");
   return (
-    <div className={styles.controls}>
-      {location.permission === "denied" ? null : (
-        <button
-          type="button"
-          className={styles.locate}
-          disabled={location.status === "locating"}
-          onClick={chooseGps}
-        >
-          <Icon name="pin" />
-          {location.status === "locating" ? t("Pronalazimo lokaciju…") : t("Koristi moju lokaciju")}
-        </button>
-      )}
-      <details className={styles.city}>
-        <summary>{!useGps && place ? place : t("Izaberi grad")}</summary>
-        <Form
-          action={homePath}
-          className={styles.form}
-          onSubmit={(event) => {
-            const city = new FormData(event.currentTarget).get("mjesto");
-            if (typeof city !== "string" || !city.trim()) {
-              event.preventDefault();
-              return;
-            }
-            chooseCity();
-          }}
-        >
-          <label htmlFor="home-place" className={styles.srOnly}>
-            {t("Grad ili mjesto")}
-          </label>
-          <input
-            id="home-place"
-            name="mjesto"
-            placeholder={t("Grad ili mjesto")}
-            defaultValue={place}
-            maxLength={100}
-            required
-          />
-          <button type="submit" aria-label={t("Prikaži djelatnosti u ovom mjestu")}>
-            <Icon name="search" />
-          </button>
-        </Form>
-      </details>
-    </div>
+    <button
+      type="button"
+      className={styles.locate}
+      disabled={location.status === "locating"}
+      aria-label={label}
+      title={label}
+      onClick={chooseGps}
+    >
+      <Icon name="locate" />
+    </button>
   );
 }
 
@@ -273,6 +239,8 @@ export function HomeNearbyResults({ exampleId }: { exampleId?: string }) {
         )}
       </>
     );
+  if ((state === "loading" || state === "waiting") && businesses.length)
+    return <NearbyCards exampleId={exampleId} />;
   if (state === "loading")
     return (
       <HomeEmptyState icon="pin">
@@ -331,11 +299,12 @@ function NearbyWithoutLocation({ denied }: { denied: boolean }) {
 }
 
 function NearbyCards({ exampleId }: { exampleId?: string }) {
-  const { businesses, hasMore, useGps, place, refresh, pagination, loadMore, retryRefresh } =
+  const { businesses, state, hasMore, useGps, place, refresh, pagination, loadMore, retryRefresh } =
     useNearby();
   const t = useT();
   const [expanded, setExpanded] = useState(false);
-  const moreAvailable = businesses.length > 6 || hasMore;
+  // Only a list read around the device can be widened in place.
+  const located = useGps && state === "ready";
   const featured = businesses.filter((business) => business.localFeatured);
   const others = businesses.filter((business) => !business.localFeatured);
   const sample = others.find((business) => business.id === exampleId);
@@ -346,33 +315,49 @@ function NearbyCards({ exampleId }: { exampleId?: string }) {
       ? [...featured, sample, ...others.filter((business) => business.id !== sample.id)]
       : [...featured, ...others]
   ).map((business) => (business.featured ? { ...business, featured: false } : business));
-  const selected = expanded ? ordered : ordered.slice(0, 6);
-  // The phone's rail; from 1000px the web home (web/HomeWebNearby.tsx) stands in its place.
+  const shown = ordered.slice(0, 12);
+  // The Play app's rail; from 1000px the web home (web/HomeWebNearby.tsx) stands in its place.
   return (
     <div className={homeStyles.phoneOnly}>
-      <HomeBusinessRail
-        label={t("Djelatnosti u blizini")}
-        cards={selected.map((business) => (
-          <DirectoryResultCard
-            key={business.id}
-            business={business}
-            compact
-            example={business.id === sample?.id}
+      {expanded ? (
+        <HomeBusinessRail
+          label={t("Djelatnosti u blizini")}
+          cards={ordered.map((business) => (
+            <DirectoryResultCard
+              key={business.id}
+              business={business}
+              compact
+              example={business.id === sample?.id}
+            />
+          ))}
+          expanded
+        />
+      ) : (
+        <HomeRail label={t("Djelatnosti u blizini")} className={rowStyles.cards}>
+          {shown.map((business) => (
+            <HomePhotoCard
+              key={business.id}
+              business={business}
+              example={business.id === sample?.id}
+              t={t}
+            />
+          ))}
+          <HomeMoreCard
+            href={
+              place ? `/pretraga?${new URLSearchParams({ mjesto: place })}` : "/pretraga?page=1"
+            }
+            title={t("U blizini")}
+            photos={rowPhotos(shown)}
+            t={t}
           />
-        ))}
-        expanded={expanded}
-      />
-      {!useGps && moreAvailable && (
-        <Link className={styles.more} href={`/pretraga?mjesto=${encodeURIComponent(place)}`}>
-          {t("Sve djelatnosti u ovom mjestu")}
-        </Link>
+        </HomeRail>
       )}
-      {useGps && !expanded && moreAvailable && (
+      {located && !expanded && (ordered.length > shown.length || hasMore) && (
         <button className={styles.more} onClick={() => setExpanded(true)} type="button">
           {t("Sve u blizini")}
         </button>
       )}
-      {useGps && expanded && hasMore && refresh !== "failed" && (
+      {located && expanded && hasMore && refresh !== "failed" && (
         <button
           className={styles.more}
           type="button"

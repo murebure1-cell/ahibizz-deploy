@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { previousIs } from "../../lib/back-navigation";
+import { categoryKind } from "../../lib/category-look";
 import { messageLink } from "../../lib/messaging";
 import {
   businessContactLinks,
@@ -17,22 +18,22 @@ import {
 } from "../../lib/public-business";
 import { reportUrl } from "../../lib/support-requests";
 import { isPlainClick, returnToCard } from "../../lib/view-transition";
-import { AhiMark } from "../AhiMark";
 import { FavoriteButton } from "../favorites/FavoriteButton";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import { BusinessReviews } from "../reviews/BusinessReviews";
 import { VerificationBadge } from "../VerificationBadge";
 import { PartWatch, sendTouch } from "../ViewBeacon";
-import { BusinessAmenities, BusinessHours, BusinessHoursSheet } from "./BusinessDetails";
+import { BusinessAmenities, BusinessHoursRow, BusinessHoursSheet } from "./BusinessDetails";
 import { BusinessGallery } from "./BusinessGallery";
 import { BusinessLogo } from "./BusinessLogo";
 import { BusinessRating } from "./BusinessRating";
+import { CategoryMark } from "./CategoryMark";
+import { NewTag, sinceLabel } from "./NewTag";
 import { PublicProfileMap } from "./PublicProfileMap";
 import styles from "./public-profile.module.css";
 import { ShareButton } from "./ShareButton";
 import { SisterLedPill } from "./SisterLedPill";
-import sisterStyles from "./sister-led.module.css";
 
 export function PublicBusinessProfile({
   business,
@@ -47,7 +48,13 @@ export function PublicBusinessProfile({
   storyHref,
   ruleReportHref,
   ownerPerson,
+  newSince,
+  mainAction,
 }: {
+  /** The day a new business opened its page here; it hangs the "Novo" tag. */
+  newSince?: string;
+  /** What the business does through the app: the wide button at the bottom of a phone. */
+  mainAction?: { label: string; href: string };
   /** The owner's name; a link to the personal profile where that profile is public. */
   ownerPerson?: { id: string; name: string; open: boolean } | null;
   /** "Prijavi kršenje pravila" for everyone but the business's owner. */
@@ -70,7 +77,6 @@ export function PublicBusinessProfile({
   const links = businessContactLinks(business);
   const point = publicBusinessPoint(business);
   const driving = businessDirections(business, "driving");
-  const walking = businessDirections(business, "walking");
   const hasAddress = Boolean(
     business.addressLine?.trim() ||
       business.city?.trim() ||
@@ -82,32 +88,21 @@ export function PublicBusinessProfile({
       ? t("Lokacija je označena na mapi.")
       : businessLocationLabel(business, locale, t);
   // The kind where the owner chose one ("Pekara", owner 2026-12-06), as on the cards, else the
-  // main category; then the street and the city. The full address stays in the location section.
+  // main category; then the city. The street stands in its own row, the whole address on the map.
   const kindName = business.subcategoryName || business.categoryName;
-  const taxonomy = kindName ? t(kindName) : "";
-  const shortLocation =
-    [business.addressLine?.trim(), business.city?.trim()].filter(Boolean).join(", ") || location;
+  const street = [business.addressLine?.trim(), business.city?.trim()].filter(Boolean).join(", ");
   const photo = safeBusinessImage(business.image, preview);
   const logo = safeBusinessImage(business.logo, preview);
-  const cover = photo && photo.src !== logo?.src ? photo : undefined;
   const gallery = (business.gallery ?? []).slice(0, 8).flatMap((image) => {
     const safe = safeBusinessImage(image, preview);
     return safe ? [safe] : [];
   });
+  const cover = photo && photo.src !== logo?.src ? photo : gallery[0];
   const hasAppointments = Boolean(children);
   const hasAbout = Boolean(business.description?.trim() || business.details?.amenities.length);
-  const hasLocation = hasAddress || Boolean(point);
-  // "Samo za žene" is the owner's own statement: quiet text in the summary, never a badge.
+  // "Samo za žene" is the owner's own statement: a plain tag, never a badge.
   const womenOnly = business.womenOnlyService === true;
-  const summaryLine = (taxonomy || hasLocation || womenOnly) && (
-    <p className={styles.summary}>
-      {taxonomy}
-      {taxonomy && hasLocation && " · "}
-      {hasLocation && <bdi>{shortLocation}</bdi>}
-      {womenOnly && (taxonomy || hasLocation) && " · "}
-      {womenOnly && t("Samo za žene")}
-    </p>
-  );
+  const summary = [kindName ? t(kindName) : "", business.city?.trim()].filter(Boolean).join(" · ");
   // Every subcategory the owner chose (0089), the main one first, each opening search.
   const kindsLine = Boolean(business.otherKinds?.length) && (
     <p className={styles.kinds}>
@@ -129,7 +124,21 @@ export function PublicBusinessProfile({
   );
   const contactMessage =
     messageHref ?? (!preview ? messageLink({ kind: "business", targetId: business.id }) : null);
-  const hasContact = Boolean(links.phone || links.email || links.website || contactMessage);
+  const hasContact = Boolean(
+    ownerPerson || links.phone || links.email || links.website || contactMessage,
+  );
+  const call = !preview ? () => sendTouch(business.id, "call") : undefined;
+  const write = !preview ? () => sendTouch(business.id, "message") : undefined;
+  // The bar at the bottom of a phone, as in the app: the main thing wide, the rest beside it.
+  const bar =
+    !preview &&
+    backHref !== null &&
+    (mainAction ?? (links.phone ? "call" : contactMessage ? "message" : null));
+  const logoMark = logo ? (
+    <BusinessLogo src={logo.src} alt={storyHref ? "" : t(logo.alt)} sizes="54px" priority />
+  ) : (
+    <span aria-hidden="true">{business.title.trim().slice(0, 1).toUpperCase()}</span>
+  );
   const Title = backHref === null ? "h2" : "h1";
 
   return (
@@ -159,7 +168,9 @@ export function PublicBusinessProfile({
             unoptimized
           />
         ) : (
-          <AhiMark size={57} className={styles.brandMark} />
+          <span className={styles.noPhoto} data-kat={categoryKind(business.categoryName)}>
+            <CategoryMark name={business.categoryName} className={styles.kindMark} />
+          </span>
         )}
         <div className={styles.coverBar} data-vt-part="cover-bar">
           {backHref !== null && (
@@ -194,37 +205,8 @@ export function PublicBusinessProfile({
             </Link>
           )}
           {!preview && (
-            // As drawn: save, report (a shield) and share, each a round frosted button.
             <div className={styles.coverActions}>
               <FavoriteButton businessId={business.id} title={business.title} compact />
-              {/* One report entry: a visitor reports a rule breach into the inspection queue;
-                  only the owner, who gets no rule report, keeps the support form. */}
-              {ruleReportHref ? (
-                <Link
-                  className={styles.coverControl}
-                  href={ruleReportHref}
-                  prefetch={false}
-                  aria-label={t("Prijavi kršenje pravila")}
-                  title={t("Prijavi kršenje pravila")}
-                >
-                  <Icon name="shield" />
-                </Link>
-              ) : (
-                <Link
-                  className={styles.coverControl}
-                  href={reportUrl("business", business.id)}
-                  aria-label={t("Prijavi djelatnost")}
-                  title={t("Prijavi djelatnost")}
-                >
-                  <Icon name="shield" />
-                </Link>
-              )}
-              <ShareButton
-                title={business.title}
-                path={`/djelatnosti/${business.id}`}
-                className={styles.coverControl}
-                statusClassName={styles.shareStatus}
-              />
             </div>
           )}
         </div>
@@ -235,57 +217,30 @@ export function PublicBusinessProfile({
           {storyHref ? (
             <Link
               href={storyHref}
-              className={styles.storyRing}
+              className={styles.logo}
+              data-story=""
               aria-label={t("Pogledaj Reels")}
               prefetch={false}
             >
-              <span className={styles.logo}>
-                <BusinessLogo src={logo?.src} alt="" sizes="54px" priority />
-              </span>
+              {logoMark}
             </Link>
           ) : (
-            // Drawn without a logo: the placeholder mark is left out, an owner's logo stays.
-            logo && (
-              <div className={styles.logo}>
-                <BusinessLogo src={logo.src} alt={t(logo.alt)} sizes="54px" priority />
-              </div>
-            )
+            <div className={styles.logo}>{logoMark}</div>
           )}
           <div className={styles.title}>
             <Title>
               <bdi>{business.title}</bdi>
               {business.verified && <VerificationBadge kind="business" />}
             </Title>
-            {business.sisterLed ? (
-              <div className={sisterStyles.line}>
-                <SisterLedPill />
-                {summaryLine}
-                {kindsLine}
-              </div>
-            ) : (
-              <>
-                {summaryLine}
-                {kindsLine}
-              </>
+            {summary && (
+              <p className={styles.summary}>
+                <bdi>{summary}</bdi>
+              </p>
             )}
           </div>
+          {newSince && <NewTag className={styles.newTag} />}
         </div>
-        {ownerPerson &&
-          (ownerPerson.open ? (
-            <Link className={styles.ownerLink} href={`/ljudi/${ownerPerson.id}`} prefetch={false}>
-              <Icon name="user" />
-              <span>
-                {t("Vlasnik")}: <bdi>{ownerPerson.name}</bdi>
-              </span>
-            </Link>
-          ) : (
-            <p className={styles.ownerLink} data-plain="">
-              <Icon name="user" />
-              <span>
-                {t("Vlasnik")}: <bdi>{ownerPerson.name}</bdi>
-              </span>
-            </p>
-          ))}
+        {kindsLine}
         <div className={styles.facts} data-vt-part="facts">
           {business.details?.hours && <BusinessHoursSheet details={business.details} />}
           {Boolean(business.reviews?.count) &&
@@ -298,56 +253,35 @@ export function PublicBusinessProfile({
                 <BusinessRating summary={business.reviews} inline />
               </a>
             ))}
+          {newSince && <span>{t(sinceLabel(newSince))}</span>}
+          {business.sisterLed && <SisterLedPill />}
+          {womenOnly && <span>{t("Samo za žene")}</span>}
         </div>
-        <div className={styles.quickActions} data-vt-part="actions">
-          {links.phone ? (
-            <a
-              className={styles.secondary}
-              href={links.phone}
-              onClick={preview ? undefined : () => sendTouch(business.id, "call")}
-            >
-              <Icon name="phone" />
-              {t("Pozovi")}
-            </a>
-          ) : links.email ? (
-            <a className={styles.secondary} href={links.email} aria-label={t("Pošalji email")}>
-              <Icon name="mail" />
-              {t("Email")}
-            </a>
-          ) : (
-            links.website && (
-              <a
-                className={styles.secondary}
-                href={links.website}
-                aria-label={t("Web stranica")}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={preview ? undefined : () => sendTouch(business.id, "web")}
-              >
-                <Icon name="external" />
-                Web
-              </a>
-            )
-          )}
-          {contactMessage && (
-            <Link
-              className={styles.primary}
-              href={contactMessage}
-              onClick={preview ? undefined : () => sendTouch(business.id, "message")}
-            >
-              <Icon name="message" /> {t("Poruka")}
-            </Link>
-          )}
-          {driving && !preview ? (
-            <Link
-              className={styles.secondary}
-              href={`/djelatnosti/${business.id}/uputstva`}
-              onClick={() => sendTouch(business.id, "map")}
-            >
-              <Icon name="route" />
-              {t("Uputstva")}
-            </Link>
-          ) : driving ? (
+        {actions && <div className={styles.extraActions}>{actions}</div>}
+      </header>
+      <div className={styles.quickActions} data-vt-part="actions" data-bar={bar ? "" : undefined}>
+        {links.phone && (
+          <a className={styles.secondary} data-wide="" href={links.phone} onClick={call}>
+            <Icon name="phone" />
+            {t("Pozovi")}
+          </a>
+        )}
+        {contactMessage && (
+          <Link className={styles.secondary} data-wide="" href={contactMessage} onClick={write}>
+            <Icon name="message" /> {t("Poruka")}
+          </Link>
+        )}
+        {driving && !preview ? (
+          <Link
+            className={styles.secondary}
+            href={`/djelatnosti/${business.id}/uputstva`}
+            onClick={() => sendTouch(business.id, "map")}
+          >
+            <Icon name="route" />
+            {t("Upute")}
+          </Link>
+        ) : (
+          driving && (
             <a
               className={styles.secondary}
               href={driving}
@@ -355,58 +289,117 @@ export function PublicBusinessProfile({
               rel="noopener noreferrer"
             >
               <Icon name="route" />
-              {t("Uputstva")}
+              {t("Upute")}
             </a>
-          ) : (
-            hasLocation && (
-              <a className={styles.secondary} href="#business-location">
-                <Icon name="pin" />
-                {t("Lokacija")}
-              </a>
-            )
-          )}
-        </div>
-        {actions && <div className={styles.extraActions}>{actions}</div>}
-      </header>
+          )
+        )}
+        {!preview && (
+          <ShareButton
+            title={business.title}
+            path={`/djelatnosti/${business.id}`}
+            className={styles.secondary}
+            statusClassName={styles.shareStatus}
+            labelled
+          />
+        )}
+        {mainAction && bar && (
+          <Link className={styles.primary} data-wide="" href={mainAction.href}>
+            {mainAction.label}
+          </Link>
+        )}
+      </div>
       {sponsor}
 
       <div className={styles.layout}>
-        <div className={styles.details}>
+        <div className={styles.intro}>
+          <BusinessHoursRow details={business.details} address={street} />
+          {gallery.length > 0 && (
+            <section id="business-gallery" aria-label={t("Galerija")}>
+              <BusinessGallery key={business.id} businessId={business.id} photos={gallery} />
+            </section>
+          )}
           {hasAbout && (
-            <section
-              className={styles.section}
-              id="business-about"
-              aria-labelledby="business-about-heading"
-            >
-              <div className={styles.sectionHeading}>
-                <h2 id="business-about-heading">{t("O djelatnosti")}</h2>
-              </div>
-              <div className={styles.card} data-pad="">
-                {business.description?.trim() && (
-                  <p className={styles.description} dir="auto">
-                    {business.description}
-                  </p>
-                )}
-                <BusinessAmenities details={business.details} />
-              </div>
+            <section className={styles.about} id="business-about" aria-label={t("O djelatnosti")}>
+              {business.description?.trim() && (
+                <p className={styles.description} dir="auto">
+                  {business.description}
+                </p>
+              )}
+              <BusinessAmenities details={business.details} />
             </section>
           )}
+        </div>
 
-          {business.details?.hours?.length === 7 && business.details.timezone && (
-            <section
-              className={styles.section}
-              id="business-hours"
-              aria-labelledby="business-hours-heading"
-            >
-              <div className={styles.sectionHeading}>
-                <h2 id="business-hours-heading">{t("Radno vrijeme")}</h2>
-              </div>
-              <div className={`${styles.card} ${styles.hoursCard}`}>
-                <BusinessHours details={business.details} />
-              </div>
-            </section>
-          )}
+        {hasContact && (
+          <aside className={styles.contact} id="business-contact" aria-label={t("Kontakt")}>
+            {ownerPerson &&
+              (ownerPerson.open ? (
+                <Link
+                  className={styles.contactRow}
+                  href={`/ljudi/${ownerPerson.id}`}
+                  prefetch={false}
+                >
+                  <Icon name="user" />
+                  <strong>
+                    {t("Vlasnik")}: <bdi>{ownerPerson.name}</bdi>
+                  </strong>
+                  <Icon name="chevron" />
+                </Link>
+              ) : (
+                <p className={styles.contactRow}>
+                  <Icon name="user" />
+                  <strong>
+                    {t("Vlasnik")}: <bdi>{ownerPerson.name}</bdi>
+                  </strong>
+                </p>
+              ))}
+            {links.phone && (
+              <a className={styles.contactRow} href={links.phone} onClick={call}>
+                <Icon name="phone" />
+                <span>
+                  <strong>{displayPhone(business.contactPhone)}</strong>
+                  <small>{t("Telefon")}</small>
+                </span>
+                <Icon name="chevron" />
+              </a>
+            )}
+            {links.email && (
+              <a className={styles.contactRow} href={links.email}>
+                <Icon name="mail" />
+                <span>
+                  <strong>{business.contactEmail}</strong>
+                  <small>{t("Email")}</small>
+                </span>
+                <Icon name="chevron" />
+              </a>
+            )}
+            {links.website && (
+              <a
+                className={styles.contactRow}
+                href={links.website}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={preview ? undefined : () => sendTouch(business.id, "web")}
+              >
+                <Icon name="globe" />
+                <span>
+                  <strong>{t("Web stranica")}</strong>
+                  <small>{t("Posjeti stranicu")}</small>
+                </span>
+                <Icon name="chevron" />
+              </a>
+            )}
+            {!links.phone && !links.email && !links.website && contactMessage && (
+              <Link className={styles.contactRow} href={contactMessage} onClick={write}>
+                <Icon name="message" />
+                <strong>{t("Pošalji poruku djelatnosti")}</strong>
+                <Icon name="chevron" />
+              </Link>
+            )}
+          </aside>
+        )}
 
+        <div className={styles.details}>
           {offerSections}
           {hasAppointments && (
             <section
@@ -418,20 +411,7 @@ export function PublicBusinessProfile({
             </section>
           )}
 
-          {gallery.length > 0 && (
-            <section
-              className={styles.section}
-              id="business-gallery"
-              aria-labelledby="business-gallery-heading"
-            >
-              <div className={styles.sectionHeading}>
-                <h2 id="business-gallery-heading">{t("Galerija")}</h2>
-              </div>
-              <BusinessGallery key={business.id} businessId={business.id} photos={gallery} />
-            </section>
-          )}
-
-          {hasLocation && (
+          {point && (
             <section
               className={styles.section}
               id="business-location"
@@ -441,55 +421,28 @@ export function PublicBusinessProfile({
                 <h2 id="business-location-heading">{t("Lokacija")}</h2>
               </div>
               <div className={styles.card}>
-                {point && <PublicProfileMap point={point} category={business.categoryName} />}
+                <PublicProfileMap point={point} category={business.categoryName} />
                 <p className={styles.address} dir="auto">
                   {location}
                 </p>
-                {point && !preview ? (
+                {!preview && (
                   // The way is shown inside the app; nothing here opens Google Maps.
                   <div className={styles.directions}>
-                    <p>{t("Uputstva")}</p>
-                    <div>
-                      <Link
-                        href={`/djelatnosti/${business.id}/uputstva?nacin=auto`}
-                        onClick={() => sendTouch(business.id, "map")}
-                      >
-                        <Icon name="car" />
-                        {t("Automobilom")}
-                      </Link>
-                      <Link
-                        href={`/djelatnosti/${business.id}/uputstva`}
-                        onClick={() => sendTouch(business.id, "map")}
-                      >
-                        <Icon name="pin" />
-                        {t("Pješice")}
-                      </Link>
-                    </div>
+                    <Link
+                      href={`/djelatnosti/${business.id}/uputstva?nacin=auto`}
+                      onClick={() => sendTouch(business.id, "map")}
+                    >
+                      <Icon name="car" />
+                      {t("Automobilom")}
+                    </Link>
+                    <Link
+                      href={`/djelatnosti/${business.id}/uputstva`}
+                      onClick={() => sendTouch(business.id, "map")}
+                    >
+                      <Icon name="walk" />
+                      {t("Pješice")}
+                    </Link>
                   </div>
-                ) : (
-                  (driving || walking) && (
-                    <div className={styles.directions}>
-                      <p>
-                        {t("Upute na Google Mapsu")} <Icon name="external" />
-                      </p>
-                      <div>
-                        {driving && (
-                          <a href={driving} target="_blank" rel="noopener noreferrer">
-                            <Icon name="car" />
-                            {t("Automobilom")}
-                            <Icon name="external" />
-                          </a>
-                        )}
-                        {walking && (
-                          <a href={walking} target="_blank" rel="noopener noreferrer">
-                            <Icon name="pin" />
-                            {t("Pješice")}
-                            <Icon name="external" />
-                          </a>
-                        )}
-                      </div>
-                    </div>
-                  )
                 )}
               </div>
             </section>
@@ -497,72 +450,45 @@ export function PublicBusinessProfile({
           {!preview && <PartWatch id={business.id} />}
           {!preview && <BusinessReviews key={business.id} businessId={business.id} />}
         </div>
-
-        {hasContact && (
-          <aside
-            className={styles.contact}
-            id="business-contact"
-            aria-labelledby="business-contact-heading"
-          >
-            <div className={styles.contactHeading}>
-              <h2 id="business-contact-heading">{t("Kontakt")}</h2>
-            </div>
-            <div className={styles.card}>
-              {links.phone && (
-                <a
-                  className={styles.contactRow}
-                  href={links.phone}
-                  onClick={preview ? undefined : () => sendTouch(business.id, "call")}
-                >
-                  <Icon name="phone" />
-                  <span>
-                    <small>{t("Telefon")}</small>
-                    <strong>{displayPhone(business.contactPhone)}</strong>
-                  </span>
-                  <Icon name="chevron" />
-                </a>
-              )}
-              {links.email && (
-                <a className={styles.contactRow} href={links.email}>
-                  <Icon name="mail" />
-                  <span>
-                    <small>{t("Email")}</small>
-                    <strong>{business.contactEmail}</strong>
-                  </span>
-                  <Icon name="chevron" />
-                </a>
-              )}
-              {links.website && (
-                <a
-                  className={styles.contactRow}
-                  href={links.website}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={preview ? undefined : () => sendTouch(business.id, "web")}
-                >
-                  <Icon name="external" />
-                  <span>
-                    <small>{t("Web stranica")}</small>
-                    <strong>{t("Posjeti stranicu")}</strong>
-                  </span>
-                  <Icon name="external" />
-                </a>
-              )}
-              {!links.phone && !links.email && !links.website && contactMessage && (
-                <Link
-                  className={styles.contactRow}
-                  href={contactMessage}
-                  onClick={preview ? undefined : () => sendTouch(business.id, "message")}
-                >
-                  <Icon name="message" />
-                  <span>{t("Pošalji poruku djelatnosti")}</span>
-                  <Icon name="chevron" />
-                </Link>
-              )}
-            </div>
-          </aside>
-        )}
       </div>
+      {/* One report entry: a visitor reports a rule breach into the inspection queue; only the
+          owner, who gets no rule report, keeps the support form. */}
+      {!preview && (
+        <Link
+          className={styles.report}
+          href={ruleReportHref ?? reportUrl("business", business.id)}
+          prefetch={false}
+        >
+          {ruleReportHref ? t("Prijavi kršenje pravila") : t("Prijavi djelatnost")}
+        </Link>
+      )}
+      {bar && (
+        <nav className={styles.bar} aria-label={t("Kontakt")}>
+          {links.phone && bar !== "call" && (
+            <a href={links.phone} aria-label={t("Pozovi")} onClick={call}>
+              <Icon name="phone" />
+            </a>
+          )}
+          {contactMessage && bar !== "message" && (
+            <Link href={contactMessage} aria-label={t("Poruka")} onClick={write}>
+              <Icon name="message" />
+            </Link>
+          )}
+          {bar === "call" ? (
+            <a href={links.phone ?? undefined} data-main="" onClick={call}>
+              {t("Pozovi")}
+            </a>
+          ) : bar === "message" ? (
+            <Link href={contactMessage ?? "#"} data-main="" onClick={write}>
+              {t("Poruka")}
+            </Link>
+          ) : (
+            <Link href={bar.href} data-main="">
+              {bar.label}
+            </Link>
+          )}
+        </nav>
+      )}
     </article>
   );
 }

@@ -1,17 +1,14 @@
-/* Home rows and the category tiles (canvas iPhone izgled, 2026-12-14). Tokens only. */
+/* Home rows and the category tiles (the Play app's Početna, 2026-12-25). Tokens only. */
 
-/* Kategorije and Reels: a small quiet name above the group, as on the iPhone. */
 .group {
-  padding-top: 28px;
+  padding-top: 18px;
 }
-.groupTitle {
-  margin: 0 0 var(--space-2);
-  padding-inline: var(--space-3);
-  color: var(--ui-muted);
-  font-size: var(--fs-meta);
-  line-height: var(--lh-meta);
-  font-weight: var(--fw-bold);
-  letter-spacing: 0;
+.tilesTitle {
+  margin: 0 0 14px;
+  font-size: var(--fs-section);
+  line-height: var(--lh-section);
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.02em;
 }
 /* Kategorije: photographs three to a row; the last opens every category. */
 .tiles {
@@ -31,9 +28,9 @@
   background: var(--ui-surface);
   box-shadow: var(--ui-list-lift);
   color: var(--ui-text);
-  font-size: var(--fs-meta);
-  line-height: var(--lh-meta);
-  font-weight: var(--fw-bold);
+  font-size: 14px;
+  line-height: 17px;
+  font-weight: var(--fw-heavy);
   overflow-wrap: anywhere;
   text-decoration: none;
   transition:
@@ -78,87 +75,17 @@
   outline-offset: 2px;
 }
 
-/* A category row: cards of 170 × 192 with the photo on top. */
+/* A sideways row of the home's photo cards (home-cards .photoCard), 262 wide as in the app. */
 .cards {
-  gap: 10px;
+  gap: 12px;
 }
-.card {
-  display: flex;
+.cards > article {
   flex: none;
-  flex-direction: column;
-  width: 170px;
-  height: 192px;
-  overflow: hidden;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-lg);
-  background: var(--ui-glass);
-  color: var(--ui-text);
-  text-decoration: none;
-  transition:
-    border-color var(--motion-fast) var(--ease-out),
-    scale var(--motion-fast) var(--ease-out);
-}
-.card:active {
-  scale: 0.97;
-}
-@media (hover: hover) and (pointer: fine) {
-  .card:hover {
-    border-color: var(--ui-border-strong);
-  }
-}
-.card:focus-visible {
-  outline-offset: 2px;
-}
-.photo {
-  position: relative;
-  display: grid;
-  flex: none;
-  place-items: center;
-  height: 112px;
-  background: var(--ui-surface-soft);
-  color: var(--ui-muted);
-}
-.photo img {
-  object-fit: cover;
-}
-/* The distance chip (home-cards .photoChip) in the small photo's bottom far corner. */
-.photoDistance {
-  bottom: 8px;
-  inset-inline-end: 8px;
-}
-.body {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  height: 80px;
-  padding: 10px 12px 12px;
-}
-.name,
-.meta {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.name {
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 20px;
-}
-.meta {
-  color: var(--ui-muted);
-  font-size: 12px;
-  line-height: 16px;
-}
-.rating {
-  display: flex;
-  margin-top: 4px;
-  font-size: 12px;
-  line-height: 16px;
+  width: 262px;
+  height: auto;
 }
 @media (prefers-reduced-motion: reduce) {
-  .tile,
-  .card {
+  .tile {
     transition: none;
   }
 }
@@ -321,29 +248,13 @@
   }
 }
 
-/* The group name with a quiet link at its end ("Sve objave"). */
-.groupHead {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-4);
-}
-.groupLink {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  margin-block: -13px;
-  padding-inline: var(--space-3);
-  color: var(--ui-accent-text);
-  font-size: var(--fs-meta);
-  line-height: var(--lh-meta);
-  font-weight: var(--fw-bold);
-}
-
 /* Reels: round logos in an accent ring, one scrolling line from edge to edge. */
+.reels {
+  padding-top: 18px;
+}
 .circles {
   display: flex;
-  gap: 14px;
+  gap: 10px;
   margin: 0 calc(-1 * var(--space-5));
   padding: 0 var(--space-5) 4px;
   list-style: none;
@@ -368,18 +279,32 @@
   scale: 0.96;
 }
 .ring {
+  display: grid;
+  place-items: center;
   box-sizing: border-box;
-  width: 68px;
-  height: 68px;
-  padding: 3px;
-  border: 2px solid var(--ui-accent);
+  width: 67px;
+  height: 67px;
+  padding: 2.5px;
   border-radius: 50%;
+  background: linear-gradient(135deg, var(--ui-accent), var(--ui-gold), var(--ui-accent));
 }
 .ring > * {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  border: 2.5px solid var(--ui-page);
   border-radius: 50%;
-  font-size: var(--fs-card);
-  line-height: var(--lh-card);
-  font-weight: var(--fw-heavy);
+}
+/* The last circle opens every Reel. */
+.ring[data-all] {
+  background: var(--ui-surface);
+  box-shadow: var(--ui-list-lift);
+}
+.ring[data-all] > svg {
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 0;
 }
 .circleName {
   width: 72px;

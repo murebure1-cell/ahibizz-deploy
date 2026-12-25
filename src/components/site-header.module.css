@@ -1,0 +1,53 @@
+/* The phone header as in the Play app: the small logo and the bell without a circle; on the home it
+   stays in place and the page passes behind it under frosted glass. */
+@media (max-width: 760px) {
+  .header :global(.header-inner) {
+    width: calc(100% - 40px);
+  }
+  .header :global(.brand) svg {
+    width: auto;
+    height: 22px;
+  }
+  .header :global(.header-actions) > :global(.header-action),
+  .header :global(.header-actions) > :global(.header-theme) {
+    border: 0;
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .header :global(.header-action) svg {
+    width: 23px;
+    height: 23px;
+  }
+  /* The icons, not their round targets, end where the column does. */
+  .header :global(.header-actions) {
+    margin-inline-end: -10px;
+  }
+  :global(body:has([data-design="home-hero"])) .header:global(.site-header) {
+    position: fixed;
+  }
+  :global(body:has([data-design="home-hero"])) .header::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-bottom: 0.5px solid var(--ui-bar-line);
+    background: var(--ui-bar);
+    -webkit-backdrop-filter: var(--blur-bar);
+    backdrop-filter: var(--blur-bar);
+    pointer-events: none;
+  }
+  @supports (animation-timeline: scroll()) {
+    :global(body:has([data-design="home-hero"])) .header::before {
+      opacity: 0;
+      animation: header-solid linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 20px;
+    }
+  }
+}
+@keyframes header-solid {
+  to {
+    opacity: 1;
+  }
+}

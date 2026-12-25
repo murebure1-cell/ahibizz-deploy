@@ -16,7 +16,8 @@
   background: var(--ui-page);
 }
 .card {
-  --rows-inset: 0;
+  /* With its unit: the calc() paddings below need it. */
+  --rows-inset: 0px;
   min-width: 0;
   padding: var(--space-6) var(--space-10) 42px;
 }
@@ -57,20 +58,17 @@
   font-weight: var(--fw-heavy);
   letter-spacing: -0.02em;
 }
-/* On the phone the large title of the Play app. */
-@media (max-width: 760px) {
-  .head h1 {
-    font-size: var(--fs-display);
-    line-height: 38px;
-    letter-spacing: -0.03em;
-  }
+/* The quiet symbol over the password screens (empty-state.module.css), as in the Play app. */
+.sign {
+  align-self: center;
+  margin-bottom: var(--space-1);
 }
 .intro {
   margin: 0;
   color: var(--ui-muted);
   font-size: var(--fs-card);
   line-height: var(--lh-card);
-  font-weight: var(--fw-semibold);
+  font-weight: var(--fw-medium);
 }
 
 .body {
@@ -127,6 +125,10 @@
   line-height: 22px;
   font-weight: var(--fw-medium);
 }
+.fields input::placeholder {
+  color: var(--ui-muted);
+  opacity: 0.85;
+}
 .fields input:disabled {
   cursor: not-allowed;
   opacity: 0.6;
@@ -136,22 +138,40 @@
   align-items: center;
   gap: var(--space-2);
 }
+/* The eye: a full finger wide, without making the row taller. */
 .password button {
+  display: grid;
   flex: none;
-  min-height: 32px;
-  padding: 0 4px;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  margin-block: -15px;
+  margin-inline-end: -10px;
+  translate: 0 -8px;
+  padding: 0;
   border: 0;
   background: none;
-  color: var(--ui-accent-text);
-  font: inherit;
-  font-size: var(--fs-meta);
-  font-weight: var(--fw-bold);
+  color: var(--ui-muted);
   cursor: pointer;
 }
-/* The quiet line under a group. */
-.footnote {
-  margin: var(--space-2) var(--space-4) 0;
+.password button[aria-pressed="true"] {
+  color: var(--ui-accent-text);
+}
+.password svg {
+  width: 20px;
+  height: 20px;
+}
+/* Under the password: what it needs, and a ready one. */
+.under {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
+  padding-inline-start: var(--space-4);
   color: var(--ui-muted);
+}
+.under small {
   font-size: var(--fs-meta);
   line-height: var(--lh-meta);
   font-weight: var(--fw-semibold);
@@ -168,6 +188,9 @@
   font-size: var(--fs-body);
   font-weight: var(--fw-bold);
   cursor: pointer;
+}
+.under .suggestion {
+  font-size: var(--fs-meta);
 }
 .resend {
   align-self: stretch;
@@ -203,32 +226,50 @@
   color: var(--ui-text-secondary);
   font-weight: var(--fw-medium);
 }
+/* The Play app's box: 24 px, radius 8. */
 .remember input,
 .terms input {
+  display: grid;
   flex: none;
-  width: 22px;
-  height: 22px;
+  place-items: center;
+  appearance: none;
+  width: 24px;
+  height: 24px;
   margin: 0;
-  accent-color: var(--ui-accent);
+  border: 2px solid var(--ui-field-border);
+  border-radius: var(--space-2);
+  background: none;
 }
-/* The age and rules sentence as a row of its own card, the box at the start. */
+.remember input::before,
+.terms input::before {
+  width: 13px;
+  height: 13px;
+  background: var(--ui-on-accent);
+  clip-path: polygon(8% 50%, 0 60%, 38% 95%, 100% 20%, 90% 11%, 37% 74%);
+  content: "";
+  opacity: 0;
+}
+.remember input:checked,
+.terms input:checked {
+  border-color: var(--ui-accent);
+  background: var(--ui-accent);
+}
+.remember input:checked::before,
+.terms input:checked::before {
+  opacity: 1;
+}
+/* The age and rules sentence, the box at the start. */
 .terms {
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
-  margin-top: 18px;
-  padding: 14px;
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-surface);
-  box-shadow: var(--ui-list-lift);
+  margin-top: var(--space-2);
+  padding: 6px var(--space-2);
   color: var(--ui-text-secondary);
   font-size: var(--fs-body);
   line-height: 22px;
   font-weight: var(--fw-medium);
   cursor: pointer;
-}
-.terms input {
-  margin-top: 0;
 }
 /* The buttons (".btn pri wide"): full width, 50 px, radius 14. */
 .submit {
@@ -237,7 +278,7 @@
   justify-content: center;
   width: 100%;
   min-height: 50px;
-  margin-top: var(--space-5);
+  margin-top: 14px;
   border: 0;
   border-radius: 14px;
   background: var(--ui-accent);
@@ -287,7 +328,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  margin: 18px var(--space-1);
+  margin: 14px var(--space-2);
   color: var(--ui-muted);
   font-size: var(--fs-meta);
   line-height: var(--lh-meta);
@@ -318,6 +359,11 @@
   cursor: pointer;
   transition: scale var(--motion-press) var(--ease-out);
 }
+/* Google's white plate stays light in the dark theme. */
+:global([data-theme="dark"]) .google {
+  background: var(--ui-on-ink);
+  color: var(--ui-ink);
+}
 .google:active:not(:disabled) {
   scale: 0.97;
 }
@@ -339,16 +385,15 @@
   text-align: center;
 }
 .socialNote a {
-  color: var(--ui-text);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  color: var(--ui-accent-text);
+  font-weight: var(--fw-bold);
 }
 .switch {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--space-1);
-  margin-top: 26px;
+  margin-top: var(--space-3);
   color: var(--ui-muted);
   font-size: var(--fs-body);
   line-height: 22px;
@@ -399,25 +444,6 @@
 }
 .body .done {
   padding-inline: var(--space-1);
-}
-.sign {
-  display: grid;
-  place-items: center;
-  width: 76px;
-  height: 76px;
-  margin-bottom: var(--space-2);
-  border-radius: var(--ui-radius-xl);
-  background: var(--ui-accent-soft);
-  color: var(--ui-accent-text);
-}
-.sign[data-kind="wait"] {
-  background: var(--ui-warning-soft);
-  color: var(--ui-warning);
-}
-.sign svg {
-  width: 34px;
-  height: 34px;
-  stroke-width: 1.8;
 }
 .done h1 {
   margin: 0;
@@ -513,10 +539,122 @@
   .story {
     display: none;
   }
+  .head h1 {
+    font-size: var(--fs-display);
+    line-height: var(--lh-display);
+    letter-spacing: -0.03em;
+  }
+  /*
+   * Signing in and registering, as in the Play app: the photograph across the top running into the
+   * ground (black in the dark theme), the round way back over it, the form rising over its foot.
+   */
+  .page[data-photo] {
+    --auth-ground: var(--ui-page);
+    --auth-photo: 45.5svh;
+    --auth-top: 37svh;
+    --auth-ramp: 55%;
+    position: relative;
+    max-width: none;
+    min-height: 100dvh;
+    background: var(--auth-ground);
+  }
+  /* The signing stands lower in its photograph; the words begin sooner, so the ramp does too. */
+  .page[data-photo="sign-up"] {
+    --auth-photo: 41.5svh;
+    --auth-top: 23svh;
+    --auth-ramp: 32%;
+  }
+  :global([data-theme="dark"]) .page[data-photo] {
+    --auth-ground: rgb(0 0 0);
+  }
+  .page[data-photo] .card {
+    position: relative;
+    max-width: 560px;
+    margin-inline: auto;
+    padding-top: var(--auth-top);
+  }
+  .page[data-photo] .photo {
+    --step: calc((98% - var(--auth-ramp)) / 7);
+    position: absolute;
+    z-index: 0;
+    top: 0;
+    left: 50%;
+    display: block;
+    width: 100vw;
+    height: var(--auth-photo);
+    margin-left: -50vw;
+    background: center 0% / cover no-repeat;
+    mask-image: linear-gradient(
+      180deg,
+      rgb(0 0 0) var(--auth-ramp),
+      rgb(0 0 0 / 0.93) calc(var(--auth-ramp) + var(--step)),
+      rgb(0 0 0 / 0.77) calc(var(--auth-ramp) + var(--step) * 2),
+      rgb(0 0 0 / 0.56) calc(var(--auth-ramp) + var(--step) * 3),
+      rgb(0 0 0 / 0.35) calc(var(--auth-ramp) + var(--step) * 4),
+      rgb(0 0 0 / 0.17) calc(var(--auth-ramp) + var(--step) * 5),
+      rgb(0 0 0 / 0.05) calc(var(--auth-ramp) + var(--step) * 6),
+      transparent 98%
+    );
+    animation: photo-in var(--motion-hero-phone) var(--ease-out);
+  }
+  .page[data-photo="sign-up"] .photo {
+    background-position-y: 77%;
+  }
+  .page[data-photo] :is(.head, .body) {
+    position: relative;
+    z-index: 1;
+  }
+  .page[data-photo] .head {
+    gap: var(--space-2);
+    padding: 0 var(--space-6) var(--space-5);
+  }
+  .page[data-photo] .logo {
+    display: none;
+  }
+  .page[data-photo] .bar {
+    position: fixed;
+    top: 0;
+    inset-inline: 0;
+    z-index: 5;
+    padding: calc(env(safe-area-inset-top, 0px) + var(--space-3)) var(--space-4) 0;
+    pointer-events: none;
+  }
+  .page[data-photo] .bar::before,
+  .page[data-photo] .bar > span {
+    display: none;
+  }
+  .page[data-photo] .bar > a {
+    justify-content: center;
+    width: var(--tap);
+    padding: 0;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--ui-ink) 48%, transparent);
+    color: var(--ui-on-ink);
+    pointer-events: auto;
+  }
+  .page[data-photo] .bar > a > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+.photo {
+  display: none;
+}
+@keyframes photo-in {
+  from {
+    opacity: 0;
+    scale: 1.06;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .submit,
   .google {
     transition: none;
+  }
+  .page[data-photo] .photo {
+    animation: none;
   }
 }

@@ -37,6 +37,17 @@ export function AppMenu({
     playEdition: IS_PLAY_EDITION,
     supportAvailable,
   });
+  const places = groups.flatMap((group) =>
+    group.id === "ahibizz"
+      ? group.rows.flatMap((row) => (row.href ? [{ ...row, href: row.href }] : []))
+      : [],
+  );
+  // What is announced but not open yet stays a row that says "Uskoro".
+  const lists = groups
+    .map((group) =>
+      group.id === "ahibizz" ? { ...group, rows: group.rows.filter((row) => !row.href) } : group,
+    )
+    .filter((group) => group.rows.length > 0);
   return (
     <main id="glavni-sadrzaj" className={rowStyles.screen} data-design="app-menu-screen">
       <ScreenBar
@@ -65,7 +76,24 @@ export function AppMenu({
           <Row icon="user" title={t("Prijavi se")} sub={t("ili napravi nalog")} href="/prijava" />
         </RowGroup>
       )}
-      {groups.map((group) => (
+      {/* The places of AhiBizz as coloured tiles, as in the Play app. */}
+      {places.length > 0 && (
+        <nav className={styles.tiles} aria-label="AhiBizz">
+          {places.map((row) => (
+            <Link
+              key={row.href}
+              href={row.href}
+              className={styles.tile}
+              data-place={row.icon}
+              prefetch={false}
+            >
+              <Icon name={row.icon} />
+              {t(row.label)}
+            </Link>
+          ))}
+        </nav>
+      )}
+      {lists.map((group) => (
         <RowGroup key={group.id} title={t(group.title)}>
           {group.rows.map((row) =>
             row.href ? (

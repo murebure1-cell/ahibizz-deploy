@@ -4,13 +4,30 @@ import Form from "next/form";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
-import { directorySearchSuffix, type SearchRow } from "../../lib/directory-navigation";
+import {
+  type DirectorySearchParams,
+  directorySearchSuffix,
+  type SearchRow,
+} from "../../lib/directory-navigation";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
 import sheetStyles from "../ui/sheet.module.css";
 import type { CategoryOption } from "./BusinessEditor";
 import { CategoryMark } from "./CategoryMark";
 import styles from "./public-search.module.css";
+
+/** The Play app's map (Phosphor "map-trifold"); the shared icons have none yet. */
+function MapIcon() {
+  return (
+    <svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
+      <path d="M228.92,49.69a8,8,0,0,0-6.86-1.45L160.93,63.52,99.58,32.84a8,8,0,0,0-5.52-.6l-64,16A8,8,0,0,0,24,56V200a8,8,0,0,0,9.94,7.76l61.13-15.28,61.35,30.68A8.15,8.15,0,0,0,160,224a8,8,0,0,0,1.94-.24l64-16A8,8,0,0,0,232,200V56A8,8,0,0,0,228.92,49.69ZM104,52.94l48,24V203.06l-48-24ZM40,62.25l48-12v127.5l-48,12Zm176,131.5-48,12V78.25l48-12Z" />
+    </svg>
+  );
+}
+
+/** The list even with no filter left: the bare address opens the phone on the category tiles. */
+const searchHref = (params: DirectorySearchParams) =>
+  `/pretraga${directorySearchSuffix(params) || "?page=1"}`;
 
 export function DirectorySearchForm({
   query,
@@ -25,6 +42,8 @@ export function DirectorySearchForm({
   womenOnly = false,
   row = null,
   checkedAt,
+  title,
+  start,
 }: {
   query: string;
   city: string;
@@ -42,6 +61,10 @@ export function DirectorySearchForm({
   /** A home row's sources ("?red="), kept while other filters change. */
   row?: SearchRow | null;
   checkedAt?: string;
+  /** The page's heading; on the phone the chosen city stands beside it. */
+  title?: string;
+  /** Nothing is asked for yet: the phone shows the field and this line over the category tiles. */
+  start?: { count: string | null };
 }) {
   const t = useT();
   const prefix = useId();
@@ -60,6 +83,7 @@ export function DirectorySearchForm({
     row,
   ].filter(Boolean).length;
   const router = useRouter();
+  const mapHref = city ? `/mapa?${new URLSearchParams({ grad: city })}` : "/mapa";
   const refreshedMinute = useRef(0);
   useEffect(() => {
     if (!openNow || !checkedAt) return;
@@ -99,31 +123,31 @@ export function DirectorySearchForm({
     ...(featuredOnly ? { istaknute: featured } : {}),
     ...(row ? { red: row } : {}),
   };
-  const openNowHref = `/pretraga${directorySearchSuffix({
+  const openNowHref = searchHref({
     ...kept,
     ...(sisterLed ? { sestre: "1" } : {}),
     ...(womenOnly ? { zene: "1" } : {}),
     ...(openNow ? {} : { otvoreno: "1" }),
-  })}`;
-  const sisterHref = `/pretraga${directorySearchSuffix({
+  });
+  const sisterHref = searchHref({
     ...kept,
     ...(openNow ? { otvoreno: "1" } : {}),
     ...(womenOnly ? { zene: "1" } : {}),
     ...(sisterLed ? {} : { sestre: "1" }),
-  })}`;
-  const womenHref = `/pretraga${directorySearchSuffix({
+  });
+  const womenHref = searchHref({
     ...kept,
     ...(openNow ? { otvoreno: "1" } : {}),
     ...(sisterLed ? { sestre: "1" } : {}),
     ...(womenOnly ? {} : { zene: "1" }),
-  })}`;
+  });
   const flags = {
     ...(openNow ? { otvoreno: "1" } : {}),
     ...(sisterLed ? { sestre: "1" } : {}),
     ...(womenOnly ? { zene: "1" } : {}),
   };
   const categoryHref = (id: string) =>
-    `/pretraga${directorySearchSuffix({ ...kept, ...flags, categoryId: id, subcategoryId: "" })}`;
+    searchHref({ ...kept, ...flags, categoryId: id, subcategoryId: "" });
   const topCategories = categories.filter((item) => item.parentId === null);
   function openFilters(focusCity = false) {
     setFiltersOpen(true);
@@ -136,6 +160,7 @@ export function DirectorySearchForm({
       action="/pretraga"
       className={styles.form}
       data-design="search-form"
+      data-start={start ? "" : undefined}
       onSubmit={() => sheet.current?.close()}
     >
       {featuredOnly && <input type="hidden" name="istaknute" value={featured} />}
@@ -143,6 +168,21 @@ export function DirectorySearchForm({
       {sisterLed && <input type="hidden" name="sestre" value="1" />}
       {womenOnly && <input type="hidden" name="zene" value="1" />}
       {row && <input type="hidden" name="red" value={row} />}
+      {title && (
+        <div className={styles.head}>
+          <h1 className={styles.title}>{title}</h1>
+          {start ? (
+            <Link className={styles.round} href={mapHref} prefetch={false} aria-label={t("Mapa")}>
+              <MapIcon />
+            </Link>
+          ) : (
+            <button type="button" className={styles.cityPill} onClick={() => openFilters(true)}>
+              <Icon name="pin" />
+              <span dir="auto">{city || t("Svi gradovi")}</span>
+            </button>
+          )}
+        </div>
+      )}
       <div className={styles.bar}>
         <div className={styles.field}>
           <button type="submit" aria-label={t("Pretraži")}>
@@ -157,7 +197,7 @@ export function DirectorySearchForm({
             type="search"
             defaultValue={query}
             maxLength={120}
-            placeholder={t("Naziv ili usluga")}
+            placeholder={start ? t("Traži djelatnost, uslugu ili grad") : t("Naziv ili usluga")}
           />
         </div>
         <button
@@ -172,7 +212,20 @@ export function DirectorySearchForm({
           <Icon name="sliders" />
           {appliedFilters > 0 && <span aria-hidden="true">{appliedFilters}</span>}
         </button>
+        {!start && (
+          <Link className={styles.mapButton} href={mapHref} prefetch={false} aria-label={t("Mapa")}>
+            <MapIcon />
+          </Link>
+        )}
       </div>
+      {start && (
+        <div className={styles.where}>
+          <span>{[t("Svi gradovi"), start.count].filter(Boolean).join(" · ")}</span>
+          <button type="button" onClick={() => openFilters(true)}>
+            {t("Promijeni grad")}
+          </button>
+        </div>
+      )}
       <div className={styles.chips}>
         {/* As drawn: the categories first, "Sve" on while none is chosen. */}
         <Link
@@ -199,7 +252,7 @@ export function DirectorySearchForm({
         ))}
         <button
           type="button"
-          className={styles.chip}
+          className={`${styles.chip} ${styles.cityFilter}`}
           data-active={Boolean(city) || undefined}
           onClick={() => openFilters(true)}
         >

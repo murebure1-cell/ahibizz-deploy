@@ -8,6 +8,7 @@ import { homePath } from "../../lib/front-page";
 import { msg } from "../../lib/i18n/translate";
 import { AhiLogo } from "../brand/AhiLogo";
 import { LogoPattern } from "../brand/LogoPattern";
+import empty from "../empty-state.module.css";
 import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
 import { rich } from "../i18n/Rich";
@@ -18,8 +19,8 @@ import styles from "./auth.module.css";
 export type AuthMode = "sign-in" | "sign-up" | "reset-request" | "reset-password";
 const text = {
   "sign-in": {
-    title: msg("Lijepo te je opet vidjeti."),
-    intro: msg("Prijavi se u svoj AhiBizz."),
+    title: msg("Dobro došao nazad."),
+    intro: msg("Prijavi se i nastavi gdje si stao."),
     action: msg("Prijavi se"),
   },
   "sign-up": {
@@ -50,10 +51,10 @@ const endpoints = {
   "reset-request": "/api/auth/request-password-reset",
   "reset-password": "/api/auth/reset-password",
 };
-/** On a wide screen signing in and registering stand beside a photograph. */
+/** The photographs of the Play app: across the top on a phone, beside the form on a wide screen. */
 const covers: Partial<Record<AuthMode, string>> = {
-  "sign-in": "/preview/studio.webp",
-  "sign-up": "/preview/home.webp",
+  "sign-in": "/images/uvod/rukovanje.webp",
+  "sign-up": "/images/uvod/potpis.webp",
 };
 /** The small title of the bar, as drawn (canvas UlazApp). */
 const barTitles: Record<AuthMode, string> = {
@@ -342,7 +343,7 @@ export function AuthForm({
   const backHref = mode === "sign-in" && !waiting ? home : links.login;
   const backLabel = mode === "sign-in" && !waiting ? t("Početna") : t("Prijava");
   const bar = (
-    <header className={rows.bar}>
+    <header className={`${rows.bar} ${styles.bar}`}>
       {waiting && mode === "sign-in" ? (
         <button
           type="button"
@@ -395,13 +396,20 @@ export function AuthForm({
     </div>
   );
   return (
-    <main id="glavni-sadrzaj" className={styles.page}>
+    <main id="glavni-sadrzaj" className={styles.page} data-photo={photo && mode}>
       <section className={styles.card} aria-labelledby="auth-heading" data-design="auth-form">
+        {photo && (
+          <span
+            className={styles.photo}
+            style={{ backgroundImage: `url(${photo})` }}
+            aria-hidden="true"
+          />
+        )}
         {bar}
         {waiting ? (
           <>
             <div className={styles.done}>
-              <span className={styles.sign} data-kind={waiting.confirmed ? "wait" : undefined}>
+              <span className={empty.icon}>
                 <Icon name={waiting.confirmed ? "clock" : "mail"} />
               </span>
               <h1 id="auth-heading">
@@ -471,6 +479,11 @@ export function AuthForm({
             )}
             {!complete && (
               <div className={styles.head}>
+                {!photo && (
+                  <span className={`${empty.icon} ${styles.sign}`}>
+                    <Icon name="key" />
+                  </span>
+                )}
                 <h1 id="auth-heading">{t(copy.title)}</h1>
                 <p className={styles.intro}>{t(intro)}</p>
               </div>
@@ -494,7 +507,7 @@ export function AuthForm({
               {googleBlock}
               {complete ? (
                 <div className={styles.done} role="status">
-                  <span className={styles.sign}>
+                  <span className={empty.icon}>
                     <Icon name={mode === "reset-password" ? "check" : "mail"} />
                   </span>
                   <h1 id="auth-heading">
@@ -519,6 +532,7 @@ export function AuthForm({
                         <span>{t("Ime i prezime")}</span>
                         <input
                           name="name"
+                          placeholder={t("Ime i prezime")}
                           autoComplete="name"
                           enterKeyHint="next"
                           required
@@ -534,6 +548,7 @@ export function AuthForm({
                         {/* Signing in also takes the administration's name ("administrator"). */}
                         <input
                           name="email"
+                          placeholder={t("ime@primjer.ba")}
                           type={mode === "sign-in" ? "text" : "email"}
                           autoCapitalize="none"
                           spellCheck={false}
@@ -552,6 +567,9 @@ export function AuthForm({
                         <span className={styles.password}>
                           <input
                             name="password"
+                            placeholder={
+                              mode === "sign-in" ? t("Lozinka") : t("Najmanje 12 znakova")
+                            }
                             ref={passwordField}
                             type={visible ? "text" : "password"}
                             autoComplete={mode === "sign-in" ? "current-password" : "new-password"}
@@ -564,11 +582,12 @@ export function AuthForm({
                           />
                           <button
                             type="button"
+                            aria-label={t("Prikaži lozinku")}
                             aria-pressed={visible}
                             onClick={() => setVisible(!visible)}
                             disabled={!available || busy}
                           >
-                            {visible ? t("Sakrij") : t("Prikaži")}
+                            <Icon name="eye" />
                           </button>
                         </span>
                       </label>
@@ -578,6 +597,7 @@ export function AuthForm({
                         <span>{t("Ponovi lozinku")}</span>
                         <input
                           name="repeat"
+                          placeholder={t("Ponovi lozinku")}
                           ref={repeatField}
                           type={visible ? "text" : "password"}
                           autoComplete="new-password"
@@ -591,19 +611,17 @@ export function AuthForm({
                     )}
                   </div>
                   {hasPassword && mode !== "sign-in" && (
-                    <small id="lozinka-uputa" className={styles.footnote}>
-                      {t("Najmanje 12 znakova.")}
-                    </small>
-                  )}
-                  {(mode === "sign-up" || (mode === "reset-password" && token)) && (
-                    <button
-                      type="button"
-                      className={styles.suggestion}
-                      onClick={suggestPassword}
-                      disabled={!ready || !available || busy}
-                    >
-                      {t("Predloži jaku lozinku")}
-                    </button>
+                    <div className={styles.under}>
+                      <small id="lozinka-uputa">{t("Najmanje 12 znakova.")}</small>
+                      <button
+                        type="button"
+                        className={styles.suggestion}
+                        onClick={suggestPassword}
+                        disabled={!ready || !available || busy}
+                      >
+                        {t("Predloži jaku lozinku")}
+                      </button>
+                    </div>
                   )}
                   {mode === "sign-in" && (
                     <div className={styles.options}>
@@ -616,7 +634,7 @@ export function AuthForm({
                         />
                         {t("Zapamti prijavu")}
                       </label>
-                      <Link href="/zaboravljena-lozinka">{t("Zaboravljena lozinka")}</Link>
+                      <Link href="/zaboravljena-lozinka">{t("Zaboravljena lozinka?")}</Link>
                     </div>
                   )}
                   {verificationFeedback}

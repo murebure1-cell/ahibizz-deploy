@@ -13,11 +13,20 @@ import {
   helpTopicIds,
   matchHelpTopic,
 } from "../../lib/help-center";
+import { msg } from "../../lib/i18n/translate";
 import { supportEmail } from "../../lib/support-requests";
-import { Icon } from "../Icon";
+import { Icon, type IconName } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
 import { submitSupportRequest } from "../support/request-actions";
 import styles from "./help-desk.module.css";
+
+/** The four tiles of the Play app; the other topics are among the common questions below. */
+const tiles: { label: string; icon: IconName; topic: HelpTopicId }[] = [
+  { label: msg("Djelatnost"), icon: "shop", topic: "djelatnost" },
+  { label: msg("Termini"), icon: "calendar", topic: "rezervacije" },
+  { label: msg("Članarina"), icon: "card", topic: "clanarina" },
+  { label: msg("Nalog i privatnost"), icon: "lock", topic: "nalog" },
+];
 
 /**
  * The help centre as drawn ("Centar za pomoć", "Česta pitanja", "Kontakt"): a question with its
@@ -72,29 +81,28 @@ export function HelpDesk({
               onChange={(event) => setQuestion(event.target.value)}
               required
               maxLength={100}
-              placeholder={t("Npr. lozinka, termin, članarina")}
+              placeholder={t("Kako možemo pomoći?")}
             />
-            <button type="submit">{t("Traži")}</button>
+            <button type="submit" aria-label={t("Traži")}>
+              <Icon name="arrow" />
+            </button>
           </form>
         </search>
         <fieldset className={styles.topics} aria-label={t("Teme")}>
-          {helpTopicIds.map((id) => {
-            const content = helpTopicContent(id, IS_PLAY_EDITION);
-            return (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={matched === id}
-                onClick={() => {
-                  setPrevious(t(content.question));
-                  setMatched(id);
-                }}
-              >
-                <Icon name={content.icon} aria-hidden="true" />
-                {t(content.label)}
-              </button>
-            );
-          })}
+          {tiles.map((tile) => (
+            <button
+              key={tile.topic}
+              type="button"
+              aria-pressed={matched === tile.topic}
+              onClick={() => {
+                setPrevious(t(helpTopicContent(tile.topic, IS_PLAY_EDITION).question));
+                setMatched(tile.topic);
+              }}
+            >
+              <Icon name={tile.icon} />
+              {t(tile.label)}
+            </button>
+          ))}
         </fieldset>
       </section>
 
@@ -224,9 +232,7 @@ export function HelpDesk({
           </>
         )}
         <a className={styles.email} href={`mailto:${supportEmail}?subject=AhiBizz%20podr%C5%A1ka`}>
-          <span className={styles.tile}>
-            <Icon name="mail" aria-hidden="true" />
-          </span>
+          <Icon name="mail" className={styles.mail} />
           <span>
             {supportEmail}
             <small>{t("Email podrške")}</small>

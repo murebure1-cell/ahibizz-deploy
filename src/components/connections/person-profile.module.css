@@ -241,9 +241,8 @@
   width: 52px;
   height: 52px;
   border-radius: 18px;
-  background: var(--ui-accent-soft);
-  box-shadow: inset 0 0 0 2px var(--ui-accent);
-  color: var(--ui-accent-text);
+  background: var(--ui-meko);
+  color: var(--ui-text);
 }
 .medals svg {
   width: 24px;
@@ -336,9 +335,6 @@ a.portrait:active {
  * the page, the photo in a page-coloured ring, the place quiet under the name, two equal
  * buttons, and the parts below under small group names like the account's lists.
  */
-.page:not([data-founder]) .cover {
-  background: linear-gradient(160deg, var(--ui-accent-soft), var(--ui-page));
-}
 .screen .cover {
   height: calc(190px + env(safe-area-inset-top, 0px));
 }
@@ -398,4 +394,29 @@ a.portrait:active {
 .actions > [class*="primary"] {
   background: var(--ui-accent);
   color: var(--ui-on-accent);
+}
+
+/*
+ * Without a cover photo, as in the Play app: no wash behind the bar, only the way back and the
+ * share, the photo right under them, quiet initials, and the main button first.
+ */
+.screen .cover[data-plain] {
+  height: calc(64px + env(safe-area-inset-top, 0px));
+  overflow: visible;
+  background: none;
+}
+.cover[data-plain] + .identity {
+  margin-top: 0;
+}
+.cover[data-plain] .circle {
+  border: 0;
+  background: var(--ui-meko);
+  backdrop-filter: none;
+}
+.portrait > :last-child {
+  background: var(--ui-surface-raised);
+  color: var(--ui-text);
+}
+.actions > [class*="primary"] {
+  order: -1;
 }

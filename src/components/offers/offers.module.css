@@ -311,3 +311,29 @@
   appearance: none;
   cursor: pointer;
 }
+
+/* The same offers on the business's page: a section of it, inset like the others there. */
+.onPage {
+  --rows-inset: 0;
+}
+.onPage .heading {
+  margin-top: 0;
+  margin-bottom: var(--space-3);
+  padding-inline: 0;
+  color: var(--ui-text);
+  font-size: var(--fs-section);
+  line-height: var(--lh-section);
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.02em;
+}
+.onPage .price {
+  color: var(--ui-text);
+  font-weight: var(--fw-heavy);
+}
+.onPage .offer + .offer {
+  background:
+    linear-gradient(var(--ui-line), var(--ui-line)) no-repeat right top / calc(100% - 14px) 1px;
+}
+:global([dir="rtl"]) .onPage .offer + .offer {
+  background-position: left top;
+}

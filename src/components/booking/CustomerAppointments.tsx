@@ -289,8 +289,8 @@ function AppointmentsWorkspace({
       <fieldset className={`${rowStyles.segment} ${styles.views}`} aria-label={t("Prikaz termina")}>
         {(
           [
-            ["upcoming", t("Aktuelni")],
-            ["history", t("Historija")],
+            ["upcoming", t("Predstojeći")],
+            ["history", t("Prošli")],
           ] as const
         ).map(([value, label]) => (
           <button

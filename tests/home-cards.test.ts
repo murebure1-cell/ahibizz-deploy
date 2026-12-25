@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { type BusinessDetails, readBusinessDetails } from "../src/lib/business-details";
 import {
+  bestRated,
   businessInitials,
   homeCardActions,
   homeRowSubtitle,
@@ -126,4 +127,24 @@ test("the web cards keep no link inside another", () => {
     assert.match(source, /<article/);
     assert.doesNotMatch(source, /<Link[^>]*className=\{styles\.(photoCard|compactCard)\}/);
   }
+});
+
+test("the best rated: only rated ones with a photograph, more ratings win a tie, three at most", () => {
+  const make = (id: string, count: number, sum: number, image: unknown = {}) => ({
+    id,
+    image,
+    reviews: { count, sum },
+  });
+  const best = bestRated([
+    make("unrated", 0, 0),
+    make("no photo", 9, 45, null),
+    make("four", 2, 8),
+    make("five once", 1, 5),
+    make("five twice", 2, 10),
+    make("three", 1, 3),
+  ]);
+  assert.deepEqual(
+    best.map(({ id }) => id),
+    ["five twice", "five once", "four"],
+  );
 });

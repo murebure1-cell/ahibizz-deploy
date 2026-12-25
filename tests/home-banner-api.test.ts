@@ -7,9 +7,9 @@ import { sponsoredBannerTurn } from "../src/server/promotions/home-banner";
 test("the app's home banner endpoint follows the home page's own rule", () => {
   const route = readFileSync("src/app/api/home-banner/route.ts", "utf8");
   const slot = readFileSync("src/components/home/HomeSponsoredSlot.tsx", "utf8");
-  assert.ok(
-    slot.includes("(await readSponsoredBanner(place, viewer)) ?? (await readHomeBanner(viewer))"),
-  );
+  // Every paid banner is a slide; the administration's own stands only where none is paid.
+  assert.ok(slot.includes("await readSponsoredBanners(place, viewer)"));
+  assert.ok(slot.includes("paid.length ? null : await readHomeBanner(viewer)"));
   // The route reads the city's banners once and picks the turn from that same list.
   assert.equal(route.match(/readSponsoredBanners\(/g)?.length, 1);
   assert.doesNotMatch(route, /readSponsoredBanner\(/);

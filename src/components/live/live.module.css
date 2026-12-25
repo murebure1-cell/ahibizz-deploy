@@ -1,0 +1,425 @@
+/*
+ * "AhiBizz uživo" (the owner's drawing of 2026-12-25): the globe with the numbers that roll. Dark
+ * in both themes, as space is, so it uses the values that stay dark (--ui-ink, --ui-on-ink).
+ */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The wheels of a number. */
+.number {
+  display: inline-flex;
+  direction: ltr;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+}
+.number[data-hit] {
+  animation: number-hit 700ms var(--ease-out) var(--hit-delay) backwards;
+}
+/* The widest digit, 0, takes 0.64em; the margins keep the digits as close as drawn. */
+.wheel {
+  display: block;
+  width: 0.66em;
+  margin: 0 -0.03em;
+  letter-spacing: 0;
+  height: 1em;
+  overflow: hidden;
+}
+.strip,
+.rolling {
+  display: block;
+}
+.wheel b {
+  display: block;
+  height: 1em;
+  font-weight: inherit;
+  text-align: center;
+}
+.rolling {
+  transform: translateY(calc(var(--steps) * -1em));
+  animation: wheel-roll var(--roll) cubic-bezier(0.1, 0.75, 0.1, 1) backwards;
+}
+@keyframes wheel-roll {
+  from {
+    transform: none;
+  }
+}
+@keyframes number-hit {
+  22% {
+    color: var(--ui-ink-accent);
+    transform: scale(1.13);
+  }
+}
+
+/* A small light that beats beside "Uživo". */
+.pulse {
+  position: relative;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--tier-basic-m2);
+}
+.pulse::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: inherit;
+  content: "";
+  animation: live-ping 1.8s var(--ease-out) infinite;
+}
+@keyframes live-ping {
+  to {
+    opacity: 0;
+    transform: scale(3.4);
+  }
+}
+
+/* The card on Početna. */
+.card {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  height: 236px;
+  padding: var(--space-4);
+  overflow: hidden;
+  border-radius: var(--ui-radius-xl);
+  background: var(--tier-basic-b1);
+  color: var(--ui-on-ink);
+  transition: scale var(--motion-press) var(--ease-out);
+}
+/* On Početna it stands under the search, inside the page's own margins. */
+.home {
+  width: min(calc(100% - 40px), 1200px);
+  margin: 14px auto;
+}
+@media (min-width: 1000px) {
+  .home {
+    width: 100%;
+    margin: 0;
+    height: 264px;
+    padding: var(--space-5);
+  }
+  .home .cardGlobe {
+    inset: 0 0 0 auto;
+    width: 480px;
+  }
+  .home .cardShade {
+    background:
+      linear-gradient(90deg, var(--tier-basic-b1) 58%, transparent 74%),
+      linear-gradient(0deg, var(--tier-basic-b1), transparent 40%);
+  }
+  :global([dir="rtl"]) .home .cardGlobe {
+    inset: 0 auto 0 0;
+  }
+  :global([dir="rtl"]) .home .cardShade {
+    background:
+      linear-gradient(270deg, var(--tier-basic-b1) 58%, transparent 74%),
+      linear-gradient(0deg, var(--tier-basic-b1), transparent 40%);
+  }
+}
+.card:active {
+  scale: 0.97;
+}
+.cardGlobe {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.cardShade {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      var(--tier-basic-b1) 18%,
+      color-mix(in srgb, var(--tier-basic-b1) 55%, transparent) 48%,
+      transparent 74%
+    ),
+    linear-gradient(0deg, var(--tier-basic-b1) 22%, transparent 52%);
+}
+:global([dir="rtl"]) .cardShade {
+  background: linear-gradient(0deg, var(--tier-basic-b1) 22%, transparent 60%);
+}
+.cardTop {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--tier-basic-sub);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fw-bold);
+}
+.cardTop svg {
+  width: 20px;
+  height: 20px;
+  margin-inline-start: auto;
+}
+:global([dir="rtl"]) .cardTop svg {
+  transform: scaleX(-1);
+}
+.cardBig {
+  margin-top: var(--space-3);
+  font-size: 82px;
+  line-height: 1;
+}
+.cardWord {
+  margin-top: 2px;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: var(--fw-bold);
+}
+.cardRest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 20px;
+  margin-top: auto;
+  color: var(--tier-basic-sub);
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: var(--fw-semibold);
+}
+.cardRest .number {
+  color: var(--ui-on-ink);
+  font-size: 22px;
+  letter-spacing: -0.02em;
+  vertical-align: -3px;
+}
+
+/* The whole screen. */
+.screen {
+  position: relative;
+  display: flex;
+  width: min(100%, 560px);
+  min-height: max(700px, 100dvh);
+  flex-direction: column;
+  justify-content: flex-end;
+  margin: 0 auto;
+  overflow: hidden;
+  background: #0b0d10;
+  color: var(--ui-on-ink);
+}
+:global(body):has(.screen) {
+  background: #0b0d10;
+}
+.globe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.shade {
+  position: absolute;
+  inset: auto 0 0;
+  height: 66%;
+  background: linear-gradient(transparent, rgb(11 13 16 / 0.82) 34%, #0b0d10 58%);
+  pointer-events: none;
+}
+.top {
+  position: absolute;
+  inset: max(14px, env(safe-area-inset-top, 0px)) var(--space-4) auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.round {
+  display: grid;
+  width: var(--tap);
+  height: var(--tap);
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tier-basic-b1) 72%, transparent);
+  color: inherit;
+  transition: scale var(--motion-press) var(--ease-out);
+}
+.round:active {
+  scale: 0.9;
+}
+a.round svg {
+  transform: rotate(180deg);
+}
+:global([dir="rtl"]) a.round svg {
+  transform: none;
+}
+.live {
+  display: flex;
+  height: 34px;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 14px;
+  border-radius: var(--ui-radius-pill);
+  background: color-mix(in srgb, var(--tier-basic-b1) 72%, transparent);
+  font-size: 14px;
+  font-weight: var(--fw-bold);
+}
+.shareStatus {
+  position: absolute;
+  inset: 52px 0 auto;
+}
+.shareStatus:not(:empty) {
+  padding: var(--space-3);
+  border-radius: var(--ui-radius-md);
+  background: var(--tier-basic-b2);
+  font-size: var(--fs-meta);
+  overflow-wrap: anywhere;
+}
+.news {
+  position: absolute;
+  inset: calc(max(14px, env(safe-area-inset-top, 0px)) + 54px) var(--space-4) auto;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.news > span {
+  display: flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px 10px 12px;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-on-ink);
+  color: var(--ui-ink);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fw-bold);
+  opacity: 0;
+  transform: translateY(-26px) scale(0.92);
+  transition:
+    transform 500ms var(--ease-out),
+    opacity 250ms var(--ease-out);
+}
+.news > span[data-on] {
+  opacity: 1;
+  transform: none;
+}
+.info {
+  position: relative;
+  padding: 0 var(--space-4) max(22px, env(safe-area-inset-bottom, 0px));
+  text-align: center;
+}
+.big {
+  font-size: min(35vw, 148px);
+  line-height: 1;
+}
+.bigWord {
+  margin: 2px 0 20px;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: var(--fw-bold);
+}
+.three {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: var(--space-4) 0 14px;
+  border-radius: var(--ui-radius-lg);
+  background: var(--tier-basic-b1);
+  color: var(--tier-basic-sub);
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: var(--fw-semibold);
+  transition: scale var(--motion-press) var(--ease-out);
+}
+.three:active,
+.add:active {
+  scale: 0.97;
+}
+.three > span {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+}
+.three > span + span {
+  border-inline-start: 1px solid var(--tier-basic-line);
+}
+.small {
+  color: var(--ui-on-ink);
+  font-size: 42px;
+  line-height: 1;
+}
+.small .number {
+  letter-spacing: -0.03em;
+}
+.goal {
+  margin: var(--space-3) 0;
+  padding: 14px var(--space-4) var(--space-4);
+  border-radius: var(--ui-radius-lg);
+  background: var(--tier-basic-b1);
+  text-align: start;
+}
+.goal p {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0 0 10px;
+  font-size: 15px;
+  line-height: 20px;
+}
+.goal p span {
+  color: var(--tier-basic-sub);
+  font-weight: var(--fw-semibold);
+}
+.bar {
+  display: block;
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--ui-radius-pill);
+  background: var(--tier-basic-line);
+}
+.bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--tier-basic-m2);
+  transform-origin: 0 50%;
+  transition: transform 1.4s var(--ease-out);
+}
+:global([dir="rtl"]) .bar i {
+  transform-origin: 100% 50%;
+}
+.add {
+  display: grid;
+  height: 52px;
+  place-items: center;
+  border-radius: var(--ui-radius-md);
+  background: var(--tier-basic-m2);
+  color: #03140b;
+  font-size: var(--fs-card);
+  font-weight: var(--fw-heavy);
+  transition: scale var(--motion-press) var(--ease-out);
+}
+.screen :focus-visible,
+.card:focus-visible {
+  outline: 3px solid var(--ui-ink-accent);
+  outline-offset: 3px;
+}
+/* On a computer the ball fades out at the sides of the column instead of being cut. */
+@media (min-width: 761px) {
+  .globe {
+    mask: linear-gradient(90deg, transparent, #000 18% 82%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .number[data-hit],
+  .rolling,
+  .pulse::after {
+    animation: none;
+  }
+  .bar i,
+  .news > span {
+    transition: opacity 200ms;
+  }
+}

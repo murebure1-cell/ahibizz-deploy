@@ -12,8 +12,8 @@
   height: 48px;
   margin-bottom: var(--space-1);
   border-radius: var(--ui-radius-md);
-  background: var(--ui-accent-soft);
-  color: var(--ui-accent-text);
+  background: var(--ui-meko);
+  color: var(--ui-text);
 }
 .sign[data-kind="error"] {
   background: var(--ui-danger-soft);
@@ -30,8 +30,8 @@
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: var(--ui-text);
-  color: var(--ui-page);
+  background: var(--ui-meko);
+  color: var(--ui-text);
   font-size: var(--fs-body);
   font-weight: var(--fw-heavy);
 }

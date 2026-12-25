@@ -329,9 +329,10 @@ postoji na jednom mjestu; ako je u donjoj traci, nije i u listi. Adrese se ne mi
   Analitika · Isticanje · Reels. Ispod taba Djelatnosti stoje liste; na računaru su glava i liste
   uvijek lijevo, pored tabova, i tu nema bočnog menija. Sve što je imao raniji raspored ostaje
   dostupno iz tih lista. Član bez djelatnosti ima raspored opisan iznad.
-- **Postavke** drže samo postavke naloga, nikad mjesta: Nalog (Podaci naloga, Lozinka, Google
-  nalog, Aktivne prijave) → Verifikacija → Jezik i izgled → Obavijesti → Privatnost (Vidljivost,
-  Pogodnosti za sestre, Ko ti može pisati, Blokirani korisnici, Preuzmi svoje podatke) → Brisanje
+- **Postavke** drže samo postavke naloga, nikad mjesta, redom kao u Play aplikaciji (od 25. 12. 2026): Izgled →
+  Račun (Lični podaci, Lozinka, Google nalog, Jezik, Verifikacija) → Obavijesti → Privatnost i
+  sigurnost (Vidljivost, Pogodnosti za sestre, Ko ti može pisati, Blokirani korisnici, Aktivne
+  prijave, Preuzmi svoje podatke) → Pomoć i pravila → Brisanje
   naloga, samo i crveno na dnu. Odjava je na dnu Mog profila (na računaru u meniju naloga), ne u
   Postavkama.
 - **`/meni` je samo za gosta i nalog administracije.** Gost: „Prijavi se” na vrhu → AhiBizz →

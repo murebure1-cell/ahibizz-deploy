@@ -17,25 +17,8 @@
   padding: 110px var(--space-4) 56px;
   text-align: center;
 }
-/* The sign in a soft tile (".empty .eic"): 76 px, radius 24, glyph 34 px. */
-.bubble {
-  display: grid;
-  width: 76px;
-  height: 76px;
-  place-items: center;
-  margin-bottom: var(--space-2);
-  border-radius: var(--ui-radius-xl);
-  background: var(--ui-accent-soft);
-  color: var(--ui-accent-text);
-}
-.danger {
-  background: var(--ui-warning-soft);
+.danger svg {
   color: var(--ui-warning);
-}
-.bubble svg {
-  width: 34px;
-  height: 34px;
-  stroke-width: 1.8;
 }
 .title,
 .text {

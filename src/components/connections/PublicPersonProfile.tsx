@@ -35,7 +35,7 @@ import { useI18n } from "../i18n/LocaleProvider";
 import { MemberCard } from "../membership/MemberCard";
 import { personalProfileImage } from "../people/PersonalProfileCard";
 import { PlatformBadges } from "../people/PlatformBadges";
-import { Row, RowGroup } from "../ui/Rows";
+import { Row, RowGroup, rowStyles } from "../ui/Rows";
 import { VerificationBadge } from "../VerificationBadge";
 import { ViewBeacon } from "../ViewBeacon";
 import styles from "./connections.module.css";
@@ -316,7 +316,7 @@ function PersonProfile({
         <div className={styles.error} role="alert">
           <p>{error}</p>
           {missing ? (
-            <Link href="/ljudi" className={styles.secondary} prefetch={false}>
+            <Link href="/ljudi?prikaz=prijedlozi" className={styles.secondary} prefetch={false}>
               {t("Pronađi ljude")}
             </Link>
           ) : (
@@ -344,7 +344,10 @@ function PersonProfile({
           data-founder={person.platformFounder ? "" : undefined}
         >
           {!preview && viewerId !== person.id && <ViewBeacon kind="person" id={person.id} />}
-          <div className={look.cover}>
+          <div
+            className={look.cover}
+            data-plain={!cover && !person.platformFounder ? "" : undefined}
+          >
             {cover && (
               <Image
                 className={look.coverPhoto}
@@ -356,9 +359,16 @@ function PersonProfile({
               />
             )}
             <div className={look.coverBar}>
-              <Link href="/ljudi" className={look.circle} aria-label={t("Nazad")}>
-                <Icon name="arrow" />
-              </Link>
+              {cover || person.platformFounder ? (
+                <Link href="/ljudi" className={look.circle} aria-label={t("Nazad")}>
+                  <Icon name="arrow" />
+                </Link>
+              ) : (
+                <Link href="/ljudi" className={rowStyles.back}>
+                  <Icon name="chevron" />
+                  {t("Članovi")}
+                </Link>
+              )}
               {!preview && (
                 <ShareButton
                   title={person.name}

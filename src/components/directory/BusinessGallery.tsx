@@ -5,8 +5,6 @@ import { Icon } from "../Icon";
 import { useT } from "../i18n/LocaleProvider";
 import styles from "./public-profile.module.css";
 
-const thumbnailLimit = 4;
-
 export function BusinessGallery({
   businessId,
   photos,
@@ -20,7 +18,6 @@ export function BusinessGallery({
   const [index, setIndex] = useState<number | null>(null);
   const photo = index === null ? undefined : photos[index];
   const photoCount = photos.length;
-  const more = photoCount - thumbnailLimit;
 
   useEffect(() => {
     function restore() {
@@ -70,7 +67,7 @@ export function BusinessGallery({
   return (
     <>
       <div className={styles.gallery}>
-        {photos.slice(0, thumbnailLimit).map((item, position) => (
+        {photos.map((item, position) => (
           <a
             className={styles.thumbnail}
             key={item.src}
@@ -90,14 +87,9 @@ export function BusinessGallery({
               src={sizedBusinessImage(item.src, 480)}
               alt={item.alt}
               fill
-              sizes="(max-width: 760px) 45vw, 360px"
+              sizes="118px"
               unoptimized
             />
-            {position === thumbnailLimit - 1 && more > 0 && (
-              <span className={styles.morePhotos} aria-hidden="true">
-                +{more}
-              </span>
-            )}
           </a>
         ))}
       </div>

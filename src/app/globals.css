@@ -368,7 +368,7 @@
   --ui-text-secondary: #d5dae0;
   --ui-muted: #a7afba;
   --ui-subtle: #98a1ad;
-  /* The card of colours B as he picked them (page "Boje", swatch Kartica #161A20). */
+  /* The card as the Play app draws it (2026-12-25); his swatch of 2026-12-14 was #161A20. */
   --ui-surface: #14181d;
   --ui-surface-raised: #1b2027;
   --ui-surface-soft: #1b2027;

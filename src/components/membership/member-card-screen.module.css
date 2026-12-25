@@ -1,8 +1,48 @@
-/* "Moja članska kartica" in the iPhone look: the card on its own stage, the side switch, the facts as a grouped list. */
+/* "Članska kartica" as in the Play app: the card, the QR code under it, two quiet actions; then the
+   side switch and the facts. On a phone the bar carries the title from the start. */
+@media (max-width: 760px) {
+  .screen > [data-screen-bar] > span {
+    opacity: 1;
+    animation: none;
+  }
+  .title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+.qr {
+  display: block;
+  width: 196px;
+  margin: var(--space-3) auto 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 22px;
+  background: var(--member-qr-paper);
+  box-shadow: var(--ui-list-lift);
+  transition: scale var(--motion-press) var(--ease-out);
+}
+.qr:active {
+  scale: 0.97;
+}
+.hint {
+  margin: var(--space-5) var(--space-8) 0;
+  color: var(--ui-muted);
+  font-size: 14px;
+  line-height: 20px;
+  text-align: center;
+}
+.sides {
+  margin-top: var(--space-6);
+}
 .stage {
   display: flex;
   justify-content: center;
-  padding: var(--space-5) var(--rows-inset, var(--space-4)) var(--space-4);
+  padding: var(--space-3) var(--space-5) var(--space-4);
 }
 .card {
   margin-inline: auto;
@@ -54,8 +94,7 @@
   font-size: var(--fs-meta);
 }
 .warning {
-  background: var(--ui-warning-soft);
-  color: var(--ui-text);
+  color: var(--ui-warning);
 }
 .warning a {
   color: inherit;
@@ -91,8 +130,13 @@
   overflow-wrap: anywhere;
   font-size: 12px;
 }
-@media (max-width: 380px) {
+@media (max-width: 340px) {
   .actions {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .qr {
+    transition: none;
   }
 }

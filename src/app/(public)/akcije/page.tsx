@@ -1,5 +1,6 @@
 import { AkcijaList } from "../../../components/akcije/AkcijaList";
 import offerStyles from "../../../components/akcije/akcije.module.css";
+import { EmptyState } from "../../../components/EmptyState";
 import { rowStyles, ScreenBar } from "../../../components/ui/Rows";
 import { getAuthDatabasePool } from "../../../server/auth/service";
 import { getLocale, getTranslator, titled } from "../../../server/i18n";
@@ -22,9 +23,12 @@ export default async function OffersListPage() {
         {offers.length > 0 ? (
           <AkcijaList offers={offers} t={t} locale={locale} />
         ) : (
-          <p className={offerStyles.empty}>
-            {t("Trenutno nema akcija. Djelatnosti ih uskoro objavljuju.")}
-          </p>
+          <EmptyState
+            icon="qr"
+            title={t("Još ništa ovdje")}
+            text={t("Trenutno nema akcija.")}
+            action={{ href: "/pretraga", label: t("Pronađi djelatnost") }}
+          />
         )}
         <p className={offerStyles.hint}>
           {t("Na pultu djelatnosti skeniraj kod kamerom telefona. Lokaciju ne tražimo.")}

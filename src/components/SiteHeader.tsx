@@ -34,6 +34,7 @@ import { useT } from "./i18n/LocaleProvider";
 import { useNavigationPending } from "./NavigationProgress";
 import { phBell } from "./ph-icons";
 import { useOptionalAppPwa } from "./pwa/AppPwa";
+import styles from "./site-header.module.css";
 import { accountInitials, WebPlaceChip, WebTopMenu } from "./WebTopMenu";
 
 const accessLinks = [
@@ -215,7 +216,7 @@ export function SiteHeader({
   }
 
   return (
-    <header ref={header} className="site-header" data-design="app-header">
+    <header ref={header} className={`site-header ${styles.header}`} data-design="app-header">
       <div className="container header-inner">
         <Link
           className="brand"

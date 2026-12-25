@@ -49,8 +49,8 @@ export default async function BlogPage({
         : t("Najnoviji članci");
   const featured = data?.featured && !searching ? data.featured : null;
 
-  // As drawn (OtkrivanjeApp "blog", 2026-12-14): the bar, the search field, topics as chips, the
-  // list's name over the featured article as a large card, then the rest as rows of one card.
+  // As drawn (OtkrivanjeApp "blog", 2026-12-14): the bar, the search field, the featured
+  // article, topics as chips, then the rest as rows of one card, in the Play app's order.
   return (
     <main id="glavni-sadrzaj" className={`${rowStyles.screen} ${styles.page}`}>
       <ScreenBar title={t("Blog")} backHref={back.href} backLabel={t(back.label)} />
@@ -62,7 +62,7 @@ export default async function BlogPage({
             name="q"
             maxLength={100}
             aria-label={t("Pretraži članke")}
-            placeholder={t("Npr. termin ili oglas")}
+            placeholder={t("Pretraži članke")}
             defaultValue={filters.q}
           />
           {filters.category && <input type="hidden" name="tema" value={filters.category} />}
@@ -72,6 +72,7 @@ export default async function BlogPage({
           </button>
         </form>
       </search>
+      {featured && <FeaturedArticle article={featured} />}
       <nav className={styles.pills} aria-label={t("Teme bloga")}>
         <Link
           href={blogPath()}
@@ -92,16 +93,9 @@ export default async function BlogPage({
           <Icon name="heart" aria-hidden="true" /> {t("Sačuvani članci")}
         </Link>
       </nav>
-      {onlyFeatured && featured && (
-        <section aria-label={heading} className={styles.section}>
-          <h2>{heading}</h2>
-          <FeaturedArticle article={featured} />
-        </section>
-      )}
       {!onlyFeatured && (
         <section aria-labelledby="blog-results" className={styles.section}>
           <h2 id="blog-results">{heading}</h2>
-          {featured && <FeaturedArticle article={featured} />}
           {signIn ? (
             <p className={styles.note}>
               {t("Sačuvani članci pripadaju tvom nalogu.")}{" "}

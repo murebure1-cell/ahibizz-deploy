@@ -19,76 +19,68 @@
   max-width: 430px;
   min-height: 100%;
   margin: 0 auto;
-  padding: calc(env(safe-area-inset-top) + var(--space-4)) 0
-    calc(env(safe-area-inset-bottom) + var(--space-6));
-}
-.top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  height: var(--tap);
-  padding: 0 var(--space-6);
-}
-.logo {
-  display: block;
-  height: 27.5px;
-  width: auto;
+  position: relative;
+  padding-bottom: calc(env(safe-area-inset-bottom) + var(--space-8));
 }
 .skip {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + var(--space-4));
+  inset-inline-end: var(--space-4);
   display: inline-flex;
   align-items: center;
   height: var(--tap);
   padding: 0 var(--space-1);
-  color: var(--ui-accent);
-  font-size: var(--fs-card);
-  line-height: var(--lh-card);
+  color: var(--sponsored-text);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
   font-weight: var(--fw-bold);
   text-decoration: none;
 }
+/* The photograph takes what the words leave and runs into the page. */
 .art {
+  position: relative;
   flex: 1;
-  display: grid;
-  place-items: center;
-  padding: var(--space-4) 28px;
+  min-height: 220px;
+  overflow: hidden;
 }
-.ring {
-  display: grid;
-  place-items: center;
-  width: min(300px, 100%, 36dvh);
-  aspect-ratio: 1;
+.photo {
+  position: absolute;
+  inset: 0;
+  background: center / cover no-repeat;
+  opacity: 0;
+  scale: 1.06;
+  transition:
+    opacity var(--motion-slow) var(--ease-out),
+    scale var(--motion-hero-phone) var(--ease-out);
 }
-.orbit {
-  grid-area: 1 / 1;
-  width: 100%;
-  height: 100%;
+.photo[data-on] {
+  opacity: 1;
+  scale: 1;
 }
-.path {
-  fill: none;
-  stroke: var(--ui-border-strong);
-  stroke-dasharray: 2 7;
-  stroke-width: 2;
+/* On a wide screen the photograph is a card of its own, not a strip cut from the page. */
+@media (min-width: 761px) {
+  .art {
+    margin-top: var(--space-6);
+    border-radius: var(--ui-radius-xl);
+  }
+  .screen .skip {
+    top: var(--space-8);
+  }
 }
-.core {
-  fill: var(--ui-accent-soft);
-}
-.dots {
-  fill: var(--ui-accent);
-  transform-origin: 150px 150px;
-  rotate: var(--turn);
-  transition: rotate var(--motion-slow) var(--ease-out);
-}
-/* The slide's icon stands in the middle of the orbit: 64 of its 300. */
-.icon {
-  grid-area: 1 / 1;
-  width: calc(100% * 64 / 300);
-  height: auto;
-  color: var(--ui-accent);
-  animation: arrive var(--motion-base) var(--ease-out);
+/* Dark under "Preskoči", then the page's own colour from the middle down. */
+.art::after {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, transparent 30%, var(--ui-page) 96%),
+    linear-gradient(180deg, var(--sponsored-scrim-mid), transparent 30%);
+  content: "";
 }
 .copy {
-  min-height: 176px;
-  padding: 0 28px;
+  min-height: 146px;
+  padding: 0 var(--space-6);
   overflow: hidden;
+  text-align: center;
 }
 .slide {
   --way: 1;
@@ -106,10 +98,10 @@
 }
 .slide h1 {
   margin: 0;
-  font-size: var(--fs-display);
-  line-height: var(--lh-display);
+  font-size: 30px;
+  line-height: 35px;
   font-weight: var(--fw-heavy);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
   text-wrap: balance;
 }
 .slide p {
@@ -121,7 +113,7 @@
 .pager {
   display: flex;
   justify-content: center;
-  margin: -8px 0 4px;
+  margin: 0;
 }
 /* A finger-sized target (at least 24 px wide, 44 px tall) around the 8 px pill. */
 .page {
@@ -159,8 +151,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 50px;
-  margin: 0 var(--space-4);
+  height: 52px;
+  margin: 0 var(--space-6);
   border: 0;
   border-radius: 14px;
   background: var(--ui-accent);
@@ -182,12 +174,6 @@
     translate: calc(var(--way) * 32px) 0;
   }
 }
-@keyframes arrive {
-  from {
-    opacity: 0;
-    scale: 0.85;
-  }
-}
 @keyframes fade {
   from {
     opacity: 0;
@@ -195,11 +181,10 @@
 }
 /* Reduced motion: the slides cross-fade, nothing moves. */
 @media (prefers-reduced-motion: reduce) {
-  .slide,
-  .icon {
+  .slide {
     animation: fade var(--motion-crossfade) var(--ease-out);
   }
-  .dots,
+  .photo,
   .page::after,
   .next {
     transition: none;

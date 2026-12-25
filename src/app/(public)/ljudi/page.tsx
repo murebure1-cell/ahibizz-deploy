@@ -1,19 +1,22 @@
-import { PeopleSearch } from "../../../components/connections/PeopleSearch";
-import { rowStyles, ScreenBar } from "../../../components/ui/Rows";
-import { homePath } from "../../../lib/front-page";
-import { getTranslator, titled } from "../../../server/i18n";
+import { headers } from "next/headers";
+import { PeopleHub } from "../../../components/connections/PeopleHub";
+import { rowStyles } from "../../../components/ui/Rows";
+import { getAuthService } from "../../../server/auth/service";
+import { titled } from "../../../server/i18n";
 import { requireOpen } from "../../../server/opening-gate";
 
 export const generateMetadata = titled("Ljudi");
 
 export default async function PeoplePage() {
   await requireOpen();
-  const t = await getTranslator();
+  // Only which parts to show; every read behind them checks the session again.
+  const accountId = await headers()
+    .then((list) => getAuthService()?.api.getSession({ headers: list }))
+    .then((session) => session?.user.id ?? null)
+    .catch(() => null);
   return (
     <main id="glavni-sadrzaj" className={rowStyles.screen}>
-      {/* A place of the dock: its way back is the home page, like Kategorije. */}
-      <ScreenBar title={t("Članovi")} backHref={homePath} backLabel={t("Početna")} />
-      <PeopleSearch heading={false} />
+      <PeopleHub accountId={accountId} />
     </main>
   );
 }

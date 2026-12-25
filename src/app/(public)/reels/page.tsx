@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EmptyState } from "../../../components/EmptyState";
 import { Icon } from "../../../components/Icon";
 import { ReelCards } from "../../../components/reels/ReelShelf";
 import styles from "../../../components/reels/reels.module.css";
@@ -52,12 +53,15 @@ export default async function ReelsPage({ searchParams }: { searchParams: Promis
       </ScreenBar>
       {results?.length ? (
         <ReelCards reels={results.slice(0, pageSize)} businessScope={businessId} page={page} />
+      ) : results ? (
+        <EmptyState
+          icon="play"
+          title={t("Još ništa ovdje")}
+          text={t("Trenutno nema reelsa. Reel traje 24 sata.")}
+          action={{ href: "/pretraga", label: t("Pronađi djelatnost") }}
+        />
       ) : (
-        <p className={styles.empty}>
-          {results
-            ? t("Na ovoj stranici još nema reelova.")
-            : t("Reels trenutno nisu dostupni. Pokušaj ponovo kasnije.")}
-        </p>
+        <p className={styles.empty}>{t("Reels trenutno nisu dostupni. Pokušaj ponovo kasnije.")}</p>
       )}
       {(page > 1 || (results && results.length > pageSize && page < 999)) && (
         <nav className={styles.pagination} aria-label={t("Stranice reelova")}>
@@ -67,7 +71,9 @@ export default async function ReelsPage({ searchParams }: { searchParams: Promis
           )}
         </nav>
       )}
-      <p className={styles.caption}>{t("Svaki Reel je vidljiv najviše 24 sata od objave.")}</p>
+      {results?.length ? (
+        <p className={styles.caption}>{t("Svaki Reel je vidljiv najviše 24 sata od objave.")}</p>
+      ) : null}
     </main>
   );
 }
