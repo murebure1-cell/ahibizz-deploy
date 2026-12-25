@@ -82,37 +82,49 @@ export function LiveScreen({ first, homeHref }: { first: LiveTotals; homeHref: s
       <div className={styles.info}>
         <Odometer className={styles.big} value={now.members} roll={roll} delay={2600} />
         <p className={styles.bigWord}>{t(liveWords.membersOn(now.members))}</p>
-        <Link href="/mapa" className={styles.three} data-vt-step="in">
-          {parts.map(({ key, value, word }, index) => (
-            <span key={key}>
-              <Odometer
-                className={styles.small}
-                value={value}
-                roll={roll}
-                delay={2800 + index * 220}
-              />
-              <span>{t(word(value))}</span>
+        <div className={styles.sheet}>
+          <Link href="/mapa" className={styles.three} data-vt-step="in">
+            {parts.map(({ key, value, word }, index) => (
+              <span key={key}>
+                <Odometer
+                  className={styles.small}
+                  value={value}
+                  roll={roll}
+                  delay={2800 + index * 220}
+                />
+                <span>{t(word(value))}</span>
+              </span>
+            ))}
+          </Link>
+          <div className={styles.goal}>
+            <span className={styles.ring} aria-hidden="true">
+              <svg viewBox="0 0 46 46" aria-hidden="true">
+                <circle cx="23" cy="23" r="20.25" />
+                <circle
+                  cx="23"
+                  cy="23"
+                  r="20.25"
+                  pathLength={1}
+                  style={{ strokeDashoffset: filled ? 1 - now.businesses / goal : 1 }}
+                />
+              </svg>
+              <b>{now.businesses}</b>
             </span>
-          ))}
-        </Link>
-        <div className={styles.goal}>
-          <p>
-            <b>
-              {t(
-                bosnianForm(
-                  left,
-                  msg("Još {count} djelatnost"),
-                  msg("Još {count} djelatnosti"),
-                  msg("Još {count} djelatnosti"),
-                ),
-                { count: left },
-              )}
-            </b>
-            <span>{t("do {goal}", { goal })}</span>
-          </p>
-          <span className={styles.bar}>
-            <i style={{ transform: `scaleX(${filled ? now.businesses / goal : 0})` }} />
-          </span>
+            <p>
+              <b>
+                {t(
+                  bosnianForm(
+                    left,
+                    msg("Još {count} djelatnost"),
+                    msg("Još {count} djelatnosti"),
+                    msg("Još {count} djelatnosti"),
+                  ),
+                  { count: left },
+                )}
+              </b>
+              <span>{t("do {goal}", { goal })}</span>
+            </p>
+          </div>
         </div>
         <Link
           className={styles.add}

@@ -80,15 +80,15 @@ export function createLiveGlobe(
     phase: i,
   }));
   const shades = [
-    "rgba(197,206,216,.13)",
-    "rgba(197,206,216,.24)",
-    "rgba(197,206,216,.36)",
-    "rgba(205,214,223,.48)",
-    "rgba(214,222,230,.58)",
-    "rgba(60,203,143,.6)",
-    "rgba(60,203,143,.85)",
-    "#5ED9A5",
-    "#C9FFE6",
+    "rgba(176,190,186,.13)",
+    "rgba(176,190,186,.22)",
+    "rgba(182,196,190,.32)",
+    "rgba(190,203,196,.42)",
+    "rgba(200,211,203,.52)",
+    "rgba(60,190,136,.55)",
+    "rgba(76,198,142,.8)",
+    "#D9BE82",
+    "#FBEBC6",
   ].map((fill) => {
     const dot = document.createElement("canvas");
     dot.width = 24;
@@ -178,8 +178,8 @@ export function createLiveGlobe(
       cy,
       radius,
     );
-    ball.addColorStop(0, "#1f2a30");
-    ball.addColorStop(0.6, "#10151a");
+    ball.addColorStop(0, "#1c302c");
+    ball.addColorStop(0.6, "#0e1716");
     ball.addColorStop(1, "#080a0d");
     c.fillStyle = ball;
     c.globalAlpha = arrival;
@@ -244,7 +244,7 @@ export function createLiveGlobe(
           else c.moveTo(p[0], p[1]);
         }
         c.lineWidth = thickness;
-        c.strokeStyle = `rgba(94,217,165,${alpha})`;
+        c.strokeStyle = `rgba(230,201,143,${alpha})`;
         c.stroke();
       };
       const end = project(target);
@@ -256,7 +256,7 @@ export function createLiveGlobe(
       } else if (time < 1100) line(Math.max(0, grown - 0.25), grown, 3.2, 1);
       else if (run < 1.25) line(clamp(run - 0.25), clamp(run), 3, 0.95);
       if (grown > 0.95) {
-        c.fillStyle = "#5ED9A5";
+        c.fillStyle = "#F0D9A6";
         c.beginPath();
         c.arc(end[0], end[1], 3.4, 0, 7);
         c.fill();
@@ -275,15 +275,15 @@ export function createLiveGlobe(
       const tall = 1 + (one.stays ? 0.05 : 0.34) * one.height * up;
       const top = project([one.v[0] * tall, one.v[1] * tall, one.v[2] * tall]);
       const light = c.createLinearGradient(foot[0], foot[1], top[0], top[1] + 0.01);
-      light.addColorStop(0, `rgba(201,255,230,${alpha})`);
-      light.addColorStop(1, "rgba(60,203,143,0)");
+      light.addColorStop(0, `rgba(251,235,198,${alpha})`);
+      light.addColorStop(1, "rgba(230,201,143,0)");
       c.strokeStyle = light;
       c.lineWidth = one.stays ? 2 : 5;
       c.beginPath();
       c.moveTo(foot[0], foot[1]);
       c.lineTo(top[0], top[1]);
       c.stroke();
-      c.fillStyle = `rgba(201,255,230,${alpha})`;
+      c.fillStyle = `rgba(251,235,198,${alpha})`;
       c.beginPath();
       c.arc(foot[0], foot[1], one.stays ? 1.8 : 4.5, 0, 7);
       c.fill();
@@ -291,7 +291,7 @@ export function createLiveGlobe(
       for (const delay of [0, 0.25]) {
         const t = (time - delay) / 1.4;
         if (t <= 0 || t >= 1) continue;
-        c.strokeStyle = `rgba(94,217,165,${(1 - t) * 0.9})`;
+        c.strokeStyle = `rgba(230,201,143,${(1 - t) * 0.8})`;
         c.lineWidth = 2;
         c.beginPath();
         c.arc(foot[0], foot[1], out(t) * 64, 0, 7);

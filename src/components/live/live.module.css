@@ -1,6 +1,7 @@
 /*
  * "AhiBizz uživo" (the owner's drawing of 2026-12-25): the globe with the numbers that roll. Dark
- * in both themes, as space is, so it uses the values that stay dark (--ui-ink, --ui-on-ink).
+ * in both themes, as space is, so it uses the values that stay dark. White numbers, the glass of the
+ * Play app's bars, and gold only in the lights of the globe.
  */
 .srOnly {
   position: absolute;
@@ -15,10 +16,12 @@
 .number {
   display: inline-flex;
   direction: ltr;
-  font-weight: 900;
+  font-weight: 800;
   line-height: 1;
   letter-spacing: -0.05em;
   font-variant-numeric: tabular-nums;
+  /* The wheels come and go softly, so a digit never runs over the words. */
+  mask: linear-gradient(transparent, #000 13% 87%, transparent);
 }
 .number[data-hit] {
   animation: number-hit 700ms var(--ease-out) var(--hit-delay) backwards;
@@ -53,7 +56,6 @@
 }
 @keyframes number-hit {
   22% {
-    color: var(--ui-ink-accent);
     transform: scale(1.13);
   }
 }
@@ -93,7 +95,7 @@
   overflow: hidden;
   border-radius: var(--ui-radius-xl);
   background: var(--tier-basic-b1);
-  color: var(--ui-on-ink);
+  color: #fff;
   transition: scale var(--motion-press) var(--ease-out);
 }
 /* On Početna it stands under the search, inside the page's own margins. */
@@ -178,7 +180,7 @@
   margin-top: 2px;
   font-size: 17px;
   line-height: 22px;
-  font-weight: var(--fw-bold);
+  font-weight: 600;
 }
 .cardRest {
   display: flex;
@@ -191,7 +193,7 @@
   font-weight: var(--fw-semibold);
 }
 .cardRest .number {
-  color: var(--ui-on-ink);
+  color: #fff;
   font-size: 22px;
   letter-spacing: -0.02em;
   vertical-align: -3px;
@@ -208,7 +210,7 @@
   margin: 0 auto;
   overflow: hidden;
   background: #0b0d10;
-  color: var(--ui-on-ink);
+  color: #fff;
 }
 :global(body):has(.screen) {
   background: #0b0d10;
@@ -235,6 +237,16 @@
   align-items: center;
   justify-content: space-between;
 }
+.round,
+.live,
+.news > span,
+.sheet {
+  background: rgb(27 32 39 / 0.62);
+  box-shadow:
+    inset 0 0.5px 0 rgb(255 255 255 / 0.22),
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.08);
+  backdrop-filter: blur(24px) saturate(170%);
+}
 .round {
   display: grid;
   width: var(--tap);
@@ -242,7 +254,6 @@
   place-items: center;
   border: 0;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--tier-basic-b1) 72%, transparent);
   color: inherit;
   transition: scale var(--motion-press) var(--ease-out);
 }
@@ -257,14 +268,13 @@ a.round svg {
 }
 .live {
   display: flex;
-  height: 34px;
+  height: 36px;
   align-items: center;
   gap: var(--space-2);
-  padding: 0 14px;
+  padding: 0 15px;
   border-radius: var(--ui-radius-pill);
-  background: color-mix(in srgb, var(--tier-basic-b1) 72%, transparent);
-  font-size: 14px;
-  font-weight: var(--fw-bold);
+  font-size: 15px;
+  font-weight: 600;
 }
 .shareStatus {
   position: absolute;
@@ -288,19 +298,28 @@ a.round svg {
   display: flex;
   max-width: 100%;
   align-items: center;
-  gap: 10px;
-  padding: 10px 16px 10px 12px;
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-on-ink);
-  color: var(--ui-ink);
+  gap: 9px;
+  padding: 11px 18px 11px 12px;
+  border-radius: 22px;
+  background: rgb(27 32 39 / 0.8);
   font-size: 15px;
-  line-height: 20px;
-  font-weight: var(--fw-bold);
+  line-height: 22px;
+  font-weight: 600;
   opacity: 0;
   transform: translateY(-26px) scale(0.92);
   transition:
     transform 500ms var(--ease-out),
     opacity 250ms var(--ease-out);
+}
+.news svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  padding: 4px;
+  border-radius: 50%;
+  background: var(--tier-basic-m2);
+  color: #03140b;
+  stroke-width: 3;
 }
 .news > span[data-on] {
   opacity: 1;
@@ -312,94 +331,125 @@ a.round svg {
   text-align: center;
 }
 .big {
-  font-size: min(35vw, 148px);
+  font-size: min(33vw, 132px);
   line-height: 1;
 }
 .bigWord {
-  margin: 2px 0 20px;
+  margin: 4px 0 22px;
   font-size: 20px;
-  line-height: 26px;
-  font-weight: var(--fw-bold);
+  line-height: 25px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.sheet {
+  overflow: hidden;
+  border-radius: 26px;
 }
 .three {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   padding: var(--space-4) 0 14px;
-  border-radius: var(--ui-radius-lg);
-  background: var(--tier-basic-b1);
-  color: var(--tier-basic-sub);
-  font-size: 14px;
+  color: rgb(235 240 246 / 0.66);
+  font-size: 13px;
   line-height: 18px;
-  font-weight: var(--fw-semibold);
-  transition: scale var(--motion-press) var(--ease-out);
+  font-weight: 500;
 }
-.three:active,
+.three:active {
+  background: rgb(255 255 255 / 0.06);
+}
 .add:active {
+  opacity: 0.8;
   scale: 0.97;
 }
 .three > span {
   display: grid;
   justify-items: center;
-  gap: 5px;
+  gap: 3px;
 }
 .three > span + span {
-  border-inline-start: 1px solid var(--tier-basic-line);
+  border-inline-start: 0.5px solid rgb(255 255 255 / 0.16);
 }
 .small {
-  color: var(--ui-on-ink);
-  font-size: 42px;
+  color: #fff;
+  font-size: 32px;
   line-height: 1;
 }
 .small .number {
+  font-weight: 700;
   letter-spacing: -0.03em;
 }
 .goal {
-  margin: var(--space-3) 0;
-  padding: 14px var(--space-4) var(--space-4);
-  border-radius: var(--ui-radius-lg);
-  background: var(--tier-basic-b1);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-inline-start: var(--space-4);
+  padding: 12px var(--space-4) 12px 0;
+  border-top: 0.5px solid rgb(255 255 255 / 0.16);
   text-align: start;
 }
 .goal p {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin: 0 0 10px;
-  font-size: 15px;
-  line-height: 20px;
+  margin: 0;
+}
+.goal p b,
+.goal p span {
+  display: block;
+}
+.goal p b {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
 }
 .goal p span {
-  color: var(--tier-basic-sub);
-  font-weight: var(--fw-semibold);
+  color: rgb(235 240 246 / 0.66);
+  font-size: 14px;
+  line-height: 19px;
+  font-weight: 500;
 }
-.bar {
-  display: block;
-  height: 8px;
-  overflow: hidden;
-  border-radius: var(--ui-radius-pill);
-  background: var(--tier-basic-line);
+.ring {
+  position: relative;
+  flex: none;
+  width: 46px;
+  height: 46px;
 }
-.bar i {
+.ring svg {
   display: block;
+  width: 100%;
   height: 100%;
-  border-radius: inherit;
-  background: var(--tier-basic-m2);
-  transform-origin: 0 50%;
-  transition: transform 1.4s var(--ease-out);
+  fill: none;
+  stroke: color-mix(in srgb, var(--tier-basic-m2) 22%, transparent);
+  stroke-width: 5.5;
+  transform: rotate(-90deg);
 }
-:global([dir="rtl"]) .bar i {
-  transform-origin: 100% 50%;
+.ring circle + circle {
+  stroke: var(--tier-basic-m2);
+  stroke-dasharray: 1;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 1.5s var(--ease-out);
+}
+.ring b {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 .add {
   display: grid;
-  height: 52px;
+  height: 54px;
   place-items: center;
-  border-radius: var(--ui-radius-md);
+  margin-top: 14px;
+  border-radius: var(--ui-radius-pill);
   background: var(--tier-basic-m2);
   color: #03140b;
-  font-size: var(--fs-card);
-  font-weight: var(--fw-heavy);
-  transition: scale var(--motion-press) var(--ease-out);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  transition:
+    scale var(--motion-press) var(--ease-out),
+    opacity var(--motion-press);
 }
 .screen :focus-visible,
 .card:focus-visible {
@@ -418,7 +468,7 @@ a.round svg {
   .pulse::after {
     animation: none;
   }
-  .bar i,
+  .ring circle + circle,
   .news > span {
     transition: opacity 200ms;
   }
