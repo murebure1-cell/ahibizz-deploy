@@ -25,28 +25,62 @@
   flex-direction: column;
   gap: 16px;
 }
+/* The metals of the memberships: the light, the ring and the pill of a profile's head. */
+:is(.backdrop, .diamond, .photo)[data-tier] {
+  --glow: #3ccb8f;
+  --from: #16241f;
+  --ring: conic-gradient(#7be3b7, #22a673, #3ccb8f, #7be3b7);
+  --pill: linear-gradient(135deg, #7be3b7, #3ccb8f 50%, #22a673);
+}
+:is(.backdrop, .diamond, .photo)[data-tier="startup"] {
+  --glow: #aab4c1;
+  --from: #262a31;
+  --ring: conic-gradient(#f5f6f8, #9aa3ae, #e6e8ec, #8f98a3, #f5f6f8);
+  --pill: linear-gradient(135deg, #ffffff, #c9ced6 40%, #8f98a3 70%, #e9ecf0);
+}
+:is(.backdrop, .diamond, .photo)[data-tier="business"] {
+  --glow: #e0ae45;
+  --from: #262014;
+  --ring: conic-gradient(#f6e2a0, #c9962f, #f2d78b, #b8862e, #f6e2a0);
+  --pill: linear-gradient(135deg, #f6e2a0, #e8c068 40%, #c9962f 72%, #f2d78b);
+}
+:is(.backdrop, .diamond, .photo)[data-tier="diamond"] {
+  --glow: #7fc4f5;
+  --from: #1d2733;
+  --ring: conic-gradient(#ffffff, #bfe6ff, #e9d8ff, #ffffff, #c8f3f0, #ffe3f1, #ffffff);
+  --pill: linear-gradient(
+    120deg,
+    #ffffff,
+    #d7f0ff 22%,
+    #ebddff 42%,
+    #ffffff 55%,
+    #cff5f1 72%,
+    #ffe6f3 88%,
+    #ffffff
+  );
+}
+:global(:root:not([data-theme="dark"])) .diamond[data-tier="diamond"] {
+  --ring: conic-gradient(#8fcdf5, #c9b2f5, #7fd8d0, #f3aed0, #8fcdf5);
+}
 .backdrop {
   position: absolute;
   z-index: -1;
   inset: 0 0 auto;
   overflow: hidden;
-  height: 230px;
+  height: 310px;
   background: radial-gradient(
     80% 90% at 50% 0,
-    color-mix(in srgb, #7fc4f5 26%, transparent),
+    color-mix(in srgb, var(--glow) 34%, transparent),
     transparent
   );
-  mask-image: linear-gradient(#000, transparent);
-}
-.backdropPattern,
-.metalPattern {
-  --pattern-drift-time: 0s;
-  --pattern-first: currentColor;
-  --pattern-first-opacity: 0.06;
-  --pattern-second-opacity: 0.16;
+  mask-image: linear-gradient(#000 20%, transparent);
 }
 .backdropPattern {
-  --pattern-second: #7fc4f5;
+  --pattern-drift-time: 0s;
+  --pattern-first: currentColor;
+  --pattern-first-opacity: 0.075;
+  --pattern-second-opacity: 0.36;
+  --pattern-second: var(--glow);
 }
 .bar {
   display: flex;
@@ -139,14 +173,10 @@
 }
 .jewel {
   --size: 108px;
-  --ring: conic-gradient(#ffffff, #bfe6ff, #e9d8ff, #ffffff, #c8f3f0, #ffe3f1, #ffffff);
   position: relative;
 }
-:global(:root:not([data-theme="dark"])) .jewel {
-  --ring: conic-gradient(#8fcdf5, #c9b2f5, #7fd8d0, #f3aed0, #8fcdf5);
-}
 .jewel > .avatar {
-  box-shadow: 0 0 24px rgb(127 196 245 / 0.45);
+  box-shadow: 0 0 24px color-mix(in srgb, var(--glow) 45%, transparent);
 }
 .jewel > svg {
   position: absolute;
@@ -186,20 +216,19 @@
   gap: 8px;
   padding: 0 16px 0 13px;
   border-radius: 18px;
-  background: linear-gradient(
-    120deg,
-    #ffffff,
-    #d7f0ff 22%,
-    #ebddff 42%,
-    #ffffff 55%,
-    #cff5f1 72%,
-    #ffe6f3 88%,
-    #ffffff
-  );
-  box-shadow: 0 6px 22px rgb(120 180 230 / 0.4);
+  background: var(--pill);
+  box-shadow: 0 6px 22px color-mix(in srgb, var(--glow) 40%, transparent);
   color: #16202c;
   font-size: 14px;
   font-weight: 800;
+}
+.prism svg {
+  fill: currentColor;
+  width: 18px;
+  height: 18px;
+}
+.prism[data-unknown] {
+  visibility: hidden;
 }
 .prism::after {
   content: "";
@@ -231,74 +260,11 @@
   font-weight: 700;
 }
 
-/* A membership card in its metal, dark in both themes as the real card is. */
-.metal {
-  --size: 88px;
-  --from: #16241f;
-  --edge: rgb(60 203 143 / 0.35);
-  --second: #3ccb8f;
-  --ring: conic-gradient(#7be3b7, #22a673, #3ccb8f, #7be3b7);
-  --pill: linear-gradient(135deg, #7be3b7, #3ccb8f 50%, #22a673);
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  overflow: hidden;
-  align-items: center;
-  gap: 14px;
-  padding: 16px;
-  border-radius: 24px;
-  background: linear-gradient(140deg, var(--from), #0b0d10 72%);
-  box-shadow: inset 0 0 0 1px var(--edge);
-  color: #f3f5f7;
-}
-.member[data-unknown] {
-  visibility: hidden;
-}
-.metal[data-tier="startup"] {
-  --from: #262a31;
-  --edge: rgb(214 219 226 / 0.38);
-  --second: #d6dbe2;
-  --ring: conic-gradient(#f5f6f8, #9aa3ae, #e6e8ec, #8f98a3, #f5f6f8);
-  --pill: linear-gradient(135deg, #ffffff, #c9ced6 40%, #8f98a3 70%, #e9ecf0);
-}
-.metal[data-tier="business"] {
-  --from: #262014;
-  --edge: rgb(232 192 104 / 0.42);
-  --second: #e8c068;
-  --ring: conic-gradient(#f6e2a0, #c9962f, #f2d78b, #b8862e, #f6e2a0);
-  --pill: linear-gradient(135deg, #f6e2a0, #e8c068 40%, #c9962f 72%, #f2d78b);
-}
-.metalPattern {
-  --pattern-second: var(--second);
-}
-.metal .avatar > span {
-  border-color: #0b0d10;
-  background: #1b2027;
-  color: #f3f5f7;
-}
-.metal > div {
-  min-width: 0;
-}
-.metal .name {
-  font-size: 22px;
-  line-height: 26px;
-}
 .line {
-  display: block;
-  margin: 4px 0 7px;
-  color: #a7afba;
-  font-size: 13px;
+  color: var(--ui-muted);
+  font-size: 14px;
   line-height: 18px;
-}
-.member {
-  display: inline-block;
-  padding: 0 11px;
-  border-radius: 14px;
-  background: var(--pill);
-  color: #1a1e24;
-  font-size: 12px;
-  line-height: 28px;
-  font-weight: 800;
+  font-weight: 600;
 }
 .stats {
   display: flex;
@@ -404,6 +370,21 @@
   z-index: 0;
   inset: 0;
   background: linear-gradient(transparent 15%, rgb(5 7 9 / 0.88));
+}
+/* Without a photograph: the mark's pattern in the metal, with the logo on it. */
+.photo[data-tier] {
+  background: linear-gradient(140deg, var(--from), #0b0d10);
+}
+.photo > .logo {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  width: 66px;
+  height: 66px;
+  border-radius: 18px;
+  background: #1b2027;
+  object-fit: contain;
+  translate: -50% 0;
 }
 .noPhoto {
   position: absolute;

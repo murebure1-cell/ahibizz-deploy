@@ -1,7 +1,6 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Image from "next/image";
 import Link from "next/link";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { agoText, waitingText } from "../../lib/account-home";
@@ -23,19 +22,18 @@ import {
   packageFullText,
   packageName,
 } from "../../lib/packages";
-import { type PersonalProfile, profileImageUrl, profileInitials } from "../../lib/people";
+import { type PersonalProfile, profileImageUrl } from "../../lib/people";
 import { sizedBusinessImage } from "../../lib/public-business";
 import { marketingPath, socialPostsOffered } from "../../lib/social-posts";
 import { creditsPath } from "../../lib/sponsored";
 import { getSupportConfig } from "../../lib/support";
 import type { DirectoryBusiness } from "../../server/directory/types";
-import { LogoPattern } from "../brand/LogoPattern";
 import { BusinessOpenStatus } from "../directory/BusinessDetails";
 import { ShareButton } from "../directory/ShareButton";
 import { useI18n } from "../i18n/LocaleProvider";
 import { LoadingSkeleton } from "../LoadingSkeleton";
 import { personalProfileImage } from "../people/PersonalProfileCard";
-import { phFullCrownSimple, phFullStar, phFullStorefront } from "../ph-full-icons";
+import { phFullStar } from "../ph-full-icons";
 import {
   phBell,
   phCalendarBlank,
@@ -60,6 +58,7 @@ import { AccountSwitch } from "./AccountSwitch";
 import { BusinessToday } from "./BusinessToday";
 import { NextAppointmentCard } from "./NextAppointmentCard";
 import styles from "./owner-profile.module.css";
+import { BusinessPattern, ProfileBackdrop, ProfileHead, type ProfileTier } from "./ProfileHead";
 import { type ProfileTab, ProfileTabs } from "./ProfileTabs";
 import { ReelsTab } from "./ReelsTab";
 import { UnreadDot } from "./UnreadDot";
@@ -68,16 +67,20 @@ const AnalyticsView = dynamic(() => import("./AnalyticsView").then((m) => m.Anal
 const PromotionTab = dynamic(() => import("./PromotionTab").then((m) => m.PromotionTab));
 
 /** The own picture of a business, drafts too; the first of the gallery when it has no cover. */
-function ownPhoto(business: DirectoryBusiness, width: 160 | 960): string | null {
-  const asset = business.media?.cover ?? business.media?.gallery[0] ?? business.media?.logo;
+function ownPhoto(
+  business: DirectoryBusiness,
+  width: 160 | 480 | 960,
+  logo = false,
+): string | null {
+  const asset = logo ? business.media?.logo : (business.media?.cover ?? business.media?.gallery[0]);
   return asset ? sizedBusinessImage(businessMediaUrl(business.id, asset, "mine"), width) : null;
 }
 
 /**
  * The profile of a member with a business (the owner's drawings of 2026-12-23): the head, three
  * facts, four tabs and the lists. One page for a phone and a computer; there the head and the
- * lists stand beside the tabs. The prism belongs to the founder alone; everybody else has a card
- * in the metal of her membership, which grants nothing.
+ * lists stand beside the tabs. The head wears the metal of the membership (ProfileHead), Diamond
+ * the founder alone.
  */
 export function OwnerProfile({
   accountId,
@@ -126,7 +129,7 @@ export function OwnerProfile({
     () =>
       new Map(
         (businesses ?? []).flatMap((business) => {
-          const photo = ownPhoto(business, 160);
+          const photo = ownPhoto(business, 160) ?? ownPhoto(business, 160, true);
           return photo ? [[business.id, photo] as const] : [];
         }),
       ),
@@ -136,6 +139,8 @@ export function OwnerProfile({
   const photo = profile ? personalProfileImage(profileImageUrl(profile, "photo")) : null;
   const founder = facts?.founder ?? profile?.platformFounder ?? false;
   const tier = facts?.package ?? "basic";
+  // Unknown until the account has answered: never "Basic" for somebody who pays.
+  const held = founder ? "diamond" : facts ? tier : undefined;
   const year = facts ? `${new Date(facts.joinedAt).getFullYear()}.` : "–";
   const rating = facts?.businessRating;
   const stats: [string, string][] = founder
@@ -196,18 +201,6 @@ export function OwnerProfile({
   const settings = (
     <PanelItem icon={phGearSix} title={t("Postavke")} onClick={() => onSection("settings")} />
   );
-  const avatar = (size: number) => (
-    <span className={styles.avatar}>
-      <i aria-hidden="true" />
-      <span>
-        {photo ? (
-          <Image src={photo} alt="" width={size} height={size} unoptimized />
-        ) : (
-          profileInitials(displayName)
-        )}
-      </span>
-    </span>
-  );
   const title = (
     <strong className={styles.name}>
       <bdi>{displayName}</bdi>
@@ -216,11 +209,7 @@ export function OwnerProfile({
   );
   return (
     <div className={styles.profile} data-owner-profile="" data-design="owner-profile">
-      {founder && (
-        <div className={styles.backdrop} aria-hidden="true">
-          <LogoPattern className={styles.backdropPattern} />
-        </div>
-      )}
+      <ProfileBackdrop tier={held} />
       <div className={styles.side}>
         <header className={styles.bar}>
           <h1>{t("Profil")}</h1>
@@ -239,49 +228,20 @@ export function OwnerProfile({
             <Ph icon={phGearSix} />
           </button>
         </header>
-        {founder ? (
-          <div className={styles.diamond}>
-            <div className={styles.jewel}>
-              {avatar(204)}
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 0C12.800 7 17 11.200 24 12 17 12.800 12.800 17 12 24 11.200 17 7 12.800 0 12 7 11.200 11.200 7 12 0z" />
-              </svg>
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 0C12.800 7 17 11.200 24 12 17 12.800 12.800 17 12 24 11.200 17 7 12.800 0 12 7 11.200 11.200 7 12 0z" />
-              </svg>
-            </div>
-            {title}
-            <span className={styles.prism}>
-              <Ph icon={phFullCrownSimple} size={18} />
-              {t("Osnivač AhiBizza")} · Diamond
+        <ProfileHead tier={held} photo={photo} name={displayName} title={title}>
+          {!founder && profile?.city && (
+            <span className={styles.line}>
+              <bdi>{profile.city}</bdi>
             </span>
-            <span className={styles.chips}>
-              <span>{t("Prvi član")}</span>
-              <span>{t("Vlasnik djelatnosti")}</span>
-              {facts?.memberNumber && <span>{formatMemberNumber(facts.memberNumber)}</span>}
-            </span>
-          </div>
-        ) : (
-          <div className={styles.metal} data-tier={tier}>
-            <LogoPattern className={styles.metalPattern} />
-            {avatar(164)}
-            <div>
-              {title}
-              <span className={styles.line}>
-                {profile?.city && (
-                  <>
-                    <bdi>{profile.city}</bdi> ·{" "}
-                  </>
-                )}
-                {t("vlasnik djelatnosti")}
-              </span>
-              {/* Unknown until the account has answered: never "Basic" for somebody who pays. */}
-              <span className={styles.member} data-unknown={!facts || undefined}>
-                {t("Članarina")} {packageName(tier)}
-              </span>
-            </div>
-          </div>
-        )}
+          )}
+          <span className={styles.chips}>
+            {founder && <span>{t("Prvi član")}</span>}
+            <span>{t("Vlasnik djelatnosti")}</span>
+            {founder && facts?.memberNumber && (
+              <span>{formatMemberNumber(facts.memberNumber)}</span>
+            )}
+          </span>
+        </ProfileHead>
         <dl className={styles.stats}>
           {stats.map(([value, label]) => (
             <div key={label}>
@@ -338,6 +298,7 @@ export function OwnerProfile({
                   <BusinessPhoto
                     key={business.id}
                     business={business}
+                    tier={held}
                     manage={() => onSection("businesses")}
                   />
                 ))}
@@ -527,7 +488,15 @@ export function OwnerProfile({
 }
 
 /** One own business as a wide photo: its name, mark and whether it is open. */
-function BusinessPhoto({ business, manage }: { business: DirectoryBusiness; manage: () => void }) {
+function BusinessPhoto({
+  business,
+  tier,
+  manage,
+}: {
+  business: DirectoryBusiness;
+  tier: ProfileTier | undefined;
+  manage: () => void;
+}) {
   const { t, locale } = useI18n();
   const photo = ownPhoto(business, 960);
   const state = ownBusinessState(business);
@@ -538,7 +507,7 @@ function BusinessPhoto({ business, manage }: { business: DirectoryBusiness; mana
         // biome-ignore lint/performance/noImgElement: the private copy of the own photo.
         <img src={photo} alt="" />
       ) : (
-        <Ph icon={phFullStorefront} size={54} className={styles.noPhoto} />
+        <BusinessPattern logo={ownPhoto(business, 480, true)} />
       )}
       {(!live || state.tone) && <em data-tone={state.tone}>{t(state.text)}</em>}
       <span className={styles.caption}>
@@ -562,11 +531,16 @@ function BusinessPhoto({ business, manage }: { business: DirectoryBusiness; mana
     </>
   );
   return live ? (
-    <Link href={`/djelatnosti/${business.id}`} prefetch={false} className={styles.photo}>
+    <Link
+      href={`/djelatnosti/${business.id}`}
+      prefetch={false}
+      className={styles.photo}
+      data-tier={tier}
+    >
       {inside}
     </Link>
   ) : (
-    <button type="button" onClick={manage} className={styles.photo}>
+    <button type="button" onClick={manage} className={styles.photo} data-tier={tier}>
       {inside}
     </button>
   );
