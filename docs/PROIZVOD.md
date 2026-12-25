@@ -123,7 +123,8 @@ Sve što danas stoji na profilu, a nije na ovom spisku, uklanja se nakon pregled
 ## 4. Postavke
 
 U postavkama danas stoje **[postoji]**: podaci naloga i lozinka; verifikacija profila (stanje i
-link za zahtjev; dodjela ostaje ručna); jezik; tema (uređaj, svijetla, tamna); obavijesti na
+link za zahtjev; dodjela ostaje ručna; zahtjevi su od 25. 12. 2026. zatvoreni s natpisom „Uskoro”,
+`verificationRequestsOpen` u `src/lib/support-requests.ts`); jezik; tema (uređaj, svijetla, tamna); obavijesti na
 uređaju; blokirani korisnici, pravila privatnosti, pristup podacima i brisanje naloga.
 
 Još nema **[novo]**: obavijesti emailom po vrsti; vidljivost profila iz postavki (danas je u

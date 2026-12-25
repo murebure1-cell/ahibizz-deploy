@@ -22,6 +22,7 @@ import {
   messagePolicyRequest,
   messagePolicyRowShown,
 } from "../../lib/message-policy";
+import { verificationRequestsOpen } from "../../lib/support-requests";
 import type { SafeAccountProfile } from "../../server/auth/accounts";
 import { useAppAppearance } from "../appearance/AppAppearance";
 import { Icon } from "../Icon";
@@ -314,8 +315,11 @@ function SettingsWorkspace({
             <Row
               icon="shield"
               title={t("Verifikacija profila")}
-              value={t("Zatraži verifikaciju")}
+              value={verificationRequestsOpen ? t("Zatraži verifikaciju") : undefined}
               href="/nalog/verifikacija"
+              end={
+                verificationRequestsOpen ? undefined : <RowPill kind="off">{t("Uskoro")}</RowPill>
+              }
             />
           ) : (
             <Row
