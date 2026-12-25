@@ -6,6 +6,7 @@ import {
   supportAnswerLimit,
   supportTarget,
   type VerificationRequestState,
+  verificationRequestsOpen,
 } from "../lib/support-requests";
 import { AccountAccessError, accountTransaction, createAccountAccess } from "./auth/accounts";
 import { type AuthService, getAuthDatabasePool, getAuthService } from "./auth/service";
@@ -87,9 +88,13 @@ export type OpenSupportRequest = {
   reelComment: { title: string; text: string; reelId: string; commentId: string } | null;
 };
 type Query = Pick<PoolClient, "query">;
-async function verificationState(client: Query, user: string): Promise<VerificationRequestState> {
+async function verificationState(
+  client: Query,
+  user: string,
+  open: boolean,
+): Promise<VerificationRequestState> {
   const row = (
-    await client.query<Omit<VerificationRequestState, "state">>(
+    await client.query<Omit<VerificationRequestState, "state" | "open">>(
       `SELECT u.profile_verified AS verified, u."emailVerified" AS "emailVerified",
          (SELECT count(*)::int FROM directory_business b
            WHERE b.owner_user_id=u.id AND b.deleted_at IS NULL AND b.status='published') AS businesses,
@@ -104,6 +109,7 @@ async function verificationState(client: Query, user: string): Promise<Verificat
   // A verified profile has nothing waiting, whatever is still in the queue.
   const requestedAt = row.verified ? null : row.requestedAt;
   return {
+    open,
     state: row.verified ? "verified" : requestedAt ? "waiting" : "none",
     requestedAt,
     emailVerified: row.emailVerified,
@@ -112,7 +118,11 @@ async function verificationState(client: Query, user: string): Promise<Verificat
   };
 }
 
-export function createSupportRequests(auth: AuthService, pool: Pool) {
+export function createSupportRequests(
+  auth: AuthService,
+  pool: Pool,
+  verificationOpen: boolean = verificationRequestsOpen,
+) {
   const access = createAccountAccess(auth);
   return {
     /** The board "Verifikacija": where the signed-in account stands. */
@@ -120,7 +130,7 @@ export function createSupportRequests(auth: AuthService, pool: Pool) {
       const current = await access.session(headers);
       return accountTransaction(pool, async (client) => {
         const actor = await access.authority(client, current, false, "read");
-        return verificationState(client, actor.id);
+        return verificationState(client, actor.id, verificationOpen);
       });
     },
     /**
@@ -135,9 +145,10 @@ export function createSupportRequests(auth: AuthService, pool: Pool) {
       return accountTransaction(pool, async (client) => {
         // The account's own row is locked here, so two taps write one request.
         const actor = await access.authority(client, current);
-        const before = await verificationState(client, actor.id);
+        const before = await verificationState(client, actor.id, verificationOpen);
         if (before.verified) throw new AccountAccessError(409, "ALREADY_VERIFIED");
         if (before.state === "waiting") return { verification: before, created: false };
+        if (!verificationOpen) throw new AccountAccessError(409, "VERIFICATION_NOT_OPEN");
         const recent = await client.query<{ count: number }>(
           "SELECT count(*)::int AS count FROM support_request WHERE actor_id=$1 AND subject='verification' AND created_at > now() - interval '30 days'",
           [actor.id],
@@ -148,7 +159,10 @@ export function createSupportRequests(auth: AuthService, pool: Pool) {
           "INSERT INTO support_request(id,actor_id,subject,reference,details) VALUES($1,$2,'verification',$2,'')",
           [randomUUID(), actor.id],
         );
-        return { verification: await verificationState(client, actor.id), created: true };
+        return {
+          verification: await verificationState(client, actor.id, verificationOpen),
+          created: true,
+        };
       });
     },
     async submit(headers: Headers, subject: unknown, reference: unknown, details: unknown) {

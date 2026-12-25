@@ -8,7 +8,7 @@ import { resolveSupportRequest } from "../../src/server/support-resolution.ts";
 import { verifyContentHub } from "./content-hub-cases.mjs";
 
 export async function verifySupportRequests({ auth, pool, owner, member, other }) {
-  const inbox = createSupportRequests(auth, pool);
+  const inbox = createSupportRequests(auth, pool, true);
   await verifyContentHub({ auth, pool, owner, member });
   await assert.rejects(inbox.pending(member.headers, 0), (e) => e.status === 403);
   const switched = new Headers(member.headers);
@@ -144,6 +144,13 @@ export async function verifySupportRequests({ auth, pool, owner, member, other }
     )
   ).rows[0].profile_verified;
   assert.equal((await inbox.verification(member.headers)).state, "none");
+  // While verification is in the making nobody can ask, whatever the phone still shows.
+  const making = createSupportRequests(auth, pool, false);
+  assert.equal((await making.verification(member.headers)).open, false);
+  await assert.rejects(
+    making.requestVerification(member.headers),
+    (e) => e.status === 409 && e.code === "VERIFICATION_NOT_OPEN",
+  );
   const asked = await Promise.all([1, 2].map(() => inbox.requestVerification(member.headers)));
   assert.deepEqual(asked.map((row) => row.created).sort(), [false, true]);
   assert.ok(asked.every((row) => row.verification.state === "waiting"));

@@ -51,7 +51,7 @@ export async function testManualVerification(
   await t.test(
     "Zatraži verifikaciju: none, waiting, the administration decides, verified",
     async () => {
-      const inbox = createSupportRequests(auth, pool);
+      const inbox = createSupportRequests(auth, pool, true);
       const own = createVerificationRequestHandler({
         auth: () => auth,
         baseURL: () => baseURL,
@@ -76,6 +76,7 @@ export async function testManualVerification(
         )
       ).rows[0].n;
       const none = {
+        open: true,
         state: "none",
         requestedAt: null,
         emailVerified: true,

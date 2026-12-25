@@ -43,8 +43,16 @@ export type SupportTarget = {
   reference: string;
 };
 
+/**
+ * Whether members may ask for verification. Closed by the owner on 2026-12-25 while it is still in the
+ * making: `true` opens it on the web and in the app. The administration can verify a profile meanwhile.
+ */
+export const verificationRequestsOpen = false;
+
 /** What the board "Verifikacija" reads: where the account stands and what is already checked. */
 export type VerificationRequestState = {
+  /** Whether "Zatraži verifikaciju" may be sent; while false the screen says it is in the making. */
+  open: boolean;
   state: "none" | "waiting" | "verified";
   /** When the open request was sent; null unless one waits. */
   requestedAt: string | null;
