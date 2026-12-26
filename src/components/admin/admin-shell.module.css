@@ -166,6 +166,10 @@
     > .dock {
     visibility: hidden;
   }
+  /* An open letter has its own way back and needs the foot of the screen for the answer. */
+  .layout:has([data-dock="hidden"]) > .dock {
+    display: none;
+  }
   .dock a {
     --dock-ground: var(--ui-dock);
     position: relative;

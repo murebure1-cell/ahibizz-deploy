@@ -14,7 +14,7 @@ import { adminIcons, useAdminShell } from "./AdminShell";
 
 /** "Više" of the phone: the menu's items without a place in the dock, two lists, the account. */
 export function AdminMore({ accountId }: { accountId: string }) {
-  const { name, now } = useAdminShell();
+  const { name, now, mail } = useAdminShell();
   return (
     <>
       <AdminHead title="Više" />
@@ -31,7 +31,7 @@ export function AdminMore({ accountId }: { accountId: string }) {
                   {now.problems ? `Ne radi: ${now.problems}` : "Sve radi"}
                 </PanelLight>
               ) : (
-                (now && adminItemCount(now.counts, id)) || undefined
+                (id === "mail" ? mail : now && adminItemCount(now.counts, id)) || undefined
               )
             }
             href={href}

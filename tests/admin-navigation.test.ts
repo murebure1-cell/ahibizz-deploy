@@ -43,6 +43,7 @@ test("known administrative panes round-trip through browser and server query par
   assert.equal(adminReturnPath("/administracija/uvoz-prijava"), "/administracija/uvoz-prijava");
   assert.equal(adminReturnPath("/administracija/lokacije"), "/administracija/lokacije");
   assert.equal(adminReturnPath("/administracija/emailovi"), "/administracija/emailovi");
+  assert.equal(adminReturnPath("/administracija/posta"), "/administracija/posta");
   assert.equal(adminReturnPath("/administracija/investitori"), "/administracija/investitori");
   assert.equal(adminReturnPath("/administracija/pretprijave"), "/administracija/pretprijave");
   assert.equal(adminReturnPath("/administracija/tacke-na-mapi"), "/administracija/tacke-na-mapi");
@@ -292,6 +293,7 @@ test("the administration's menu follows the drawing, and its parts are the way t
       "Članovi",
       "Djelatnosti",
       "Prijave i pravila",
+      "Pošta",
       "Članarine i brojke",
       "Sadržaj",
       "Sistem",
@@ -304,6 +306,7 @@ test("the administration's menu follows the drawing, and its parts are the way t
       members: ["Svi članovi", "Pretprijave", "Investitori"],
       businesses: ["Spisak", "Kategorije", "Mapa i lokacije", "Istaknuto na početnoj", "Uvoz"],
       rules: ["Čeka", "Opomene", "Recenzije", "Inspektori", "Dnevnik odluka"],
+      mail: [],
       numbers: ["Članarine", "Krediti i uplate", "Plaćena mjesta", "Statistika"],
       content: [],
       system: [],
@@ -335,6 +338,7 @@ test("every page of the administration and of the content lights up its place in
   assert.equal(place("/administracija/clanovi/user_1"), "members");
   assert.equal(place("/administracija/opomene/nova"), "rules");
   assert.equal(place("/administracija/inspektori/abc"), "rules");
+  assert.equal(place("/administracija/posta"), "mail");
   assert.equal(place("/administracija/lokacije"), "businesses");
   assert.equal(place("/administracija/otvaranje"), "system");
   assert.equal(place("/administracija/naslovna"), "content");

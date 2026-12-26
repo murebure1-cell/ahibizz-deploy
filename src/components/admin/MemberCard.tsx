@@ -22,6 +22,7 @@ import {
 } from "../../lib/admin-responses";
 import { addDays, dateKey } from "../../lib/booking-time";
 import { clockTime, happenedAt, recentDay, reminderDay } from "../../lib/display-date";
+import { newLetterPath } from "../../lib/mailbox";
 import {
   accountWarningsPath,
   createModerationAdminApi,
@@ -272,9 +273,9 @@ export function MemberCard({ accountId, member }: { accountId: string; member: M
             <button type="button" className={panel.main} onClick={compose}>
               Pošalji poruku
             </button>
-            <a className={panel.quiet} href={`mailto:${member.email}`}>
+            <Link className={panel.quiet} href={newLetterPath(member.id)} prefetch={false}>
               Email
-            </a>
+            </Link>
             {member.phone && (
               <a className={panel.quiet} href={dial(member.phone)}>
                 Pozovi
@@ -296,10 +297,10 @@ export function MemberCard({ accountId, member }: { accountId: string; member: M
               Pozovi
             </a>
           )}
-          <a href={`mailto:${member.email}`}>
+          <Link href={newLetterPath(member.id)} prefetch={false}>
             <Ph icon={phEnvelopeSimple} />
             Email
-          </a>
+          </Link>
           <button
             type="button"
             aria-expanded={writing}

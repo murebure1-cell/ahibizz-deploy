@@ -13,12 +13,20 @@ type Context = { params: Promise<Record<string, string>> };
 type Given = { url: URL; params: Record<string, string> };
 
 const noStore = { "Cache-Control": "no-store", Pragma: "no-cache" };
-const reply = (body: unknown, status = 200) => Response.json(body, { status, headers: noStore });
+export const reply = (body: unknown, status = 200) =>
+  Response.json(body, { status, headers: noStore });
 export function refuse(status: number, code: string): never {
   throw new AccountAccessError(status, code);
 }
 
-function route(
+/** A change comes only from our own page. */
+export function ownPageOnly(request: Request) {
+  const { baseURL } = readAuthConfiguration() ?? refuse(503, "ACCOUNT_UNAVAILABLE");
+  if (request.headers.get("origin") !== new URL(baseURL).origin) refuse(403, "INVALID_ORIGIN");
+}
+
+/** For work that is more than one read or one change; it asks the service itself who asks. */
+export function adminRoute(
   work: (service: AccountService, request: Request, given: Given) => Promise<Response>,
 ) {
   return async (request: Request, context: Context): Promise<Response> => {
@@ -42,7 +50,7 @@ export const adminRead = (
   field: string,
   read: (client: PoolClient, given: Given) => Promise<unknown>,
 ) =>
-  route(async (service, request, given) =>
+  adminRoute(async (service, request, given) =>
     reply({
       [field]: await service.adminRead(request.headers, (client) => read(client, given)),
     }),
@@ -53,7 +61,7 @@ export const adminDownload = (
   name: string,
   read: (client: PoolClient, given: Given) => Promise<string>,
 ) =>
-  route(
+  adminRoute(
     async (service, request, given) =>
       new Response(
         await service.adminRead(request.headers, (client) => read(client, given), false),
@@ -75,9 +83,8 @@ export const adminWrite = (
     given: Given & { actorId: string; body: unknown },
   ) => Promise<unknown>,
 ) =>
-  route(async (service, request, given) => {
-    const { baseURL } = readAuthConfiguration() ?? refuse(503, "ACCOUNT_UNAVAILABLE");
-    if (request.headers.get("origin") !== new URL(baseURL).origin) refuse(403, "INVALID_ORIGIN");
+  adminRoute(async (service, request, given) => {
+    ownPageOnly(request);
     if (!/^application\/json\s*(;|$)/i.test(request.headers.get("content-type") ?? ""))
       refuse(415, "INVALID_CONTENT_TYPE");
     const body = await readJson(
