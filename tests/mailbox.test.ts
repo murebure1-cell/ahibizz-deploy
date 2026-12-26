@@ -72,6 +72,7 @@ test("letters that name one another are one conversation, and the newest decides
   // A letter we began answers nobody; an answer to a letter that is gone is still an answer.
   assert.equal(conversations([letter("s1")])[0]?.answered, false);
   assert.equal(conversations([letter("s1", { references: ["<gone@x>"] })])[0]?.answered, true);
+  assert.equal(conversations([letter("s1", { subject: "Re: Pitanje" })])[0]?.answered, true);
   // Two that share a letter nobody has are still one; strangers are not.
   assert.equal(
     conversations([
