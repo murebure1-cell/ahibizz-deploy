@@ -134,7 +134,8 @@ export function conversations(letters: readonly Letter[]): Conversation[] {
           // It came while our answer was on its way.
           Boolean(newest && !newest.seen && newest.mark !== "done"),
         unread: received.some((letter) => !letter.seen),
-        answered: last.own,
+        // A letter we began is no answer; one that names a letter we no longer have is.
+        answered: last.own && (received.length > 0 || first.references.length > 0),
       };
     })
     .sort((a, b) => b.at.localeCompare(a.at));
