@@ -4,7 +4,8 @@ export const emailLogoCid = "ahibizz-wordmark@ahibizz.com";
 
 type EmailCopy = {
   subject: string;
-  title: string;
+  /** The heading; an answer in a conversation goes without one. */
+  title?: string;
   intro: string;
   /** More paragraphs under the intro, each its own block. */
   paragraphs?: readonly string[];
@@ -18,6 +19,8 @@ type EmailCopy = {
   details?: ReadonlyArray<{ label: string; value: string }>;
 };
 
+/** Words of a paragraph, its own line breaks kept. */
+const copyHtml = (text: string) => escapeHtml(text).replaceAll("\n", "<br>");
 function escapeHtml(text: string): string {
   return text
     .replaceAll("&", "&amp;")
@@ -51,7 +54,7 @@ export function renderAhiEmail({
   const paragraphRows = paragraphs
     .map(
       (paragraph) =>
-        `<p class="copy" style="margin:14px 0 0;color:#2a313b;font:16px/25px Arial,Helvetica,sans-serif;overflow-wrap:anywhere">${escapeHtml(paragraph)}</p>\n`,
+        `<p class="copy" style="margin:14px 0 0;color:#2a313b;font:16px/25px Arial,Helvetica,sans-serif;overflow-wrap:anywhere">${copyHtml(paragraph)}</p>\n`,
     )
     .join("");
   const text = [
@@ -81,8 +84,12 @@ export function renderAhiEmail({
 <img src="cid:${emailLogoCid}" width="147" height="40" alt="AhiBizz" style="display:block;width:147px;height:40px;border:0;color:#f3f5f7;font:bold 25px Arial,sans-serif">
 </td></tr>
 <tr><td class="body-cell" style="padding:30px 32px 32px">
-<h1 class="headline" style="margin:0 0 16px;color:#0e1218;font:700 30px/36px Arial,Helvetica,sans-serif;letter-spacing:-.6px;overflow-wrap:anywhere">${escapeHtml(title)}</h1>
-<p class="copy" style="margin:0;color:#2a313b;font:16px/25px Arial,Helvetica,sans-serif;overflow-wrap:anywhere">${escapeHtml(intro)}</p>
+${
+  title
+    ? `<h1 class="headline" style="margin:0 0 16px;color:#0e1218;font:700 30px/36px Arial,Helvetica,sans-serif;letter-spacing:-.6px;overflow-wrap:anywhere">${escapeHtml(title)}</h1>
+`
+    : ""
+}<p class="copy" style="margin:0;color:#2a313b;font:16px/25px Arial,Helvetica,sans-serif;overflow-wrap:anywhere">${copyHtml(intro)}</p>
 ${paragraphRows}${detailRows ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;table-layout:fixed;margin-top:14px">${detailRows}</table>` : ""}
 ${
   actionLabel

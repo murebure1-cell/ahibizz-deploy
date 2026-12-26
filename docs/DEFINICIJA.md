@@ -372,10 +372,11 @@ postoji na jednom mjestu; ako je u donjoj traci, nije i u listi. Adrese se ne mi
 - **Administracija i sadržaj imaju jedan okvir i jedan meni** (`src/lib/admin-navigation.ts`,
   crteži od 23. 12. 2026.): Danas · Članovi (Svi članovi, Pretprijave, Investitori) · Djelatnosti
   (Spisak, Kategorije, Mapa i lokacije, Istaknuto na početnoj, Uvoz) · Prijave i pravila (Čeka,
-  Opomene, Recenzije, Inspektori, Dnevnik odluka) · Članarine i brojke (Članarine, Krediti i
+  Opomene, Recenzije, Inspektori, Dnevnik odluka) · Pošta (Primljeno, Poslano, Nacrti, Šabloni;
+  crteži odobreni 26. 12. 2026.) · Članarine i brojke (Članarine, Krediti i
   uplate, Plaćena mjesta, Statistika) · Sadržaj · Sistem. Uz stavku stoji broj onoga što čeka
   odluku. Na računaru je meni sa strane; na telefonu je traka Danas · Članovi · Djelatnosti ·
-  Prijave · Više, a „Više” drži ostale tri stavke, Pretprijave, Investitore, izlaz na AhiBizz i
+  Prijave · Više, a „Više” drži ostale četiri stavke, Pretprijave, Investitore, izlaz na AhiBizz i
   Prebaci nalog. Dijelovi stavke su dugmad ispod naslova; stranica ispod njih vodi nazad na spisak
   kako je ostavljen (isti filter, pretraga i strana). Stare adrese i dalje otvaraju svoje mjesto.
 

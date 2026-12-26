@@ -1,4 +1,5 @@
 import type { AdminListId, AdminQueueId } from "./admin-today";
+import { mailboxPath } from "./mailbox";
 
 /**
  * The sections of /administracija. The older query values keep their meaning ("pregled" is still
@@ -49,6 +50,7 @@ export type AdminMenuItem =
   | "members"
   | "businesses"
   | "rules"
+  | "mail"
   | "numbers"
   | "content"
   | "system"
@@ -207,6 +209,7 @@ export function adminReturnPath(value: unknown): string | null {
     value === businessImportPath ||
     value === businessLocationBatchPath ||
     value === adminMailPath ||
+    value === mailboxPath ||
     value === systemStatusPath ||
     value === investorApplicationsPath ||
     value === preregistrationsPath ||
@@ -301,6 +304,7 @@ export const adminMenu: readonly {
       { label: "Dnevnik odluka", href: adminSectionPath("log") },
     ],
   },
+  { id: "mail", label: "Pošta", href: mailboxPath, parts: [] },
   {
     id: "numbers",
     label: "Članarine i brojke",
@@ -345,6 +349,7 @@ const pageParts: [RegExp, AdminMenuItem, string?][] = [
   [/^\/administracija\/opomene(?:\/|$)/, "rules", moderationQueuePath],
   [/^\/administracija\/prijavljene-recenzije(?:\/|$)/, "rules", reviewReportsPath],
   [/^\/administracija\/inspektori(?:\/|$)/, "rules", inspectorsPath],
+  [/^\/administracija\/posta(?:\/|$)/, "mail"],
   [/^\/administracija\/sponzorisano(?:\/|$)/, "numbers", sponsoredBannersPath],
   [/^\/administracija\/(?:baner|objave|reels|naslovna)(?:\/|$)/, "content"],
   [/^\/sadrzaj(?:\/|$)/, "content"],

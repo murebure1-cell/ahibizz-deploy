@@ -24,6 +24,7 @@ import {
   type PhIconData,
   phArticle,
   phChartBar,
+  phEnvelopeSimple,
   phHouse,
   phShieldCheck,
   phSlidersHorizontal,
@@ -40,6 +41,7 @@ export const adminIcons: Record<AdminMenuItem, PhIconData> = {
   members: phUsers,
   businesses: phStorefront,
   rules: phShieldCheck,
+  mail: phEnvelopeSimple,
   numbers: phChartBar,
   content: phArticle,
   system: phSlidersHorizontal,
@@ -55,6 +57,8 @@ type Shell = {
   /** The administrator's name, as the account switch shows it. */
   name: string;
   now: AdminNow | null;
+  /** Letters in Pošta that wait for an answer; zero while the mailbox cannot be read. */
+  mail: number;
   refresh: () => void;
   /** The address of a list as it was last seen, with its filter, search and page. */
   asLeft: (href: string) => string;
@@ -62,6 +66,7 @@ type Shell = {
 const ShellContext = createContext<Shell>({
   name: "",
   now: null,
+  mail: 0,
   refresh: () => {},
   asLeft: (href) => href,
 });
@@ -91,9 +96,20 @@ export function AdminShell({
     null,
     readAdminNow,
   );
+  const { data: letters, reload: reloadMail } = useAdminResource(
+    accountId,
+    place ? "/api/admin/posta/broj" : null,
+    "count",
+    Number,
+  );
+  const mail = letters || 0;
+  const refresh = useCallback(() => {
+    reload();
+    reloadMail();
+  }, [reload, reloadMail]);
   // Counted again on every change of screen: a decision made on one page shows on the next.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the screen is the trigger.
-  useEffect(reload, [path, place?.item, place?.part]);
+  useEffect(refresh, [path, place?.item, place?.part]);
   const left = useRef(new Map<string, string>());
   useEffect(() => {
     const part = place?.part;
@@ -103,8 +119,8 @@ export function AdminShell({
   }, [place, path, query]);
   const asLeft = useCallback((href: string) => left.current.get(href) ?? href, []);
   const shell = useMemo(
-    () => ({ name, now: data, refresh: reload, asLeft }),
-    [name, data, reload, asLeft],
+    () => ({ name, now: data, mail, refresh, asLeft }),
+    [name, data, mail, refresh, asLeft],
   );
   if (!place) return children;
 
@@ -122,7 +138,9 @@ export function AdminShell({
       window.history.pushState(null, "", `${url.pathname}${url.search}`);
     window.scrollTo({ top: 0, behavior: "instant" });
   }
-  const number = (item: AdminMenuItem) => (data ? adminItemCount(data.counts, item) : 0);
+  const number = (item: AdminMenuItem) =>
+    (data ? adminItemCount(data.counts, item) : 0) +
+    (item === "mail" || item === "more" ? mail : 0);
   // On a phone the items without a place in the dock are reached through "Više".
   const docked = dock.some((item) => item.id === place.item) ? place.item : "more";
   return (
