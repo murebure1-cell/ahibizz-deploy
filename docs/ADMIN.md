@@ -12,6 +12,7 @@ Access is unchanged: `/administracija` and `/sadrzaj` check the owner role (the 
 | Članovi | Svi članovi · Pretprijave · Investitori |
 | Djelatnosti | Spisak · Kategorije · Mapa i lokacije · Istaknuto na početnoj · Uvoz |
 | Prijave i pravila | Čeka · Opomene · Recenzije · Inspektori · Dnevnik odluka |
+| Pošta | Primljeno · Poslano · Nacrti · Šabloni |
 | Članarine i brojke | Članarine · Krediti i uplate · Plaćena mjesta · Statistika |
 | Sadržaj | the hub leads to the home editor, the look of the app, questions, translations, the blog, posts, banners, Reels, offers and reviews |
 | Sistem | jobs, faults, who leads the administration, the opening and the e-mails |
@@ -59,6 +60,9 @@ The look is one set of pieces: `src/components/ui/Panel.tsx` with `panel.module.
 | Kartica člana | the account, its businesses, membership, credits, last sign-in and devices, warnings and reviews; "Historija" joins notes, payments, businesses, questions, reports and account decisions |
 | Kartica člana: Ispravi ime ili email | `auth_user.name`; `email` only while it is not confirmed, then a new confirmation link is sent. Each is a row in `auth_account_audit` (0137) without the old or the new value |
 | Bilješka | `admin_member_note` (0134), at most 2,000 characters: written once and never changed, only its reminder is moved or done. Erasing the account erases them |
+| Pošta: Primljeno, Poslano | the mailbox `podrska@ahibizz.com`, read live over IMAP (`src/server/mailbox/imap.ts`, `MAILBOX_PASSWORD` on the server): the newest 200 letters of Inbox and of Sent, older ones by the search. Letters that name one another are one conversation. "Čeka odgovor": the last letter is theirs and not marked "Riješeno", a keyword kept on the letter in the mailbox. The number beside the menu is at most two minutes old |
+| Pošta: sending | through the same SMTP as every mail of the app, from podrska@, or from privatnost@ when the letter came there; the copy is put into Sent. Six seconds to undo; a draft goes out once (`sending_at`). Files: five, 10 MB together, kept only while the screen is open |
+| Pošta: Nacrti, Šabloni | `admin_mail_draft`, `admin_mail_template` (0141). A `{{field}}` must be filled before a letter may go, on the screen and on the server |
 | Djelatnosti | one line for each: suspended, hidden, waits for a look, draft, without a map point, without a photo, with a short description, published (`businessStanding`, `src/lib/admin-businesses.ts`) |
 | Dnevnik odluka | the audit rows and the decided rows of the tables named in `admin/log.ts`; what an owner does on their own business is not in it. Two lists: "Odluke" and "Promjene" |
 | Statistika: Za čestitku | leader per category and city by `business_view_day` over 7 days (at least 20 views and a clear lead); most bookings over 7 days (at least 5); views +25 % over 30 days against at least 20 before |

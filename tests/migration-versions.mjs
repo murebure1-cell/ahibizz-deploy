@@ -141,4 +141,5 @@ export const migrationVersions = [
   "0138_profile_tabs_analytics.sql",
   "0139_suggestions.sql",
   "0140_supplements_category.sql",
+  "0141_mailbox.sql",
 ];

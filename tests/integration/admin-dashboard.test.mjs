@@ -17,6 +17,7 @@ import { decisionCases } from "./admin-decision-cases.mjs";
 import { memberCases } from "./admin-member-cases.mjs";
 import { numberCases } from "./admin-numbers-cases.mjs";
 import { systemCases } from "./admin-system-cases.mjs";
+import { mailboxCases } from "./mailbox-cases.mjs";
 import { integrationConfiguration } from "./postgres.test.mjs";
 
 /**
@@ -192,6 +193,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         await decisionCases(client, { b1, b4, b5 });
         await contentCases(client, { b1, b4 });
         await systemCases(client);
+        await mailboxCases(client);
 
         // Billing off, nobody chose a membership: everyone holds Basic, the administration none.
         const memberships = await readAdminMembershipRows(client);

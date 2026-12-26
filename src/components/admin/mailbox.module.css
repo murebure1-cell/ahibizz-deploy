@@ -1,0 +1,1153 @@
+/*
+ * "Pošta" (drawings approved on 2026-12-26): on a computer the list beside the open letter, each
+ * in its own card that scrolls; on a phone one after the other, as in the iPhone's Mail.
+ */
+.head {
+  display: flex;
+  min-width: 0;
+}
+/* The way back is a button here: it leaves the letter where it is, a draft. */
+.crumb {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+.split {
+  display: grid;
+  grid-template-columns: 372px minmax(0, 1fr);
+  gap: 20px;
+  height: calc(100dvh - 201px);
+  min-height: 480px;
+}
+.pane {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--ui-surface);
+}
+.bar {
+  display: none;
+}
+.glass {
+  display: none;
+}
+
+/* The list. */
+.listHead {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 14px 10px;
+}
+/* The field and the chips stand on a card here, not on the page. */
+.listHead > label,
+.pickerList > label {
+  /* biome-ignore lint/complexity/noImportantStyles: Must outrank the width the field names itself. */
+  width: 100% !important;
+  flex: none;
+  background: var(--ui-surface-soft);
+}
+.listHead fieldset > button:not([aria-pressed="true"]) {
+  background: var(--ui-surface-soft);
+}
+.listHead fieldset > :is(button, label) {
+  height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+.address {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 999px;
+  background: var(--ui-surface-soft);
+  color: var(--ui-text-secondary);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.address > span {
+  margin: 0;
+  opacity: 1;
+}
+.address[data-on] {
+  background: var(--ui-text);
+  color: var(--ui-page);
+}
+.address select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.address:has(select:focus-visible) {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 1px;
+}
+.list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 8px 8px;
+  scrollbar-width: thin;
+}
+.day {
+  margin: 12px 12px 4px;
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+}
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr);
+  gap: 0 8px;
+  width: 100%;
+  padding: 11px 12px 11px 8px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-out);
+}
+.row > i {
+  width: 8px;
+  height: 8px;
+  margin-top: 7px;
+  border-radius: 50%;
+}
+.row[data-unread] > i {
+  background: var(--ui-accent);
+}
+.rowIn {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+}
+.rowIn > span:not(.words) {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.row :is(b, em, .words) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.row b {
+  font-size: 15px;
+  line-height: 21px;
+  font-weight: 600;
+}
+.row[data-unread] b {
+  font-weight: 700;
+}
+.row :is(time, small) {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 21px;
+  font-weight: 500;
+}
+.row small {
+  font-size: 12px;
+}
+.row time svg {
+  display: none;
+  color: var(--ui-subtle);
+}
+.row em {
+  font-size: 14px;
+  line-height: 20px;
+  font-style: normal;
+  font-weight: 500;
+}
+.row[data-unread] em {
+  font-weight: 600;
+}
+.words {
+  color: var(--ui-muted);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+}
+.row[aria-current="true"],
+.template[aria-current="true"] {
+  background: var(--ui-surface-hover);
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(.row, .template):not([aria-current="true"]):hover {
+    background: var(--ui-surface-soft);
+  }
+}
+:is(.row, .template, .draft, .fields button, .toast button, .who button):focus-visible,
+.glass:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: -2px;
+}
+
+/* The open letter. */
+.thread {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 22px 26px 10px;
+  scrollbar-width: thin;
+}
+.threadHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.subject {
+  margin: 0;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0 4px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--ui-surface-soft);
+}
+.person > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+:is(.person, .letter) b {
+  display: block;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+:is(.person, .letter) small {
+  display: block;
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.letter {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 12px;
+  padding: 20px 0;
+}
+.letter + .letter {
+  border-top: 1px solid var(--ui-border);
+}
+.letter[data-own] > span {
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+}
+.letter header {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.letter header > small {
+  flex: none;
+}
+.letter p {
+  max-width: 66ch;
+  margin: 10px 0 0;
+  font-size: 15px;
+  line-height: 23px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.waiting,
+.letter details {
+  color: var(--ui-muted);
+}
+.letter summary {
+  width: fit-content;
+  margin-top: 6px;
+  padding: 8px 0;
+  color: var(--ui-text-secondary);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.held {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 6px 6px 6px 14px;
+  border-radius: 12px;
+  background: var(--ui-surface-soft);
+  color: var(--ui-text-secondary);
+  font-size: 14px;
+  font-weight: 500;
+}
+.held > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Writing: the answer under a letter, a new letter, a template. */
+.answer {
+  flex: none;
+  margin: 0 14px 14px;
+  border-radius: 16px;
+  background: var(--ui-surface-soft);
+}
+:is(.answer, .editor):has(.text:focus) {
+  box-shadow: 0 0 0 2px var(--ui-focus);
+}
+.from {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 6px;
+  min-height: 40px;
+  margin: 0;
+  padding: 4px 14px 0;
+  color: var(--ui-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+.from b {
+  color: var(--ui-text-secondary);
+  font-weight: 600;
+}
+.text {
+  min-height: 64px;
+  max-height: 240px;
+  overflow: auto;
+  padding: 4px 14px 8px;
+  outline: 0;
+  font-size: 15px;
+  line-height: 23px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  cursor: text;
+}
+.text:empty::before {
+  color: var(--ui-muted);
+  content: attr(data-placeholder);
+}
+.field {
+  padding: 1px 7px;
+  border-radius: 7px;
+  outline-offset: 1px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  background: var(--ui-warning-soft);
+  color: var(--ui-warning);
+  font-weight: 600;
+}
+.field[data-filled] {
+  padding: 0;
+  background: none;
+  color: inherit;
+  font-weight: inherit;
+}
+.field:focus-visible {
+  outline: 2px solid var(--ui-focus);
+}
+.files {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0 8px;
+  list-style: none;
+}
+.files .held {
+  margin: 0;
+  background: var(--ui-fill);
+}
+.files .held button {
+  width: 36px;
+  height: 36px;
+  background: none;
+}
+.trouble,
+.fine {
+  margin: 0;
+  padding: 6px 14px;
+  color: var(--ui-danger);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.fine {
+  color: var(--ui-accent-text);
+}
+.foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+}
+.foot > button {
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font-size: 14px;
+}
+.foot > button[aria-label] {
+  width: 40px;
+  padding: 0;
+  background: none;
+}
+.space {
+  flex: 1;
+}
+.left {
+  color: var(--ui-warning);
+  font-size: 13px;
+  font-weight: 600;
+}
+.send > svg:nth-child(2) {
+  display: none;
+}
+.two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 480px);
+  align-items: start;
+  gap: 20px;
+}
+.editor {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  border-radius: 20px;
+  background: var(--ui-surface);
+}
+.line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 54px;
+  box-sizing: border-box;
+  padding: 6px 20px;
+  border-bottom: 1px solid var(--ui-border);
+  font-size: 15px;
+  font-weight: 500;
+}
+.line > span:first-child {
+  flex: none;
+  width: 64px;
+  color: var(--ui-muted);
+}
+.line > b {
+  font-weight: 600;
+}
+.line input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+}
+.line input::placeholder {
+  color: var(--ui-muted);
+  font-weight: 500;
+  opacity: 1;
+}
+.line:has(input:focus-visible) {
+  box-shadow: inset 0 -2px 0 var(--ui-focus);
+}
+.who {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 4px;
+  border-radius: 99px;
+  background: var(--ui-surface-soft);
+  font-size: 14px;
+}
+.who b {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.who small {
+  color: var(--ui-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+.who button {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ui-muted);
+  cursor: pointer;
+}
+.who button::after {
+  position: absolute;
+  inset: -8px;
+  content: "";
+}
+.recipient {
+  position: relative;
+}
+.recipient ul {
+  position: absolute;
+  z-index: 6;
+  inset: 100% 12px auto;
+  margin: 4px 0 0;
+  padding: 6px;
+  border-radius: 16px;
+  background: var(--ui-surface-raised);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.28);
+  list-style: none;
+}
+.recipient li button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.recipient li :is(b, small) {
+  display: block;
+  font-size: 14px;
+  line-height: 19px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.recipient li small {
+  color: var(--ui-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+.recipient li button:is(:hover, :focus-visible) {
+  background: var(--ui-surface-hover);
+}
+.editor .text {
+  min-height: 300px;
+  max-height: none;
+  padding: 18px 20px;
+}
+.editor .foot {
+  padding: 12px;
+}
+.caption {
+  margin: 0 0 10px;
+  color: var(--ui-muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+/* A mail is light in both themes: these are the colours of src/server/mail/layout.ts. */
+.preview {
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: 16px;
+  background: #ffffff;
+  color: #0e1218;
+  font-family: Arial, Helvetica, sans-serif;
+  overflow-wrap: anywhere;
+}
+.preview > div:first-child {
+  padding: 18px 26px;
+  background: #0b0d10;
+}
+.preview img {
+  display: block;
+  width: 125px;
+  height: 34px;
+}
+.preview > div:nth-child(2) {
+  padding: 24px 26px 28px;
+}
+.preview h2 {
+  margin: 0 0 14px;
+  font-size: 23px;
+  line-height: 29px;
+  letter-spacing: -0.4px;
+}
+.preview p {
+  margin: 0;
+  color: #2a313b;
+  font-size: 14px;
+  line-height: 22px;
+  white-space: pre-line;
+}
+.preview mark {
+  padding: 0 3px;
+  border-radius: 4px;
+  background: #fbf0d9;
+  color: #7a5200;
+}
+.preview > div:last-child {
+  padding: 15px 26px;
+  border-top: 1px solid #e1e5e9;
+  background: #edf0f3;
+  font-size: 13px;
+  line-height: 20px;
+}
+.preview u {
+  margin-inline-end: 10px;
+  color: #075c3e;
+}
+
+/* Templates: the list, their editor, and the picker over a letter. */
+.templates {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+.templates > .pane {
+  max-height: calc(100dvh - 201px);
+}
+.templates .list {
+  padding-top: 4px;
+}
+.template {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 11px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  line-height: 21px;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 12px 20px;
+  border: 0;
+  border-top: 1px solid var(--ui-border);
+}
+.fields button {
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--ui-surface-soft);
+  color: var(--ui-text-secondary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ask {
+  margin: 0 0 8px;
+  color: var(--ui-text-secondary);
+  font-size: 15px;
+  line-height: 22px;
+}
+.askField {
+  display: grid;
+  gap: 14px;
+}
+.picker {
+  width: min(900px, calc(100% - 48px));
+  max-width: none;
+  height: min(620px, calc(100% - 48px));
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 24px;
+  background: var(--ui-surface-raised);
+  color: var(--ui-text);
+}
+.picker[open] {
+  animation: picker-in var(--motion-base) var(--ease-out);
+}
+.picker::backdrop {
+  background: rgb(5 7 9 / 0.6);
+}
+@keyframes picker-in {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+    scale: 0.985;
+  }
+}
+.pickerIn {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  height: 100%;
+}
+.pickerList {
+  min-height: 0;
+  overflow: auto;
+  padding: 14px 10px 10px;
+  border-inline-end: 1px solid var(--ui-border);
+  scrollbar-width: thin;
+}
+.pickerList > .bar + label {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+}
+.pickerView {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+}
+.pickerView > div:first-child {
+  flex: 1;
+  overflow: auto;
+  padding: 24px 26px;
+}
+.pickerView p {
+  margin: 12px 0 0;
+  font-size: 15px;
+  line-height: 23px;
+  font-weight: 500;
+  white-space: pre-line;
+}
+.pickerView .foot {
+  justify-content: flex-end;
+  padding: 14px;
+}
+.grabber {
+  display: none;
+}
+
+.draft {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.draft > * {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 15px;
+  line-height: 21px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.draft > span {
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+}
+.none {
+  display: grid;
+  flex: 1;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  padding: 48px 32px;
+  color: var(--ui-muted);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+  text-align: center;
+}
+.none b {
+  color: var(--ui-text);
+  font-size: 18px;
+}
+.toast {
+  position: fixed;
+  z-index: 50;
+  bottom: 32px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 54px;
+  box-sizing: border-box;
+  padding: 8px 8px 8px 18px;
+  border-radius: 16px;
+  background: var(--ui-text);
+  color: var(--ui-page);
+  font-size: 15px;
+  font-weight: 600;
+  translate: -50% 0;
+  animation: toast-in var(--motion-rise) var(--ease-out);
+}
+.toast:not(:has(button)) {
+  padding-inline-end: 18px;
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    translate: -50% 16px;
+  }
+}
+.toast button {
+  height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--ui-page) 14%, transparent);
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+@media (min-width: 901px) and (max-width: 1240px) {
+  .split {
+    grid-template-columns: 280px minmax(0, 1fr);
+    gap: 14px;
+  }
+  .templates {
+    grid-template-columns: 260px minmax(0, 1fr);
+  }
+  .two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .thread {
+    padding-inline: 18px;
+  }
+}
+
+@media (max-width: 900px) {
+  .split,
+  .two,
+  .templates {
+    display: block;
+    height: auto;
+    min-height: 0;
+  }
+  .crumb {
+    display: none;
+  }
+  .head {
+    flex-wrap: nowrap;
+  }
+  /* One at a time: the list, or what was opened from it. */
+  :is([data-deep="reading"]) .head,
+  .split[data-open] .listing,
+  .split:not([data-open]) .reading,
+  .templates[data-open] > .pane,
+  .templates:not([data-open]) .editorSide {
+    display: none;
+  }
+  .pane {
+    overflow: visible;
+    border-radius: 0;
+    background: none;
+  }
+  .templates > .pane {
+    max-height: none;
+  }
+  .glass {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--ui-surface-raised) 78%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(1.6);
+    backdrop-filter: blur(18px) saturate(1.6);
+    box-shadow:
+      inset 0 0 0 0.5px color-mix(in srgb, var(--ui-text) 16%, transparent),
+      0 4px 14px rgb(0 0 0 / 0.18);
+    color: var(--ui-text);
+    cursor: pointer;
+    transition: scale var(--motion-press) var(--ease-out);
+  }
+  .glass:active:not(:disabled) {
+    scale: 0.94;
+  }
+  .glass[data-go] {
+    background: var(--ui-accent);
+    color: var(--ui-on-accent);
+  }
+  .glass:disabled {
+    opacity: 0.45;
+  }
+  .bar {
+    position: sticky;
+    z-index: 5;
+    top: max(12px, env(safe-area-inset-top, 0px));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 44px;
+  }
+  .bar b {
+    font-size: 17px;
+    font-weight: 700;
+  }
+  .bar > span:empty {
+    width: 44px;
+  }
+
+  .listHead {
+    padding: 0 0 6px;
+  }
+  .listHead > label,
+  .pickerList > label {
+    border-radius: 99px;
+  }
+  .listHead > label,
+  .listHead fieldset > button:not([aria-pressed="true"]),
+  .listHead .address:not([data-on]) {
+    background: var(--ui-input);
+  }
+  .listHead fieldset > * {
+    flex: none;
+  }
+  .list {
+    overflow: visible;
+    padding: 0;
+  }
+  .day {
+    margin: 14px 4px 6px;
+  }
+  .group {
+    overflow: hidden;
+    border-radius: 20px;
+    background: var(--ui-surface);
+  }
+  .row {
+    padding: 12px 12px 12px 10px;
+    border-radius: 0;
+  }
+  .row + .row::before {
+    position: absolute;
+    inset: 0 0 auto 28px;
+    height: 1px;
+    background: var(--ui-border);
+    content: "";
+  }
+  .row time svg {
+    display: block;
+  }
+  .row[aria-current="true"],
+  .template[aria-current="true"] {
+    background: none;
+  }
+  .template {
+    padding: 14px;
+    border-radius: 0;
+  }
+  .template + .template {
+    border-top: 1px solid var(--ui-border);
+  }
+
+  .thread {
+    overflow: visible;
+    padding: 14px 0 0;
+  }
+  .person {
+    border-radius: 20px;
+    background: var(--ui-surface);
+  }
+  .thread .held {
+    border-radius: 16px;
+    background: var(--ui-surface);
+  }
+  .answer {
+    position: sticky;
+    bottom: max(12px, env(safe-area-inset-bottom, 0px));
+    margin: 12px 0 0;
+    padding: 4px;
+    border-radius: 24px;
+    background: var(--ui-surface-raised);
+    box-shadow: 0 -14px 24px 8px var(--ui-page);
+  }
+  .answer .text {
+    max-height: 34dvh;
+  }
+  .foot > button {
+    border-radius: 99px;
+  }
+  .foot > button[aria-label] {
+    border-radius: 50%;
+  }
+  /* The round arrow of the iPhone; a new letter has it in its bar. */
+  .foot > .send {
+    width: 40px;
+    padding: 0;
+    border-radius: 50%;
+  }
+  .send > svg:first-child {
+    display: none;
+  }
+  .send > svg:nth-child(2) {
+    display: block;
+  }
+  .send > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .foot > .send[data-moved] {
+    display: none;
+  }
+  .editorSide {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .line {
+    padding: 6px 16px;
+  }
+  .editor > .bar {
+    margin-bottom: 14px;
+  }
+  .editor .text {
+    padding: 16px;
+  }
+  /* The bar of a new letter stands on the page, above the card with its lines. */
+  .two > .editor {
+    border-radius: 0;
+    background: none;
+  }
+  .two > .editor > :not(.bar) {
+    background: var(--ui-surface);
+  }
+  .two > .editor > .bar + .line {
+    border-radius: 20px 20px 0 0;
+  }
+  .two > .editor > .foot {
+    border-radius: 0 0 20px 20px;
+  }
+  .two > .editor:has(.text:focus) {
+    box-shadow: none;
+  }
+  .two > div:last-child {
+    margin-top: 24px;
+  }
+
+  .picker {
+    width: 100%;
+    height: 86dvh;
+    margin: auto 0 0;
+    border-radius: 24px 24px 0 0;
+  }
+  .picker[open] {
+    animation: picker-up var(--motion-sheet) var(--ease-drawer);
+  }
+  .pickerIn {
+    display: block;
+  }
+  .pickerView {
+    display: none;
+  }
+  .pickerList {
+    height: 100%;
+    box-sizing: border-box;
+    padding: 8px 12px max(24px, env(safe-area-inset-bottom, 0px));
+    border: 0;
+  }
+  .pickerList .bar {
+    position: static;
+    margin-bottom: 8px;
+  }
+  .pickerList .glass {
+    background: var(--ui-fill);
+    box-shadow: none;
+  }
+  .pickerList .group {
+    background: var(--ui-surface-soft);
+  }
+  .grabber {
+    display: block;
+    width: 36px;
+    height: 5px;
+    margin: 0 auto 6px;
+    border-radius: 9px;
+    background: var(--ui-fill-strong);
+  }
+
+  .toast {
+    right: 16px;
+    bottom: max(24px, env(safe-area-inset-bottom, 0px));
+    left: 16px;
+    justify-content: space-between;
+    translate: none;
+    animation-name: toast-fade;
+  }
+}
+@keyframes picker-up {
+  from {
+    translate: 0 60%;
+  }
+}
+@keyframes toast-fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .picker[open],
+  .toast {
+    animation-name: toast-fade;
+  }
+}

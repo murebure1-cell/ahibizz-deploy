@@ -53,6 +53,8 @@ export async function responseData(response: Response): Promise<Record<string, u
 export function errorMessage(error: unknown): string {
   if (!(error instanceof AdminRequestError))
     return "Odgovor nije stigao. Osvježi podatke prije ponovnog slanja.";
+  if (error.code === "MAILBOX_SIGN_IN")
+    return "Sanduče odbija lozinku. Provjeri MAILBOX_PASSWORD na serveru.";
   if (error.status === 401 || error.code === "ACCOUNT_SUSPENDED")
     return "Prijava više nije dostupna. Prijavi se ponovo.";
   if (error.status === 403) return "Nemaš pristup ovoj radnji.";
