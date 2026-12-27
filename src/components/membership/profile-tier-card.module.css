@@ -267,7 +267,8 @@
   gap: 2px;
   height: 30px;
   padding: 0 10px 0 12px;
-  border: 1px solid var(--tc-line2);
+  border: 0;
+  background: var(--ui-meko);
   border-radius: var(--ui-radius-pill);
   color: var(--tc-pill);
   font-size: var(--fs-meta);

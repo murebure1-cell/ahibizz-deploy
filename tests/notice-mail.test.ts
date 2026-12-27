@@ -169,7 +169,7 @@ test("each notice renders with its link, the support address and no message text
   const sink = nodemailer.createTransport({ jsonTransport: true });
   for (const message of messages) {
     const content = emailContent({ ...common, ...message });
-    assert.match(content.subject, /— AhiBizz$/);
+    assert.match(content.subject, /\| AhiBizz$/);
     assert.ok(content.text.includes("podrska@ahibizz.com"), message.kind);
     assert.ok(content.text.includes(origin), message.kind);
     // A message without a button names only the site; every other one carries its own link.
@@ -188,7 +188,7 @@ test("each notice renders with its link, the support address and no message text
   const returned = emailContent({ ...common, ...messages[2] });
   assert.ok(returned.text.includes("Dodaj adresu."));
   const rejected = emailContent({ ...common, ...messages[3] });
-  assert.equal(rejected.subject, "Izmjene za Pekara Jutro nisu prihvaćene — AhiBizz");
+  assert.equal(rejected.subject, "Izmjene za Pekara Jutro nisu prihvaćene | AhiBizz");
   assert.ok(rejected.text.includes("Fotografija nije s ove djelatnosti."));
   const removed = emailContent({ ...common, ...messages[5] });
   assert.ok(removed.text.includes("Nije potvrđeno."));

@@ -11,7 +11,7 @@ export type MembershipBilling = Omit<AdminBillingAccount, "userId">;
  * the administration: the cell of the column "Naplata", and why an event was held.
  */
 export function billingCell(account: MembershipBilling | undefined): string {
-  if (!account || account.standing === "exempt") return "—";
+  if (!account || account.standing === "exempt") return "–";
   if (account.paymentProblem) return "Naplata nije uspjela";
   if (account.standing === "paid" && account.paidThrough) {
     const until = accountDate(account.paidThrough);
@@ -24,7 +24,7 @@ export function billingCell(account: MembershipBilling | undefined): string {
   if (account.standing === "manual") return "Ručno";
   if (account.standing === "free" && account.freeUntil)
     return `Besplatno do ${accountDate(account.freeUntil)}`;
-  return "—";
+  return "–";
 }
 
 /** The column "Plaćena do": the day, and what stands under it when there is more to say. */

@@ -40,7 +40,7 @@ export async function LandingHeader({
           className={styles.brand}
           href={landingPaths.front}
           data-press=""
-          aria-label={t("AhiBizz — početna")}
+          aria-label={t("AhiBizz: početna")}
         >
           {/* Its full stop wakes as AhiDot on the first entry and while a page loads. */}
           <AhiLogo decorative live />

@@ -219,21 +219,21 @@ test("the three reminders say exactly what was written, and nothing about a badg
     "Ako tada ne platiš, ništa se ne briše; samo ne možeš dodati novu djelatnost, sobu ni vozilo dok ne platiš.";
   const note = "Članarina ne daje oznaku provjere ni Halal oznaku.";
   assert.deepEqual(billingMailCopy("membership-free-30", until), {
-    subject: "Besplatna godina ističe za 30 dana — AhiBizz",
+    subject: "Besplatna godina ističe za 30 dana | AhiBizz",
     title: "Basic je besplatan do 27. 12. 2026.",
     intro: "Tvoja besplatna godina članarine Basic ističe 27. 12. 2026.",
     paragraphs: [price, kept],
     note,
   });
   assert.deepEqual(billingMailCopy("membership-free-7", until), {
-    subject: "Besplatna godina ističe za 7 dana — AhiBizz",
+    subject: "Besplatna godina ističe za 7 dana | AhiBizz",
     title: "Još 7 dana besplatno",
     intro: "Tvoja besplatna godina članarine Basic ističe 27. 12. 2026.",
     paragraphs: [price, kept],
     note,
   });
   assert.deepEqual(billingMailCopy("membership-free-ended", until), {
-    subject: "Besplatna godina je istekla — AhiBizz",
+    subject: "Besplatna godina je istekla | AhiBizz",
     title: "Besplatna godina je istekla",
     intro: "Basic više nije besplatan.",
     paragraphs: [

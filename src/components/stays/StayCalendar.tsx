@@ -301,7 +301,7 @@ export function StayCalendar({
           <section className={common.range} aria-label={t("Provjera prethodnog zahtjeva")}>
             <h4>{t("Ishod zahtjeva još nije potvrđen.")}</h4>
             <p>
-              {bookingDate(`${pending.body.checkIn}T12:00:00Z`, "UTC", { locale })} —{" "}
+              {bookingDate(`${pending.body.checkIn}T12:00:00Z`, "UTC", { locale })} –{" "}
               {bookingDate(`${pending.body.checkOut}T12:00:00Z`, "UTC", { locale })}
             </p>
             <button

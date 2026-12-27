@@ -143,7 +143,7 @@ export function OpeningMail({
   }
 
   const waiting = status?.waiting ?? 0;
-  const shown = (count: number | undefined) => (count === undefined ? "—" : groupDigits(count));
+  const shown = (count: number | undefined) => (count === undefined ? "–" : groupDigits(count));
   return (
     <AdminScreen
       title="Email „AhiBizz je otvoren”"

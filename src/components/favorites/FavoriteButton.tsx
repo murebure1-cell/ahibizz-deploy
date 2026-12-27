@@ -61,7 +61,7 @@ export function FavoriteButton({
         id={compact ? undefined : "sacuvaj"}
         href={authReturnLinks(`/djelatnosti/${businessId}#sacuvaj`).login}
         title={t("Prijavi se i sačuvaj profil")}
-        aria-label={`${t("Prijavi se i sačuvaj")} — ${title}`}
+        aria-label={`${t("Prijavi se i sačuvaj")}: ${title}`}
       >
         {icon}
         {!compact && t("Sačuvaj")}
@@ -75,7 +75,7 @@ export function FavoriteButton({
         data-saved={Boolean(state?.saved)}
         data-press={compact ? "icon" : undefined}
         type="button"
-        aria-label={`${label} — ${title}`}
+        aria-label={`${label}: ${title}`}
         aria-pressed={Boolean(state?.saved)}
         title={status === "denied" ? t("Sačuvani profili nisu dostupni ovom nalogu") : label}
         disabled={

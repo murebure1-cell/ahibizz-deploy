@@ -39,7 +39,7 @@ export default async function ReelPage({
         <Link
           href={homePath}
           className="brand"
-          aria-label={t("AhiBizz — početna")}
+          aria-label={t("AhiBizz: početna")}
           style={{ display: "inline-block", marginBottom: 24 }}
         >
           <AhiLogo decorative />

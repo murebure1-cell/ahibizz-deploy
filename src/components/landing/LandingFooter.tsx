@@ -22,7 +22,7 @@ export async function LandingFooter({ closed = false }: { closed?: boolean }) {
         <Link
           className={styles.footerBrand}
           href={landingPaths.front}
-          aria-label={t("AhiBizz — početna")}
+          aria-label={t("AhiBizz: početna")}
         >
           <AhiLogo decorative />
         </Link>

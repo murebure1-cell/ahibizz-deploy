@@ -366,7 +366,8 @@
   gap: 6px;
   margin-top: 6px;
   padding: 3px 11px;
-  border: 1px solid var(--ui-accent-border);
+  border: 0;
+  background: var(--ui-meko);
   border-radius: 999px;
   color: var(--ui-muted);
   font-size: 12px;

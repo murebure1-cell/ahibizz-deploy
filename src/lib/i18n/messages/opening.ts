@@ -5,11 +5,11 @@ import type { Messages } from "./types";
 // sends; their texts stand here so a translation is ready.
 export const opening: Messages = {
   // "AhiBizz je otvoren"
-  "AhiBizz je otvoren — AhiBizz": [
-    "AhiBizz is open — AhiBizz",
-    "AhiBizz ist geöffnet — AhiBizz",
-    "AhiBizz مفتوح الآن — AhiBizz",
-    "AhiBizz açıldı — AhiBizz",
+  "AhiBizz je otvoren | AhiBizz": [
+    "AhiBizz is open | AhiBizz",
+    "AhiBizz ist geöffnet | AhiBizz",
+    "AhiBizz مفتوح الآن | AhiBizz",
+    "AhiBizz açıldı | AhiBizz",
   ],
   "AhiBizz je otvoren": [
     "AhiBizz is open",
@@ -116,11 +116,11 @@ export const opening: Messages = {
   ],
 
   // To the administration
-  "Nalozi čekaju odobrenje — AhiBizz": [
-    "Accounts await approval — AhiBizz",
-    "Konten warten auf Freigabe — AhiBizz",
-    "حسابات بانتظار الموافقة — AhiBizz",
-    "Hesaplar onay bekliyor — AhiBizz",
+  "Nalozi čekaju odobrenje | AhiBizz": [
+    "Accounts await approval | AhiBizz",
+    "Konten warten auf Freigabe | AhiBizz",
+    "حسابات بانتظار الموافقة | AhiBizz",
+    "Hesaplar onay bekliyor | AhiBizz",
   ],
   "Nalozi čekaju odobrenje": [
     "Accounts await approval",

@@ -105,7 +105,7 @@ test("the groups on the page count each form, and those awaiting approval across
 
 test("an account with a password is told to sign in", () => {
   const mail = emailContent(opening({ pending: false }));
-  assert.equal(mail.subject, "AhiBizz je otvoren — AhiBizz");
+  assert.equal(mail.subject, "AhiBizz je otvoren | AhiBizz");
   assert.equal(
     mail.text,
     [
@@ -232,7 +232,7 @@ const review = (change: Partial<ApprovalReviewEmail> = {}): ApprovalReviewEmail 
 
 test("the administration's note names the accounts and nothing else of them", () => {
   const mail = emailContent(review());
-  assert.equal(mail.subject, "Nalozi čekaju odobrenje — AhiBizz");
+  assert.equal(mail.subject, "Nalozi čekaju odobrenje | AhiBizz");
   assert.equal(
     mail.text,
     [
@@ -259,7 +259,7 @@ test("the administration's note names the accounts and nothing else of them", ()
   assert.equal(listedName("Posjeti https://primjer.invalid/x"), "Posjeti …");
   assert.equal(listedName("WWW.primjer.invalid Emir"), "… Emir");
   assert.equal(listedName("Emir Primjerović"), "Emir Primjerović");
-  assert.equal(listedName(" \u0007 "), "—");
+  assert.equal(listedName(" \u0007 "), "–");
   const masked = emailContent(review({ names: ["lejla@primjer.invalid", "www.primjer.invalid"] }));
   assert.ok(!`${masked.text}${masked.html}`.includes("primjer.invalid"));
 });

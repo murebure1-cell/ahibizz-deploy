@@ -11,7 +11,7 @@ export async function SiteFooter() {
   return (
     <footer className="site-footer">
       <div className="container footer-main">
-        <Link className="brand footer-brand" href={homePath} aria-label={t("AhiBizz — početna")}>
+        <Link className="brand footer-brand" href={homePath} aria-label={t("AhiBizz: početna")}>
           <AhiLogo decorative />
         </Link>
         <nav aria-label={t("Navigacija podnožja")}>
