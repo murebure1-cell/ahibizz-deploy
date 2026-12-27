@@ -42,11 +42,11 @@ const e = (en: string, de: string, ar: string, tr: string): CatalogEntry => ({ e
 // plural word; both must stay in every language. Newer areas live in ./messages, one file each.
 const shell: Record<string, CatalogEntry> = {
   // Shell, navigation and page titles
-  "AhiBizz — lokalno počinje s ljudima": e(
-    "AhiBizz — local starts with people",
-    "AhiBizz — lokal beginnt mit Menschen",
-    "AhiBizz — المحلي يبدأ بالناس",
-    "AhiBizz — yerel olan insanlarla başlar",
+  "AhiBizz: lokalno počinje s ljudima": e(
+    "AhiBizz: local starts with people",
+    "AhiBizz: lokal beginnt mit Menschen",
+    "AhiBizz: المحلي يبدأ بالناس",
+    "AhiBizz: yerel olan insanlarla başlar",
   ),
   "Pronađi djelatnosti u blizini, dogovori termin i poveži se s ljudima na AhiBizzu.": e(
     "Find businesses nearby, book an appointment and connect with people on AhiBizz.",
@@ -66,11 +66,11 @@ const shell: Record<string, CatalogEntry> = {
     "جارٍ تحميل الصفحة",
     "Sayfa yükleniyor",
   ),
-  "AhiBizz — početna": e(
-    "AhiBizz — home",
-    "AhiBizz — Startseite",
-    "AhiBizz — الرئيسية",
-    "AhiBizz — ana sayfa",
+  "AhiBizz: početna": e(
+    "AhiBizz: home",
+    "AhiBizz: Startseite",
+    "AhiBizz: الرئيسية",
+    "AhiBizz: ana sayfa",
   ),
   "Glavna navigacija": e("Main navigation", "Hauptnavigation", "التنقل الرئيسي", "Ana gezinme"),
   "Glavna mobilna navigacija": e(

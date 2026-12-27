@@ -110,7 +110,7 @@ test("the business sees a first name and an initial only", () => {
   assert.equal(shortName("  Emir   Kovač  Begić "), "Emir B.");
   assert.equal(shortName("Amra"), "Amra");
   assert.equal(shortName("Amra Ćatić"), "Amra Ć.");
-  assert.equal(shortName(" "), "—");
+  assert.equal(shortName(" "), "–");
 });
 
 const baseURL = "https://fixture.invalid";
@@ -216,7 +216,7 @@ test("the buyer's pass: a random token stored as its hash, four digits, two minu
   assert.equal(passLabel("  Ćevabdžinica „Željo” "), "ŽELJO");
   assert.equal(passLabel("Automehaničarska radnja"), "RADNJA");
   assert.equal(passLabel("Restoran Mediteranski"), "MEDITERA");
-  assert.equal(passLabel("—"), "");
+  assert.equal(passLabel("–"), "");
   assert.equal(passSeconds, 120);
   const now = 1_800_000_000_000;
   const pass = { usedAt: null, endedAt: null, expiresAt: new Date(now + passSeconds * 1000) };

@@ -34,7 +34,7 @@ export function sponsoredMailCopy(
   const ends = until.endsWith(".") ? until : `${until}.`;
   if (message.kind === "sponsored-started")
     return {
-      subject: `Sponzorisano je počelo: ${business} — AhiBizz`,
+      subject: `Sponzorisano je počelo: ${business} | AhiBizz`,
       title: "Sponzorisano je počelo.",
       intro: `${business} je sada istaknut s oznakom „Sponzorisano”.`,
       details: [
@@ -46,7 +46,7 @@ export function sponsoredMailCopy(
     };
   if (message.kind === "sponsored-ending")
     return {
-      subject: `Sponzorisano ističe za 3 dana: ${business} — AhiBizz`,
+      subject: `Sponzorisano ističe za 3 dana: ${business} | AhiBizz`,
       title: "Sponzorisano ističe za 3 dana.",
       intro: `${place} za ${business} traje do ${ends}`,
       paragraphs: ["Mjesto možeš produžiti Ahi kreditima na ahibizz.com."],
@@ -54,7 +54,7 @@ export function sponsoredMailCopy(
       note,
     };
   return {
-    subject: `Sponzorisano je isteklo: ${business} — AhiBizz`,
+    subject: `Sponzorisano je isteklo: ${business} | AhiBizz`,
     title: "Sponzorisano je isteklo.",
     intro: `${place} za ${business} završio je ${ends} Djelatnost ostaje vidljiva kao i prije.`,
     paragraphs: ["Mjesto prikaza uključuješ i plaćaš Ahi kreditima na ahibizz.com."],

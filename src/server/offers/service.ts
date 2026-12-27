@@ -868,7 +868,7 @@ export type OfferService = ReturnType<typeof createOfferService>;
 /** "Amra Hodžić" → "Amra H.": all the business ever sees of a customer. */
 export function shortName(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "—";
+  if (parts.length === 0) return "–";
   const first = parts[0] as string;
   const last = parts.length > 1 ? parts[parts.length - 1] : "";
   return last ? `${first} ${Array.from(last)[0]?.toUpperCase()}.` : first;

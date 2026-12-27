@@ -193,7 +193,8 @@ section.band {
   align-items: center;
   height: 26px;
   padding-inline: 10px;
-  border: 1px solid var(--member-enterprise-edge);
+  border: 0;
+  background: var(--ui-meko);
   border-radius: var(--ui-radius-pill);
   color: var(--ui-ink-accent);
   font-size: 12px;

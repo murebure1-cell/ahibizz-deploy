@@ -39,5 +39,5 @@ test("other languages use their own words, and a broken date is a dash", () => {
   assert.equal(recentDay(at("2026-11-24T08:00:00Z"), now, "en"), "yesterday");
   assert.equal(recentDay(at("2026-11-24T08:00:00Z"), now, "de"), "gestern");
   assert.equal(recentDay(at("2026-11-23T08:00:00Z"), now, "en"), "Mon");
-  assert.equal(recentDay("nije datum", now, "bs"), "—");
+  assert.equal(recentDay("nije datum", now, "bs"), "–");
 });

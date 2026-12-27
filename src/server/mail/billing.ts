@@ -33,7 +33,7 @@ export function billingMailCopy(kind: BillingEmail["kind"], until: string) {
   const ends = until.endsWith(".") ? until : `${until}.`;
   if (kind === "membership-free-30")
     return {
-      subject: "Besplatna godina ističe za 30 dana — AhiBizz",
+      subject: "Besplatna godina ističe za 30 dana | AhiBizz",
       title: `Basic je besplatan do ${until}`,
       intro: `Tvoja besplatna godina članarine Basic ističe ${ends}`,
       paragraphs: [price, kept],
@@ -41,14 +41,14 @@ export function billingMailCopy(kind: BillingEmail["kind"], until: string) {
     };
   if (kind === "membership-free-7")
     return {
-      subject: "Besplatna godina ističe za 7 dana — AhiBizz",
+      subject: "Besplatna godina ističe za 7 dana | AhiBizz",
       title: "Još 7 dana besplatno",
       intro: `Tvoja besplatna godina članarine Basic ističe ${ends}`,
       paragraphs: [price, kept],
       note,
     };
   return {
-    subject: "Besplatna godina je istekla — AhiBizz",
+    subject: "Besplatna godina je istekla | AhiBizz",
     title: "Besplatna godina je istekla",
     intro: "Basic više nije besplatan.",
     paragraphs: [

@@ -5,7 +5,7 @@ const defaultTimeZone = "Europe/Sarajevo";
 /** Stable Bosnian presentation, independent of the browser locale and timezone. */
 export function accountDate(value: string | Date, timeZone = defaultTimeZone) {
   const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return "—";
+  if (!Number.isFinite(date.getTime())) return "–";
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat("en-GB-u-nu-latn", {
       day: "2-digit",
@@ -30,7 +30,7 @@ export function accountDateInSentence(value: string | Date, timeZone = defaultTi
 
 export function bosnianDateTime(value: string | Date, timeZone = defaultTimeZone) {
   const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return "—";
+  if (!Number.isFinite(date.getTime())) return "–";
   const time = new Intl.DateTimeFormat("en-GB-u-nu-latn", {
     hour: "2-digit",
     minute: "2-digit",
@@ -44,7 +44,7 @@ export function bosnianDateTime(value: string | Date, timeZone = defaultTimeZone
 export function localDate(value: string | Date, locale: Locale, timeZone = defaultTimeZone) {
   if (locale === "bs") return accountDate(value, timeZone);
   const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return "—";
+  if (!Number.isFinite(date.getTime())) return "–";
   return new Intl.DateTimeFormat(`${intlLocale[locale]}-u-nu-latn`, {
     day: "numeric",
     month: "short",
@@ -93,7 +93,7 @@ export function recentDay(
   { heading = false, timeZone = defaultTimeZone }: { heading?: boolean; timeZone?: string } = {},
 ): string {
   const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return "—";
+  if (!Number.isFinite(date.getTime())) return "–";
   const then = dayNumber(date, timeZone);
   const today = dayNumber(now, timeZone);
   const back = today.number - then.number;
@@ -123,7 +123,7 @@ export function recentDay(
 /** The clock of a moment in a time zone: "14:30". */
 export function clockTime(value: string | Date, timeZone: string = defaultTimeZone): string {
   const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return "—";
+  if (!Number.isFinite(date.getTime())) return "–";
   return new Intl.DateTimeFormat("en-GB-u-nu-latn", {
     hour: "2-digit",
     minute: "2-digit",
@@ -142,7 +142,7 @@ export function appointmentMoment(
   timeZone: string = defaultTimeZone,
 ): string {
   const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return "—";
+  if (!Number.isFinite(date.getTime())) return "–";
   if (locale !== "bs")
     return new Intl.DateTimeFormat(`${intlLocale[locale]}-u-ca-gregory-nu-latn`, {
       weekday: "long",
@@ -212,7 +212,7 @@ export function upcomingDay(
   timeZone: string = defaultTimeZone,
 ): string {
   const date = new Date(value);
-  if (!Number.isFinite(date.getTime()) || !Number.isFinite(now.getTime())) return "—";
+  if (!Number.isFinite(date.getTime()) || !Number.isFinite(now.getTime())) return "–";
   const then = dayNumber(date, timeZone);
   const today = dayNumber(now, timeZone);
   const ahead = then.number - today.number;

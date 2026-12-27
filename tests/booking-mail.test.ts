@@ -103,7 +103,7 @@ test("a new request goes to the owner with her calendar on that day", () => {
   const target = readCalendarTarget(new URL(message.url).searchParams);
   assert.deepEqual(target, { businessId, kind: "service", day: "2027-06-18" });
   const content = emailContent(message);
-  assert.equal(content.subject, "Novi zahtjev za termin — AhiBizz");
+  assert.equal(content.subject, "Novi zahtjev za termin | AhiBizz");
   assert.ok(content.text.includes("Termin: 18. juna 2027. od 10:00 do 10:45"));
   assert.ok(content.html.includes("Studio &lt;Primjer&gt;"));
   assert.ok(content.html.includes("Otvori kalendar"));
@@ -125,7 +125,7 @@ test("rental and stay mails carry their own details and links", () => {
   assert.ok(rental);
   assert.equal(rental.url, `${baseURL}/nalog?odjeljak=termini`);
   const rentalContent = emailContent(rental);
-  assert.equal(rentalContent.subject, "Najam je potvrđen — AhiBizz");
+  assert.equal(rentalContent.subject, "Najam je potvrđen | AhiBizz");
   assert.ok(rentalContent.text.includes("Preuzimanje: 18. juna 2027. u 09:00"));
   assert.ok(rentalContent.text.includes("Vraćanje: 20. juna 2027. u 15:00"));
 
@@ -149,7 +149,7 @@ test("rental and stay mails carry their own details and links", () => {
     kind: "stay",
   });
   const stayContent = emailContent(stay);
-  assert.equal(stayContent.subject, "Gost je otkazao boravak — AhiBizz");
+  assert.equal(stayContent.subject, "Gost je otkazao boravak | AhiBizz");
   assert.ok(stayContent.text.includes("Dolazak: 18. juna 2027."));
   assert.ok(stayContent.text.includes("Odlazak: 20. juna 2027."));
 });
@@ -185,9 +185,9 @@ test("rental mails say najam and stay mails say boravak, never termin", () => {
 
 test("a declined or cancelled booking opens the customer's history", () => {
   for (const [action, previousStatus, subject] of [
-    ["decline", "requested", "Zahtjev za termin je odbijen — AhiBizz"],
-    ["cancel", "requested", "Zahtjev za termin je odbijen — AhiBizz"],
-    ["cancel", "confirmed", "Termin je otkazan — AhiBizz"],
+    ["decline", "requested", "Zahtjev za termin je odbijen | AhiBizz"],
+    ["cancel", "requested", "Zahtjev za termin je odbijen | AhiBizz"],
+    ["cancel", "confirmed", "Termin je otkazan | AhiBizz"],
   ] as const) {
     const message = bookingMailFor(
       change({ version: 2, previousStatus }),

@@ -462,7 +462,7 @@ export function emailContent(message: Outgoing) {
       return preregistrationMailContent(message);
     case "account-approved":
       return renderAhiEmail({
-        subject: "Nalog je odobren — AhiBizz",
+        subject: "Nalog je odobren | AhiBizz",
         title: "Nalog je odobren",
         intro: "Tvoj AhiBizz nalog je odobren. Možeš se prijaviti ovdje:",
         actionLabel: "Prijavi se",
@@ -470,7 +470,7 @@ export function emailContent(message: Outgoing) {
       });
     case "verification":
       return renderAhiEmail({
-        subject: "Potvrdi email — AhiBizz",
+        subject: "Potvrdi email | AhiBizz",
         title: "Potvrda email adrese",
         intro: "Za potvrdu email adrese otvori link:",
         actionLabel: "Potvrdi email",
@@ -479,7 +479,7 @@ export function emailContent(message: Outgoing) {
       });
     case "password-reset":
       return renderAhiEmail({
-        subject: "Promjena lozinke — AhiBizz",
+        subject: "Promjena lozinke | AhiBizz",
         title: "Promjena lozinke",
         intro: "Za promjenu lozinke otvori link:",
         actionLabel: "Promijeni lozinku",

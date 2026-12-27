@@ -154,13 +154,13 @@ const bookingMonths = [
 ] as const;
 
 export function bookingMoney(minor: number): string {
-  if (!Number.isSafeInteger(minor) || minor < 0) return "—";
+  if (!Number.isSafeInteger(minor) || minor < 0) return "–";
   const whole = String(Math.floor(minor / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
   return `${whole},${String(minor % 100).padStart(2, "0")} KM`;
 }
 
 export function bookingMonth(value: string, locale: Locale = "bs"): string {
-  if (!/^\d{4}-(?:0[1-9]|1[0-2])$/.test(value) || value.startsWith("0000")) return "—";
+  if (!/^\d{4}-(?:0[1-9]|1[0-2])$/.test(value) || value.startsWith("0000")) return "–";
   if (locale !== "bs")
     return new Intl.DateTimeFormat(`${intlLocale[locale]}-u-ca-gregory-nu-latn`, {
       month: "long",
@@ -175,8 +175,8 @@ const bookingShortDays = ["Pon", "Uto", "Sri", "Čet", "Pet", "Sub", "Ned"] as c
 /** "Čet" for a calendar day written as YYYY-MM-DD. */
 export function bookingShortDay(day: string, locale: Locale = "bs"): string {
   const date = new Date(`${day}T12:00:00Z`);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isFinite(date.getTime())) return "—";
-  if (locale === "bs") return bookingShortDays[(date.getUTCDay() + 6) % 7] ?? "—";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isFinite(date.getTime())) return "–";
+  if (locale === "bs") return bookingShortDays[(date.getUTCDay() + 6) % 7] ?? "–";
   return new Intl.DateTimeFormat(intlLocale[locale], { weekday: "short", timeZone: "UTC" }).format(
     date,
   );
@@ -185,7 +185,7 @@ export function bookingShortDay(day: string, locale: Locale = "bs"): string {
 /** "Čet 26. 11." for a calendar day written as YYYY-MM-DD. */
 export function bookingShortDate(day: string, locale: Locale = "bs"): string {
   const date = new Date(`${day}T12:00:00Z`);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isFinite(date.getTime())) return "—";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isFinite(date.getTime())) return "–";
   if (locale === "bs")
     return `${bookingShortDay(day)} ${Number(day.slice(8))}. ${Number(day.slice(5, 7))}.`;
   return new Intl.DateTimeFormat(`${intlLocale[locale]}-u-ca-gregory-nu-latn`, {
@@ -213,7 +213,7 @@ export function bookingDate(
   { time = false, locale = "bs" }: { time?: boolean; locale?: Locale } = {},
 ): string {
   const date = new Date(iso);
-  if (!Number.isFinite(date.getTime())) return "—";
+  if (!Number.isFinite(date.getTime())) return "–";
   try {
     if (locale !== "bs")
       return new Intl.DateTimeFormat(`${intlLocale[locale]}-u-ca-gregory-nu-latn`, {
@@ -242,6 +242,6 @@ export function bookingDate(
     const label = `${values.day}. ${values.month}. ${values.year}.`;
     return time ? `${label} u ${values.hour}:${values.minute}` : label;
   } catch {
-    return "—";
+    return "–";
   }
 }

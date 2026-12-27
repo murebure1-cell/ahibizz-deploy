@@ -157,7 +157,7 @@ function Charts({ data, accountId }: { data: Statistics; accountId: string }) {
                   key: "booking",
                   label: "Termin, najam ili noćenje",
                   value: funnel.bookings,
-                  note: booked === null ? "—" : `${booked} % od dodira`,
+                  note: booked === null ? "–" : `${booked} % od dodira`,
                 },
               ]}
             />

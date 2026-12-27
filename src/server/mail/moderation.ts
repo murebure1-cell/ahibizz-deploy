@@ -24,7 +24,7 @@ export function moderationMailContent(message: ModerationEmail) {
   switch (message.kind) {
     case "warning":
       return renderAhiEmail({
-        subject: `Opomena za ${message.business} — AhiBizz`,
+        subject: `Opomena za ${message.business} | AhiBizz`,
         title: `Opomena ${message.sequence} od ${warningLimit}`,
         intro: `Djelatnost „${message.business}“ je dobila opomenu.`,
         details: [
@@ -43,7 +43,7 @@ export function moderationMailContent(message: ModerationEmail) {
       });
     case "business-suspension":
       return renderAhiEmail({
-        subject: `Djelatnost ${message.business} je suspendovana — AhiBizz`,
+        subject: `Djelatnost ${message.business} je suspendovana | AhiBizz`,
         title: "Djelatnost je suspendovana",
         intro: `Treća opomena: ${message.rule}. ${message.finding}`,
         paragraphs: [
@@ -55,7 +55,7 @@ export function moderationMailContent(message: ModerationEmail) {
       });
     case "account-suspension":
       return renderAhiEmail({
-        subject: "Nalog je suspendovan — AhiBizz",
+        subject: "Nalog je suspendovan | AhiBizz",
         title: "Nalog je suspendovan",
         intro: `Razlog: ${message.reason}`,
         paragraphs: ["Prijava i tvoje djelatnosti nisu dostupni dok je nalog suspendovan."],
@@ -64,7 +64,7 @@ export function moderationMailContent(message: ModerationEmail) {
       });
     case "inspection-task":
       return renderAhiEmail({
-        subject: "Novi zadatak inspekcije — AhiBizz",
+        subject: "Novi zadatak inspekcije | AhiBizz",
         title: "Nenajavljena provjera",
         intro: "Administracija ti je poslala novi zadatak.",
         details: [
@@ -78,7 +78,7 @@ export function moderationMailContent(message: ModerationEmail) {
       });
     case "review-confirmation":
       return renderAhiEmail({
-        subject: "Potvrdi recenziju — AhiBizz",
+        subject: "Potvrdi recenziju | AhiBizz",
         title: "Potvrdi recenziju",
         intro: `Tvoja recenzija za ${message.business} se objavljuje kad je potvrdiš.`,
         actionLabel: "Objavi recenziju",
@@ -87,7 +87,7 @@ export function moderationMailContent(message: ModerationEmail) {
       });
     case "review-removed":
       return renderAhiEmail({
-        subject: "Recenzija je uklonjena — AhiBizz",
+        subject: "Recenzija je uklonjena | AhiBizz",
         title: "Recenzija je uklonjena",
         intro: `Tvoja recenzija za ${message.business} je uklonjena. Razlog: ${message.reason}`,
         url: message.url,

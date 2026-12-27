@@ -36,7 +36,8 @@ section.band {
   align-items: center;
   height: 26px;
   padding-inline: 10px;
-  border: 1px solid color-mix(in srgb, var(--ui-accent) 35%, transparent);
+  border: 0;
+  background: var(--ui-meko);
   border-radius: 999px;
   color: var(--ui-accent-text);
   font-size: 12px;

@@ -145,9 +145,9 @@ test("the column Naplata says how each membership stands", () => {
     "Besplatna godina istekla",
   );
   assert.equal(billingCell(account({ standing: "manual", paidThrough: null })), "Ručno");
-  assert.equal(billingCell(account({ standing: "free", paidThrough: null })), "—");
-  assert.equal(billingCell(account({ standing: "exempt" })), "—");
-  assert.equal(billingCell(undefined), "—");
+  assert.equal(billingCell(account({ standing: "free", paidThrough: null })), "–");
+  assert.equal(billingCell(account({ standing: "exempt" })), "–");
+  assert.equal(billingCell(undefined), "–");
 });
 
 test("resolving a held event records who and what, and changes no package", async () => {

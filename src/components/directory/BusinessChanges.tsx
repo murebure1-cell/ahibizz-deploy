@@ -32,11 +32,11 @@ export function BusinessChanges({
   const revision = business.editorialRevision;
   const details = revision?.details;
   function display(key: keyof BusinessFields, value: BusinessFields[keyof BusinessFields]) {
-    if (value === null) return "—";
+    if (value === null) return "–";
     if (Array.isArray(value))
       return (
         value.map((id) => t(categories.find((entry) => entry.id === id)?.name ?? id)).join(", ") ||
-        "—"
+        "–"
       );
     if (key === "categoryId" || key === "subcategoryId")
       return t(categories.find((entry) => entry.id === value)?.name ?? String(value));
@@ -62,13 +62,13 @@ export function BusinessChanges({
               <dd>
                 {details.amenities
                   .map((id) => businessAmenities.find((entry) => entry.id === id)?.label)
-                  .join(", ") || "—"}
+                  .join(", ") || "–"}
               </dd>
             </div>
             <div>
               <dt>{t("Radno vrijeme")}</dt>
               <dd>
-                {details.timezone ?? "—"}
+                {details.timezone ?? "–"}
                 {details.hours?.map((day) => (
                   <div key={day.weekday}>
                     {businessWeekdays[day.weekday - 1]} ·{" "}
