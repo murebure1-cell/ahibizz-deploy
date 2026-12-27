@@ -309,7 +309,7 @@ const onBosnianDay = [
 export function openingWhen(moment: number, locale: Locale = "bs"): string {
   const timeZone = "Europe/Sarajevo";
   const date = new Date(moment);
-  if (!Number.isFinite(date.getTime())) return "—";
+  if (!Number.isFinite(date.getTime())) return "–";
   if (locale !== "bs")
     return new Intl.DateTimeFormat(`${intlLocale[locale]}-u-ca-gregory-nu-latn`, {
       weekday: "long",
@@ -332,7 +332,7 @@ export function openingWhen(moment: number, locale: Locale = "bs"): string {
       .formatToParts(date)
       .map((part) => [part.type, part.value]),
   );
-  if (!local) return "—";
+  if (!local) return "–";
   const clock = `${String(Math.floor(local.minute / 60)).padStart(2, "0")}:${String(local.minute % 60).padStart(2, "0")}`;
   // The day and the month stand without a leading zero, whatever the formatter pads.
   return `${onBosnianDay[local.weekday - 1]}, ${Number(parts.day)}. ${Number(parts.month)}. ${parts.year}. u ${clock}`;

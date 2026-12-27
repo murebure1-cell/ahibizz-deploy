@@ -8,7 +8,7 @@ export function bosnianNumber(
   value: number,
   options: { minimumFractionDigits?: number; maximumFractionDigits?: number } = {},
 ): string {
-  if (!Number.isFinite(value)) return "—";
+  if (!Number.isFinite(value)) return "–";
   return new Intl.NumberFormat("en-US", {
     maximumFractionDigits: 2,
     ...options,
@@ -25,7 +25,7 @@ export function localNumber(
   options: { minimumFractionDigits?: number; maximumFractionDigits?: number } = {},
 ): string {
   if (locale === "bs") return bosnianNumber(value, options);
-  if (!Number.isFinite(value)) return "—";
+  if (!Number.isFinite(value)) return "–";
   return new Intl.NumberFormat(`${intlLocale[locale]}-u-nu-latn`, {
     maximumFractionDigits: 2,
     ...options,

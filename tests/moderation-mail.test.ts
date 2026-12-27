@@ -21,7 +21,7 @@ test("each moderation kind renders its subject, title and button", () => {
     finding: "Meso bez oznake porijekla.",
     checkedOn: "2026-12-03",
   });
-  assert.equal(warning.subject, "Opomena za Pekara Primjer — AhiBizz");
+  assert.equal(warning.subject, "Opomena za Pekara Primjer | AhiBizz");
   assert.ok(warning.html.includes("Opomena 2 od 3"));
   assert.ok(warning.text.includes("Standard za meso"));
   assert.ok(warning.text.includes("Meso bez oznake porijekla."));
@@ -39,7 +39,7 @@ test("each moderation kind renders its subject, title and button", () => {
     rule: "Islamski principi",
     finding: "Ponavljani prekršaj.",
   });
-  assert.equal(suspension.subject, "Djelatnost Pekara Primjer je suspendovana — AhiBizz");
+  assert.equal(suspension.subject, "Djelatnost Pekara Primjer je suspendovana | AhiBizz");
   assert.ok(suspension.text.includes("Treća opomena: Islamski principi. Ponavljani prekršaj."));
   assert.ok(suspension.text.includes("Nalog i ostale djelatnosti ostaju."));
 
@@ -50,7 +50,7 @@ test("each moderation kind renders its subject, title and button", () => {
     mailId,
     reason: "Prekršaji su se nastavili.",
   });
-  assert.equal(account.subject, "Nalog je suspendovan — AhiBizz");
+  assert.equal(account.subject, "Nalog je suspendovan | AhiBizz");
   assert.ok(account.text.includes("Razlog: Prekršaji su se nastavili."));
   // No sign-in is possible, so there is no button.
   assert.ok(!account.html.includes("Prijavi se"));
@@ -64,7 +64,7 @@ test("each moderation kind renders its subject, title and button", () => {
     city: "Tuzla",
     rule: "Zabranjeno u ponudi",
   });
-  assert.equal(task.subject, "Novi zadatak inspekcije — AhiBizz");
+  assert.equal(task.subject, "Novi zadatak inspekcije | AhiBizz");
   assert.ok(task.html.includes("Nenajavljena provjera"));
   assert.ok(task.text.includes("Ne najavljuj posjetu."));
   assert.ok(task.text.includes(`${origin}/inspekcija/${mailId}`));
@@ -237,7 +237,7 @@ test("a guest's confirmation carries a fresh token only in the fragment and stor
   assert.match(String(stored.values[1]), /^[a-f0-9]{64}$/);
   assert.equal(stored.values[2], 72);
   const rendered = emailContent(message as ModerationEmail);
-  assert.equal(rendered.subject, "Potvrdi recenziju — AhiBizz");
+  assert.equal(rendered.subject, "Potvrdi recenziju | AhiBizz");
   assert.ok(rendered.html.includes("Objavi recenziju"));
   assert.ok(rendered.text.includes("Link vrijedi 72 sata."));
   // Already published: nothing to confirm, nothing is sent.
@@ -261,7 +261,7 @@ test("a removed review tells its author the reason", () => {
     business: "Salon Primjer",
     reason: "Na taj dan djelatnost je bila zatvorena.",
   });
-  assert.equal(removed.subject, "Recenzija je uklonjena — AhiBizz");
+  assert.equal(removed.subject, "Recenzija je uklonjena | AhiBizz");
   assert.ok(
     removed.text.includes(
       "Tvoja recenzija za Salon Primjer je uklonjena. Razlog: Na taj dan djelatnost je bila zatvorena.",

@@ -221,7 +221,7 @@ export function SiteHeader({
         <Link
           className="brand"
           href={homePath}
-          aria-label={t("AhiBizz — početna")}
+          aria-label={t("AhiBizz: početna")}
           onClick={closeMenu}
         >
           {/* The link carries the name; the drawing itself stays silent. While a page loads,

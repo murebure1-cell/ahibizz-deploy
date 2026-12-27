@@ -82,7 +82,7 @@ export function HomeCompactCard({
           className={styles.action}
           data-kind={message.kind}
           prefetch={false}
-          aria-label={`${t(message.label)} — ${business.title}`}
+          aria-label={`${t(message.label)}: ${business.title}`}
         >
           <Icon name="message" aria-hidden="true" />
           {t(message.label)}
@@ -92,7 +92,7 @@ export function HomeCompactCard({
           className={styles.action}
           data-kind={second.kind}
           prefetch={false}
-          aria-label={`${t(second.label)} — ${business.title}`}
+          aria-label={`${t(second.label)}: ${business.title}`}
         >
           {t(second.label)}
         </Link>

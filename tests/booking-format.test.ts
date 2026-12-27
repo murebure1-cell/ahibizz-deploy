@@ -24,7 +24,7 @@ test("booking prices render integer cents in Bosnian KM notation without locale 
     1.5,
     Number.MAX_SAFE_INTEGER + 1,
   ])
-    assert.equal(bookingMoney(invalid), "—");
+    assert.equal(bookingMoney(invalid), "–");
 });
 
 test("month titles have explicit Bosnian names even if the runtime lacks bs-BA data", () => {
@@ -32,7 +32,7 @@ test("month titles have explicit Bosnian names even if the runtime lacks bs-BA d
   assert.equal(bookingMonth("2027-01"), "Januar 2027");
   assert.equal(bookingMonth("2026-12"), "Decembar 2026");
   for (const invalid of ["2026-00", "2026-13", "2026-1", "2026-11-01", "0000-01"])
-    assert.equal(bookingMonth(invalid), "—");
+    assert.equal(bookingMonth(invalid), "–");
 });
 
 test("short day names are Bosnian by hand and follow the calendar day itself", () => {
@@ -54,8 +54,8 @@ test("short day names are Bosnian by hand and follow the calendar day itself", (
   assert.equal(bookingShortDate("2026-12-01"), "Uto 1. 12.");
   assert.match(bookingShortDay("2026-11-26", "en"), /^Thu/);
   for (const invalid of ["", "2026-11", "26.11.2026", "2026-13-40"]) {
-    assert.equal(bookingShortDay(invalid), "—");
-    assert.equal(bookingShortDate(invalid), "—");
+    assert.equal(bookingShortDay(invalid), "–");
+    assert.equal(bookingShortDate(invalid), "–");
   }
 });
 
@@ -81,6 +81,6 @@ test("calendar accessible labels contain a distinct complete civil date and inva
   );
   assert.equal(new Set(labels).size, 30);
   assert.equal(labels[11], "12. 11. 2026.");
-  assert.equal(bookingDate("not-an-instant", "UTC"), "—");
-  assert.equal(bookingDate("2026-11-12T00:00:00Z", "Not/AZone"), "—");
+  assert.equal(bookingDate("not-an-instant", "UTC"), "–");
+  assert.equal(bookingDate("2026-11-12T00:00:00Z", "Not/AZone"), "–");
 });

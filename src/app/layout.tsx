@@ -21,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
     // Canonical addresses and the share picture of the indexable pages (lib/seo.ts) are written
     // relative to this; every other page stays out of search engines by the default below.
     ...(origin ? { metadataBase: new URL(origin) } : {}),
-    title: { default: t("AhiBizz — lokalno počinje s ljudima"), template: "%s | AhiBizz" },
+    title: { default: t("AhiBizz: lokalno počinje s ljudima"), template: "%s | AhiBizz" },
     description: t(
       "Pronađi djelatnosti u blizini, dogovori termin i poveži se s ljudima na AhiBizzu.",
     ),

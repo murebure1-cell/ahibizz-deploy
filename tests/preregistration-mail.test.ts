@@ -165,7 +165,7 @@ test("it stands in the app's layout, and a business name is plain text", () => {
   assert.match(mail.html, /<h1[^>]*>Djelatnost je dodana<\/h1>/);
   // The other messages keep their button and their link.
   const other = renderAhiEmail({
-    subject: "Primjer — AhiBizz",
+    subject: "Primjer | AhiBizz",
     title: "Primjer",
     intro: "Uvod",
     actionLabel: "Otvori",

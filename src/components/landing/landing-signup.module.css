@@ -462,7 +462,8 @@
 }
 .chips span {
   padding: 6px 10px;
-  border: 1px solid var(--landing-line-strong);
+  border: 0;
+  background: var(--ui-meko);
   border-radius: 999px;
   font-size: 11px;
   line-height: 16px;

@@ -15,14 +15,14 @@ export function appointmentDay(iso: string, timezone: string): string | null {
 
 /** What stands in the tile of an appointment: the short weekday and the day of the month. */
 export function appointmentTile(day: string | null, locale: Locale = "bs") {
-  if (!day || !calendarDay.test(day)) return { weekday: "—", number: "—" };
+  if (!day || !calendarDay.test(day)) return { weekday: "–", number: "–" };
   return { weekday: bookingShortDay(day, locale), number: String(Number(day.slice(8))) };
 }
 
 /** "10:00" for an instant on the clock of a time zone. */
 export function appointmentClock(iso: string, timezone: string): string {
   const date = new Date(iso);
-  if (!Number.isFinite(date.getTime())) return "—";
+  if (!Number.isFinite(date.getTime())) return "–";
   try {
     return new Intl.DateTimeFormat("en-GB-u-nu-latn", {
       hour: "2-digit",
@@ -31,7 +31,7 @@ export function appointmentClock(iso: string, timezone: string): string {
       timeZone: timezone,
     }).format(date);
   } catch {
-    return "—";
+    return "–";
   }
 }
 
@@ -40,7 +40,7 @@ export function appointmentClock(iso: string, timezone: string): string {
  * other languages use their own short names. The year is said only when it is not `year`.
  */
 export function appointmentDate(day: string | null, locale: Locale = "bs", year?: string): string {
-  if (!day || !calendarDay.test(day)) return "—";
+  if (!day || !calendarDay.test(day)) return "–";
   const otherYear = year !== undefined && day.slice(0, 4) !== year;
   if (locale === "bs") {
     const date = `${bookingShortDay(day).toLowerCase()} ${Number(day.slice(8))}. ${Number(day.slice(5, 7))}.`;
@@ -63,7 +63,7 @@ export function appointmentMoment(
   year?: string,
 ): string {
   const day = appointmentDay(iso, timezone);
-  if (!day) return "—";
+  if (!day) return "–";
   const clock = appointmentClock(iso, timezone);
   if (locale === "bs") return `${appointmentDate(day, locale, year)} u ${clock}`;
   return `${appointmentDate(day, locale, year)}, ${clock}`;

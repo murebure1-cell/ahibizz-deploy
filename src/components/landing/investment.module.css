@@ -128,7 +128,8 @@
   min-height: 44px;
   padding-block: 8px;
   padding-inline: 16px;
-  border: 1px solid var(--invest-line-strong);
+  border: 0;
+  background: var(--ui-meko);
   border-radius: 999px;
   font-size: 14px;
   line-height: 20px;
@@ -212,9 +213,11 @@
   background: var(--ui-accent-soft);
 }
 
-/* A refused answer is outlined; its message stands under it. */
+/* A refused answer is outlined (a choice is tinted); its message stands under it. */
+.group[data-invalid] .choice span {
+  background: var(--ui-danger-soft);
+}
 .field input[aria-invalid="true"],
-.group[data-invalid] .choice span,
 .consent[data-invalid] input {
   border-color: var(--ui-danger);
 }

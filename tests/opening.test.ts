@@ -422,7 +422,7 @@ test("the day of opening is told on Sarajevo's clock, in Bosnian by hand", () =>
   );
   assert.match(openingWhen(moment, "en"), /Wednesday.*December.*2026.*12:00/);
   assert.match(openingWhen(moment, "de"), /Mittwoch.*Dezember.*2026.*12:00/);
-  assert.equal(openingWhen(Number.NaN), "—");
+  assert.equal(openingWhen(Number.NaN), "–");
 });
 
 test("while the app is closed a visitor without a session is sent to the page", () => {

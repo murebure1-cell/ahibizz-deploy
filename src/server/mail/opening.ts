@@ -87,7 +87,7 @@ export function openingContent(message: OpeningEmail) {
   // nothing of the account's approval either way.
   if (message.pending && message.variant === "set-password") paragraphs.push(bs(pendingSentence));
   return renderAhiEmail({
-    subject: bs(msg("AhiBizz je otvoren — AhiBizz")),
+    subject: bs(msg("AhiBizz je otvoren | AhiBizz")),
     title: bs(msg("AhiBizz je otvoren")),
     intro: bs(msg("Aplikacija AhiBizz je sada otvorena.")),
     paragraphs,
@@ -110,7 +110,7 @@ export function listedName(name: string): string {
     .map((word) => (/@|:\/\/|www\./i.test(word) ? "…" : word))
     .join(" ")
     .trim();
-  return clean || "—";
+  return clean || "–";
 }
 
 /**
@@ -119,7 +119,7 @@ export function listedName(name: string): string {
  */
 export function approvalReviewContent(message: ApprovalReviewEmail) {
   return renderAhiEmail({
-    subject: bs(msg("Nalozi čekaju odobrenje — AhiBizz")),
+    subject: bs(msg("Nalozi čekaju odobrenje | AhiBizz")),
     title: bs(msg("Nalozi čekaju odobrenje")),
     intro: bs(msg("Ovi nalozi su potvrdili email i čekaju odluku:")),
     paragraphs: [

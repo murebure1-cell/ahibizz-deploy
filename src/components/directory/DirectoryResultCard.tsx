@@ -198,7 +198,7 @@ export function DirectoryResultCard({
           <Link
             href={messageLink({ kind: "business", targetId: business.id })}
             prefetch={prefetch}
-            aria-label={`${t("Pošalji poruku")} — ${business.title}`}
+            aria-label={`${t("Pošalji poruku")}: ${business.title}`}
             title={t("Pošalji poruku")}
           >
             <Icon name="message" />
@@ -207,7 +207,7 @@ export function DirectoryResultCard({
             <Link
               href={`${profile}#business-location`}
               prefetch={prefetch}
-              aria-label={`${t("Prikaži lokaciju")} — ${business.title}`}
+              aria-label={`${t("Prikaži lokaciju")}: ${business.title}`}
               title={t("Prikaži lokaciju")}
             >
               <Icon name="pin" />
@@ -217,7 +217,7 @@ export function DirectoryResultCard({
             businessId={business.id}
             href={profile}
             prefetch={prefetch}
-            aria-label={`${t("Pogledaj profil")} — ${business.title}`}
+            aria-label={`${t("Pogledaj profil")}: ${business.title}`}
             title={t("Pogledaj profil")}
           >
             <Icon name="arrow" />

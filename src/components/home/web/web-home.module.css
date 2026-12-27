@@ -291,7 +291,8 @@
   align-items: center;
   height: 34px;
   padding-inline: 14px;
-  border: 1px solid var(--ui-border-strong);
+  border: 0;
+  background: var(--ui-meko);
   border-radius: var(--ui-radius-pill);
   color: var(--ui-text);
   font-size: 13px;
@@ -1147,7 +1148,8 @@
   align-items: center;
   height: 30px;
   padding-inline: 12px;
-  border: 1px solid var(--ui-border-strong);
+  border: 0;
+  background: var(--ui-meko);
   border-radius: var(--ui-radius-pill);
   color: var(--ui-text);
   font-size: 13px;
@@ -1494,7 +1496,7 @@
   background: var(--ui-surface-soft);
   color: var(--ui-muted);
   font-size: 11px;
-  letter-spacing: 0.04em;
+  letter-spacing: 0;
 }
 .ahiText strong {
   font-size: 19px;

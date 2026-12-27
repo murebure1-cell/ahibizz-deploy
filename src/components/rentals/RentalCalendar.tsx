@@ -253,7 +253,7 @@ export function RentalCalendar({
                   />
                 ) : (
                   <p key={entry.startsAt}>
-                    Zauzeto · {bookingDate(entry.startsAt, zone, { time: true, locale })} —{" "}
+                    Zauzeto · {bookingDate(entry.startsAt, zone, { time: true, locale })} –{" "}
                     {bookingDate(entry.endsAt, zone, { time: true, locale })}
                   </p>
                 ),
