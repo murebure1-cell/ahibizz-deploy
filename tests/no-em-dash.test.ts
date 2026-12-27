@@ -19,7 +19,7 @@ test("no long dash outside comments in src and the offline page", () => {
       .split("\n")
       .map((line, index) => ({ line, index }))
       .filter(({ line }) => line.includes("\u2014") && !/^\s*(\/\/|\*|\/\*|\{\/\*)/.test(line))
-      .filter(({ line }) => line.split(/(?<![:"'`])\/\//)[0].includes("\u2014"))
+      .filter(({ line }) => line.split(/(?<![:"'`])\/\//)[0]?.includes("\u2014"))
       .map(({ index }) => `${file}:${index + 1}`),
   );
   assert.deepEqual(found, []);
