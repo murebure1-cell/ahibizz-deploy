@@ -51,7 +51,7 @@ export function MyOfferRequests({ actor }: { actor: string }) {
         area: "rentals" as const,
         booking: entry,
         name: entry.vehicleName,
-        when: `${day ? bookingShortDate(day, locale) : "—"} · ${appointmentClock(entry.startsAt, entry.timezone)}`,
+        when: `${day ? bookingShortDate(day, locale) : "–"} · ${appointmentClock(entry.startsAt, entry.timezone)}`,
         order: entry.startsAt,
         cancellable:
           Date.parse(entry.startsAt) > now &&

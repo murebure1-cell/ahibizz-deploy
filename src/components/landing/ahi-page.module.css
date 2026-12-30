@@ -19,7 +19,8 @@
   align-items: center;
   gap: 8px;
   padding: 4px 12px;
-  border: 1px solid var(--landing-line-strong);
+  border: 0;
+  background: var(--ui-meko);
   border-radius: 999px;
   color: var(--ui-muted);
   font-size: 13px;

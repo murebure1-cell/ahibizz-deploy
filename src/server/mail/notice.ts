@@ -171,7 +171,7 @@ export function noticeMailContent(message: NoticeEmail) {
   switch (message.kind) {
     case "admin-waiting":
       return renderAhiEmail({
-        subject: `${waitingTitles[message.what]}${message.business ? `: ${message.business}` : ""} — AhiBizz`,
+        subject: `${waitingTitles[message.what]}${message.business ? `: ${message.business}` : ""} | AhiBizz`,
         title: waitingTitles[message.what],
         intro: waitingIntro(message),
         details: [
@@ -190,7 +190,7 @@ export function noticeMailContent(message: NoticeEmail) {
       });
     case "reel-decided":
       return renderAhiEmail({
-        subject: `${message.published ? "Reel je objavljen" : "Reel je vraćen"} — AhiBizz`,
+        subject: `${message.published ? "Reel je objavljen" : "Reel je vraćen"} | AhiBizz`,
         title: message.published ? "Reel je objavljen" : "Reel je vraćen",
         intro: message.published
           ? `„${message.title}“ je sada vidljiv na AhiBizzu.`
@@ -204,7 +204,7 @@ export function noticeMailContent(message: NoticeEmail) {
       });
     case "business-submitted":
       return renderAhiEmail({
-        subject: `${message.business} je poslana na pregled — AhiBizz`,
+        subject: `${message.business} je poslana na pregled | AhiBizz`,
         title: "Djelatnost je poslana na pregled",
         intro: `„${message.business}“ čeka kratki pregled administracije. Javimo ti čim bude odluka.`,
         details: [
@@ -216,7 +216,7 @@ export function noticeMailContent(message: NoticeEmail) {
       });
     case "business-published":
       return renderAhiEmail({
-        subject: `${message.business} je objavljena — AhiBizz`,
+        subject: `${message.business} je objavljena | AhiBizz`,
         title: "Djelatnost je objavljena",
         intro: `„${message.business}“ se sada vidi u pretrazi i na mapi. Podijeli link s mušterijama.`,
         details: [
@@ -228,7 +228,7 @@ export function noticeMailContent(message: NoticeEmail) {
       });
     case "business-returned":
       return renderAhiEmail({
-        subject: `${message.business} je vraćena na doradu — AhiBizz`,
+        subject: `${message.business} je vraćena na doradu | AhiBizz`,
         title: "Djelatnost je vraćena na doradu",
         intro: `Pregledali smo „${message.business}“. Prije objave treba nešto dopuniti.`,
         details: message.reason ? [{ label: "Poruka administracije", value: message.reason }] : [],
@@ -237,7 +237,7 @@ export function noticeMailContent(message: NoticeEmail) {
       });
     case "business-changes-rejected":
       return renderAhiEmail({
-        subject: `Izmjene za ${message.business} nisu prihvaćene — AhiBizz`,
+        subject: `Izmjene za ${message.business} nisu prihvaćene | AhiBizz`,
         title: "Izmjene nisu prihvaćene",
         intro: `Pregledali smo izmjene za „${message.business}“ i ovaj put ih nismo prihvatili. Djelatnost ostaje objavljena kakva je bila.`,
         details: [
@@ -251,7 +251,7 @@ export function noticeMailContent(message: NoticeEmail) {
     case "business-by-administration": {
       const { verb, intro } = administrationWords[message.what];
       return renderAhiEmail({
-        subject: `${message.business} je ${verb} — AhiBizz`,
+        subject: `${message.business} je ${verb} | AhiBizz`,
         title: `Djelatnost je ${verb}`,
         intro: `Administracija je ${intro.replace("{business}", message.business)}`,
         details: [
@@ -267,7 +267,7 @@ export function noticeMailContent(message: NoticeEmail) {
       const person = message.subject === "person";
       if (message.verified)
         return renderAhiEmail({
-          subject: `${person ? "Profil je verifikovan" : `${message.label} je verifikovana`} — AhiBizz`,
+          subject: `${person ? "Profil je verifikovan" : `${message.label} je verifikovana`} | AhiBizz`,
           title: person ? "Profil je verifikovan" : "Djelatnost je verifikovana",
           intro: person
             ? "Provjerili smo ko vodi profil. Oznaka provjere je sada vidljiva uz tvoje ime."
@@ -281,7 +281,7 @@ export function noticeMailContent(message: NoticeEmail) {
           note: "Oznaka provjere se ne kupuje i ne zavisi od članarine. Ako se podaci promijene, možemo tražiti novu provjeru.",
         });
       return renderAhiEmail({
-        subject: "Oznaka provjere je povučena — AhiBizz",
+        subject: "Oznaka provjere je povučena | AhiBizz",
         title: "Oznaka provjere je povučena",
         intro: person
           ? "Administracija je povukla oznaku provjere s tvog profila."
@@ -294,7 +294,7 @@ export function noticeMailContent(message: NoticeEmail) {
     }
     case "account-rejected":
       return renderAhiEmail({
-        subject: "Nalog nije odobren — AhiBizz",
+        subject: "Nalog nije odobren | AhiBizz",
         title: "Nalog nije odobren",
         intro: "Pregledali smo registraciju i ovaj put je nismo mogli odobriti.",
         paragraphs: ["Prijava na ovaj nalog nije moguća."],
@@ -303,7 +303,7 @@ export function noticeMailContent(message: NoticeEmail) {
       });
     case "support-received":
       return renderAhiEmail({
-        subject: "Primili smo tvoj zahtjev — AhiBizz",
+        subject: "Primili smo tvoj zahtjev | AhiBizz",
         title: "Primili smo tvoj zahtjev",
         intro: "Hvala. Odgovor stiže na ovaj email.",
         details: [
@@ -316,7 +316,7 @@ export function noticeMailContent(message: NoticeEmail) {
     case "support-answered": {
       const [first = "", ...rest] = message.answer.split(/\n+/);
       return renderAhiEmail({
-        subject: "Odgovor na tvoje pitanje — AhiBizz",
+        subject: "Odgovor na tvoje pitanje | AhiBizz",
         title: "Odgovor na tvoje pitanje",
         intro: first,
         paragraphs: rest,
@@ -329,7 +329,7 @@ export function noticeMailContent(message: NoticeEmail) {
     case "profile-deleted":
       // No button into the app: the account is gone. The site's address stays in the footer.
       return renderAhiEmail({
-        subject: "Nalog je obrisan — AhiBizz",
+        subject: "Nalog je obrisan | AhiBizz",
         title: "Nalog je obrisan",
         intro:
           "Tvoj AhiBizz nalog i njegov sadržaj su obrisani na tvoj zahtjev. Hvala na povjerenju.",
@@ -339,7 +339,7 @@ export function noticeMailContent(message: NoticeEmail) {
       });
     case "password-changed":
       return renderAhiEmail({
-        subject: "Lozinka je promijenjena — AhiBizz",
+        subject: "Lozinka je promijenjena | AhiBizz",
         title: "Lozinka je promijenjena",
         intro: "Lozinka za tvoj AhiBizz nalog je upravo promijenjena.",
         details: [
@@ -353,7 +353,7 @@ export function noticeMailContent(message: NoticeEmail) {
       });
     case "new-sign-in":
       return renderAhiEmail({
-        subject: "Prijava s novog uređaja — AhiBizz",
+        subject: "Prijava s novog uređaja | AhiBizz",
         title: "Prijava s novog uređaja",
         intro: "Neko se prijavio na tvoj nalog s uređaja koji ranije nismo vidjeli.",
         details: [
@@ -367,7 +367,7 @@ export function noticeMailContent(message: NoticeEmail) {
     case "new-message":
       // The text stays in the app: a mail box is read on more devices than the app.
       return renderAhiEmail({
-        subject: `Nova poruka od ${message.from} — AhiBizz`,
+        subject: `Nova poruka od ${message.from} | AhiBizz`,
         title: "Nova poruka",
         intro: `Imaš novu poruku: ${message.from}.`,
         details: [{ label: "Stigla", value: bosnianDateTime(message.at) }],
@@ -377,7 +377,7 @@ export function noticeMailContent(message: NoticeEmail) {
       });
     case "new-review":
       return renderAhiEmail({
-        subject: `Nova recenzija za ${message.business} — AhiBizz`,
+        subject: `Nova recenzija za ${message.business} | AhiBizz`,
         title: `Nova recenzija za ${message.business}`,
         intro: "Stigla je nova ocjena tvoje djelatnosti.",
         details: [

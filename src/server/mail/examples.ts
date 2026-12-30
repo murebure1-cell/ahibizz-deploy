@@ -64,7 +64,7 @@ function preview(
     active: false,
     render(origin) {
       return renderAhiEmail({
-        subject: `${label} — AhiBizz`,
+        subject: `${label} | AhiBizz`,
         title: label,
         intro,
         actionLabel: action.actionLabel,

@@ -287,7 +287,7 @@ export function PreregistrationImport({
       ? `Email za red ${numbers.join(", ")} · ${mail.name}`
       : `Email · ${mail.name}`;
   };
-  const shown = (count: number | undefined) => (count === undefined ? "—" : groupDigits(count));
+  const shown = (count: number | undefined) => (count === undefined ? "–" : groupDigits(count));
   return (
     <AdminScreen design="preregistrations">
       <p className={panel.lead}>

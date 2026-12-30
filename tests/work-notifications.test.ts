@@ -89,7 +89,7 @@ test("the two new mails name the business and the Reel", () => {
     business: null,
     subject: "Slanje emailova",
   });
-  assert.equal(problem.subject, "Nešto na AhiBizzu ne radi — AhiBizz");
+  assert.equal(problem.subject, "Nešto na AhiBizzu ne radi | AhiBizz");
   assert.match(problem.text, /Šta ne radi: Slanje emailova/);
   const decided = noticeMailContent({
     kind: "reel-decided",

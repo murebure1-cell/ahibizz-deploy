@@ -106,7 +106,7 @@ export default async function ContentArticles({
                     </Link>
                   </td>
                   <td data-wide="">
-                    {article.publishedAt ? accountDate(article.publishedAt) : "—"}
+                    {article.publishedAt ? accountDate(article.publishedAt) : "–"}
                   </td>
                   <td>
                     <span

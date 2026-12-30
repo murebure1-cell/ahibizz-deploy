@@ -311,7 +311,7 @@ export function createAccountExportService(auth: AuthService, pool: Pool) {
       return accountTransaction(pool, async (client) => {
         const actor = await access.authority(client, current, false, "read");
         const result: Record<string, unknown> = {
-          about: "AhiBizz — podaci tvog naloga",
+          about: "AhiBizz: podaci tvog naloga",
           exportedAt: new Date().toISOString(),
         };
         for (const part of parts) result[part] = await readers[part](client, actor.id);

@@ -233,7 +233,7 @@ export function SponsoredScreen({
             {chosen === "category" && (
               <div className={rowStyles.field}>
                 <span>{t("Kategorija")}</span>
-                <span>{business.category ?? "—"}</span>
+                <span>{business.category ?? "–"}</span>
               </div>
             )}
           </div>

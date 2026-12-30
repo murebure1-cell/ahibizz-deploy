@@ -131,7 +131,7 @@ export function bookingMailContent({
 }) {
   const { title, intro } = bookingMailCopy(category, event);
   return renderAhiEmail({
-    subject: `${title} — AhiBizz`,
+    subject: `${title} | AhiBizz`,
     title,
     intro,
     actionLabel: bookingMailAction(event),

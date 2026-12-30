@@ -83,7 +83,7 @@ export function RentalRecovery({
         <h3>{t("Ishod zahtjeva još nije potvrđen.")}</h3>
         <strong>{pending.vehicleName}</strong>
         <p>
-          {bookingDate(pending.body.startsAt, pending.timezone, { time: true, locale })} —{" "}
+          {bookingDate(pending.body.startsAt, pending.timezone, { time: true, locale })} –{" "}
           {bookingDate(pending.body.endsAt, pending.timezone, { time: true, locale })}
         </p>
         <div className={styles.actions}>

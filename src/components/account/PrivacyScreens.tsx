@@ -547,7 +547,7 @@ export function NotificationChoicesScreen({ accountId }: { accountId: string }) 
                   />
                 ) : (
                   <span className={styles.none} title={t("Ne šalje se na telefon")}>
-                    —
+                    –
                   </span>
                 )}
               </span>
@@ -572,7 +572,7 @@ export function NotificationChoicesScreen({ accountId }: { accountId: string }) 
                   />
                 ) : (
                   <span className={styles.none} title={t("Ne šalje se emailom")}>
-                    —
+                    –
                   </span>
                 )}
               </span>

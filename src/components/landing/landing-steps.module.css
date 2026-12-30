@@ -597,7 +597,8 @@
 }
 .tab {
   padding: 3px 8px;
-  border: 1px solid var(--landing-line-strong);
+  border: 0;
+  background: var(--ui-meko);
   border-radius: var(--ui-radius-pill);
   font-size: 10.5px;
   line-height: 14px;
@@ -673,7 +674,8 @@
 .role {
   flex: none;
   padding: 1px 6px;
-  border: 1px solid var(--landing-line-strong);
+  border: 0;
+  background: var(--ui-meko);
   border-radius: var(--ui-radius-pill);
   color: var(--ui-muted);
   font-size: 9.5px;

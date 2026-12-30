@@ -81,7 +81,8 @@
 .source em {
   flex: none;
   padding: 4px 11px;
-  border: 1px solid var(--ui-border-strong);
+  border: 0;
+  background: var(--ui-meko);
   border-radius: 999px;
   color: var(--ui-muted);
   font-size: 12px;
