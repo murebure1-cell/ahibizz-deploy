@@ -6,6 +6,7 @@ import {
   sessionMiddleware,
 } from "better-auth/api";
 import { multiSession } from "better-auth/plugins";
+import { after } from "next/server";
 import { Pool } from "pg";
 import { startFreeTerm } from "../billing/free-term";
 import { deviceLabel, queueNotice, recordSignInDevice } from "../notice-mail";
@@ -121,6 +122,8 @@ export function createAuthService(options: {
    * running app turns it on; a service built without it leaves profiles as their owners set them.
    */
   openProfileAtEntry?: boolean;
+  /** Finishes mail and similar work after the answer; without it the answer waits for them. */
+  background?: (work: Promise<unknown>) => void;
   /** Google sign-in; accounts it creates still wait for administrator approval. */
   google?: GoogleConfiguration | null;
 }) {
@@ -273,6 +276,7 @@ export function createAuthService(options: {
       defaultCookieAttributes: { httpOnly: true, secure: production, sameSite: "lax", path: "/" },
       trustedProxyHeaders: false,
       ipAddress: { ipAddressHeaders, disableIpTracking: false },
+      ...(options.background ? { backgroundTasks: { handler: options.background } } : {}),
     },
     // Several accounts signed in on one device, one of them active. Session tokens stay in
     // signed, httpOnly cookies; only server code lists or switches them (device-accounts.ts).
@@ -409,6 +413,13 @@ export function getAuthService(): AuthService | null {
     sendEmail: createSmtpSender(configuration.smtp),
     // handleAuthRequest adds per-address limits on every sign-in, sign-up and email request.
     sharedBucketCeilings: true,
+    background(work) {
+      try {
+        after(work);
+      } catch {
+        // Outside a request the work has started already and finishes on its own.
+      }
+    },
   });
   servicePool = pool;
   return service;

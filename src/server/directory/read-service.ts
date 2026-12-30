@@ -4,6 +4,7 @@ import type { Database } from "../db";
 import { getDatabase } from "../db";
 import { activePromotionSql, placedSql, viewerCountrySql } from "../promotions/read";
 import { businessReviewsProjection } from "../reviews/projection";
+import { shareReads } from "../shared-read";
 import { publicBusinessWhere } from "./public-rule";
 import {
   type BusinessFields,
@@ -164,6 +165,13 @@ export async function safeRead<T>(action: () => Promise<T>): Promise<T> {
 export function foldedSearch(column: string) {
   return `translate(replace(replace(normalize(${column}, NFC),'Đ','Dj'),'đ','dj'),'ČĆŠŽčćšž','CCSZccsz')`;
 }
+/** The same for a plain column: normalizing is the slow part, and stored text rarely needs it. */
+function foldedColumn(column: string) {
+  return foldedSearch(column).replace(
+    `normalize(${column}, NFC)`,
+    `CASE WHEN ${column} IS NFC NORMALIZED THEN ${column} ELSE normalize(${column}, NFC) END`,
+  );
+}
 const folded = (text: string) =>
   text
     .normalize("NFC")
@@ -261,22 +269,22 @@ export async function listDirectory(
       // A word may stand anywhere in the name, the city or a category. In the description and in
       // reels it has to be the word itself or a close form of it: "auto" is not "automatizacija".
       const whole = values.push(terms.map(wordPattern));
-      const named = foldedSearch(
-        "concat_ws(' ',b.title,b.city," +
-          "(SELECT c.name FROM directory_category c WHERE c.id=b.category_id)," +
-          "(SELECT c.name FROM directory_category c WHERE c.id=b.subcategory_id)," +
-          "(SELECT string_agg(c.name,' ') FROM directory_category c WHERE c.id=ANY(b.extra_subcategory_ids)))",
-      );
-      const told = foldedSearch(
-        "concat_ws(' ',b.description,(SELECT string_agg(concat_ws(' ',r.title,r.caption),' ') FROM business_reel r WHERE r.business_id=b.id AND r.status='published' AND r.submitted_by=b.owner_user_id))",
-      );
-      filters.push(
-        `NOT EXISTS (SELECT 1 FROM unnest($${index}::text[], $${whole}::text[]) term(part, word) WHERE ${named} NOT ILIKE term.part AND ${told} !~* term.word)`,
-      );
+      // The categories and reels that carry a word are found once, not again for every business.
+      const named = terms.map((_, term) => {
+        const part = `($${index}::text[])[${term + 1}]`;
+        const found = `ARRAY(SELECT c.id FROM directory_category c WHERE ${foldedColumn("c.name")} ILIKE ${part})`;
+        return `(${foldedColumn("b.title")} ILIKE ${part} OR ${foldedColumn("b.city")} ILIKE ${part} OR b.category_id = ANY(${found}) OR b.subcategory_id = ANY(${found}) OR b.extra_subcategory_ids && ${found}) IS TRUE`;
+      });
+      for (const [term, inName] of named.entries()) {
+        const word = `($${whole}::text[])[${term + 1}]`;
+        filters.push(
+          `(${inName} OR ${foldedColumn("b.description")} ~* ${word} OR b.id = ANY(ARRAY(SELECT r.business_id FROM business_reel r JOIN directory_business o ON o.id=r.business_id AND o.owner_user_id=r.submitted_by WHERE r.status='published' AND ${foldedSearch("concat_ws(' ',r.title,r.caption)")} ~* ${word})))`,
+        );
+      }
       // The name first, then the city and category, then what only the description tells.
-      order = `(${named} ILIKE ALL ($${index}::text[])) DESC, ${order}`;
+      order = `(${named.join(" AND ")}) DESC, ${order}`;
     } else filters.push(`${foldedSearch(privateSearchable)} ILIKE ALL ($${index}::text[])`);
-    order = `(${foldedSearch("b.title")} ILIKE ALL ($${index}::text[])) DESC, ${order}`;
+    order = `(${foldedColumn("b.title")} ILIKE ALL ($${index}::text[])) DESC, ${order}`;
   }
   if (city) filters.push(inCity("b.city", city, values));
   if (sisterLed) filters.push("b.sister_led");
@@ -505,7 +513,9 @@ export type PublicDirectoryService = ReturnType<typeof createPublicDirectoryServ
 
 /** The shared database facade remains lazy and does not open a connection here. */
 export function getPublicDirectoryService(
-  database: Database = getDatabase(),
+  database: Database = shareReads(getDatabase()),
 ): PublicDirectoryService | null {
-  return database.configured() ? createPublicDirectoryService({ database }) : null;
+  // Opening hours count in minutes, so everyone who asks in the same minute shares the answer.
+  const now = () => new Date(Math.floor(Date.now() / 60_000) * 60_000);
+  return database.configured() ? createPublicDirectoryService({ database, now }) : null;
 }
