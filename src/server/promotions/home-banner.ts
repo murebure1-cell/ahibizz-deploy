@@ -2,6 +2,7 @@ import { type HomeBannerView, homeBannerDefaultCta } from "../../lib/home-banner
 import { billingMode } from "../billing/config";
 import { getDatabase } from "../db";
 import { publicBusinessWhere } from "../directory/public-rule";
+import { shareReads } from "../shared-read";
 import { sponsoredCapacity } from "./sponsored";
 
 /**
@@ -56,7 +57,7 @@ export async function readSponsoredBanners(
   blockViewer: string | null,
 ): Promise<HomeBannerView[]> {
   try {
-    const db = getDatabase();
+    const db = shareReads(getDatabase());
     if (!db.configured()) return [];
     const { rows } = await db.query(liveSponsoredBannerSql("place", Boolean(blockViewer)), [
       city,

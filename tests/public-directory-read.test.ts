@@ -224,13 +224,16 @@ test("public search retains prepared literal filters and page bounds", async () 
   ]);
   assert.match(
     f.queries[0]?.sql ?? "",
-    /ORDER BY .*ILIKE ALL .* DESC, b.created_at DESC, b.id DESC/s,
+    /ORDER BY .*ILIKE ALL .* DESC, .*b.category_id = ANY.* DESC, b.created_at DESC, b.id DESC/s,
   );
   // Public search text also covers category names and the owner's published reels.
-  assert.match(f.queries[0]?.sql ?? "", /FROM directory_category c WHERE c.id=b.category_id/);
   assert.match(
     f.queries[0]?.sql ?? "",
-    /FROM business_reel r WHERE r.business_id=b.id AND r.status='published' AND r.submitted_by=b.owner_user_id/,
+    /b.category_id = ANY\(ARRAY\(SELECT c.id FROM directory_category c WHERE/,
+  );
+  assert.match(
+    f.queries[0]?.sql ?? "",
+    /FROM business_reel r JOIN directory_business o ON o.id=r.business_id AND o.owner_user_id=r.submitted_by WHERE r.status='published'/,
   );
 });
 

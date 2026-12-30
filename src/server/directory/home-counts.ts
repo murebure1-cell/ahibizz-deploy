@@ -1,4 +1,5 @@
 import { type Database, getDatabase } from "../db";
+import { shareReads } from "../shared-read";
 import { publicBusinessWhere } from "./public-rule";
 import { type DirectoryReadDatabase, inCity } from "./read-service";
 
@@ -43,7 +44,7 @@ export async function readHomeCounts(
 /** The home's counts, or null when the database is not configured or the read fails. */
 export async function homeCounts(
   options: CountOptions = {},
-  database: Pick<Database, "configured" | "query"> = getDatabase(),
+  database: Pick<Database, "configured" | "query"> = shareReads(getDatabase()),
 ): Promise<HomeCounts | null> {
   try {
     if (!database.configured()) return null;

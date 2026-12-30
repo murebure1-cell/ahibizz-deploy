@@ -23,6 +23,7 @@ import {
   searchPattern,
 } from "./directory/read-service";
 import type { PublicDirectoryBusiness } from "./directory/types";
+import { shareReads } from "./shared-read";
 
 /**
  * "Istaknuto" on the home (migration 0075): chosen by the administration alone. No price,
@@ -211,7 +212,7 @@ export function getHomeFeaturedStore(): HomeFeaturedStore | null {
 export const readHomeFeatured = cache(
   async (blockViewer: string | null = null): Promise<PublicDirectoryBusiness[] | null> => {
     try {
-      const db = getDatabase();
+      const db = shareReads(getDatabase());
       if (!db.configured()) return null;
       return await readPublicHomeFeatured(db, blockViewer);
     } catch {

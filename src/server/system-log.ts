@@ -5,6 +5,7 @@ import {
   type Watched,
   type WatchedState,
 } from "../lib/system-watch";
+import { changesPublicReads, forgetSharedReads } from "./shared-read";
 
 /**
  * What goes wrong in the server, in one place: each fault is counted here and written to
@@ -116,12 +117,23 @@ export function logUnavailable(where: string, error: unknown): void {
  */
 export function watchPool(pool: Pool): Pool {
   return pool.on("connect", (client) => {
+    const statement = () =>
+      (client as { _activeQuery?: { text?: string } | null })._activeQuery?.text ?? "";
+    // A change of public data is seen by everyone once it is committed (shared-read.ts).
+    let changed = false;
+    client.connection.prependListener("commandComplete", ({ text }: { text: string }) => {
+      if (changesPublicReads(statement())) {
+        changed = true;
+        forgetSharedReads();
+      } else if (changed && (text === "COMMIT" || text === "ROLLBACK")) {
+        changed = false;
+        forgetSharedReads();
+      }
+    });
     // Before the client's own listener, which forgets the statement.
     client.connection.prependListener("errorMessage", (error: DatabaseError) => {
       if (/^(23|P0001|28000)/.test(error.code ?? "")) return;
-      const { text = "" } =
-        (client as { _activeQuery?: { text?: string } | null })._activeQuery ?? {};
-      recordFault("server", text.replace(/\s+/g, " ").trim(), unavailableCause(error));
+      recordFault("server", statement().replace(/\s+/g, " ").trim(), unavailableCause(error));
     });
   });
 }
