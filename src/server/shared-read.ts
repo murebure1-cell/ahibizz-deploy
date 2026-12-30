@@ -24,7 +24,7 @@ export const forgetSharedReads = () => kept.clear();
  * with the same values shares one answer, also while it is still being read. Any change of a
  * public table forgets them all (watchPool, system-log.ts). The rows are shared: never change them.
  */
-export function shareReads<T extends Pick<Database, "configured" | "query">>(database: T): T {
+export function shareReads<T extends Pick<Database, "query">>(database: T): T {
   return {
     ...database,
     query(text: string, values: unknown[] = []) {

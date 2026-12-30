@@ -18,6 +18,7 @@ import { AccountAccessError, accountTransaction, createAccountAccess } from "../
 import { getAuthDatabasePool, getAuthService } from "../auth/service";
 import { type Database, getDatabase } from "../db";
 import { publicBusinessWhere } from "../directory/public-rule";
+import { shareReads } from "../shared-read";
 import { normalizeReelPoster, readReelPart, verifyReelVideo } from "./video";
 
 const notFound = () => new AccountAccessError(404, "REEL_NOT_FOUND");
@@ -86,6 +87,12 @@ export async function listPublicReels(
     [businessId, limit, offset, viewerId],
   );
   return rows as PublicReel[];
+}
+
+/** The newest reels on the home, shared for a minute (shared-read.ts). */
+export function listHomeReels(limit: number, viewerId: string | null) {
+  const database = publicReadDatabase();
+  return listPublicReels(null, limit, 0, viewerId, database && shareReads(database));
 }
 
 export async function readPublicReel(

@@ -2,7 +2,6 @@ import { Suspense } from "react";
 import { homeCategories, homePlace } from "../../lib/home";
 import { bestRated } from "../../lib/home-cards";
 import { msg, type Translate } from "../../lib/i18n/translate";
-import { getDatabase } from "../../server/db";
 import {
   type DirectoryCategory,
   getPublicDirectoryService,
@@ -16,9 +15,8 @@ import { homeFreeSlot } from "../../server/home-free-slot";
 import { readHomePerson } from "../../server/home-web";
 import { getTranslator } from "../../server/i18n";
 import { readLiveTotals } from "../../server/live-totals";
-import { listPublicReels } from "../../server/reels/service";
+import { listHomeReels } from "../../server/reels/service";
 import { currentReelViewer } from "../../server/reels/viewer";
-import { shareReads } from "../../server/shared-read";
 import { readPublishedDesign } from "../../server/visual-design-store";
 import { DirectoryResultCard } from "../directory/DirectoryResultCard";
 import { LiveHome } from "../live/LiveHome";
@@ -306,9 +304,7 @@ export async function DirectoryHome({ mjesto }: { mjesto?: string | string[] }) 
   const newest: Listings = viewer.then((blockViewer) =>
     service ? service.homeNewest(blockViewer).catch(() => null) : null,
   );
-  const reels = viewer.then((blockViewer) =>
-    listPublicReels(null, 6, 0, blockViewer, shareReads(getDatabase())).catch(() => null),
-  );
+  const reels = viewer.then((blockViewer) => listHomeReels(6, blockViewer).catch(() => null));
   const live = readLiveTotals();
   const titles = design.sectionTitles ?? {};
   const lastRow = design.homeOrder.findLast((id) =>
