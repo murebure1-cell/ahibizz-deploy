@@ -22,6 +22,14 @@ export const liveGlobeScreen: LiveGlobeLook = {
   landing: 2600,
   stars: 70,
 };
+/** The whole planet, to be turned by the finger (the app's screen "Uživo", 2026-12-29). */
+export const liveGlobePlanet: LiveGlobeLook = {
+  radius: [0.3, 0.4],
+  x: 0.5,
+  y: [0.54, 0.54],
+  landing: 2600,
+  stars: 70,
+};
 export const liveGlobeCard: LiveGlobeLook = {
   radius: [0.24, 0.62],
   x: 0.74,
@@ -45,9 +53,11 @@ export function createLiveGlobe(
     abroad: GlobePoint[];
     /** Reduced motion: the last picture at once, and no turning. */
     still: boolean;
+    /** The finger turns it every way and it stays there; without it the globe comes back home. */
+    free?: boolean;
   },
 ) {
-  const { look, home, still } = options;
+  const { look, home, still, free = false } = options;
   const context = canvas.getContext("2d");
   const degree = Math.PI / 180;
   const vector = ({ latitude, longitude }: GlobePoint): V3 => {
@@ -112,6 +122,11 @@ export function createLiveGlobe(
   let started = 0;
   let turned = 0;
   let held = false;
+  // Of a free globe: how far it is leant by the finger, its speed in one frame, and what a pixel turns.
+  let tilt = 0;
+  let speed = [0, 0];
+  let movedAt = 0;
+  let shownRadius = 1;
   let frame = 0;
   let running = false;
   let lastWave = 0;
@@ -132,11 +147,16 @@ export function createLiveGlobe(
     const since = still ? 1e6 : started ? now - started : 0;
     const landed = since > look.landing;
     const progress = clamp(since / look.landing);
-    if (!held) turned *= 0.965;
+    if (free && !held) {
+      turned += speed[0] as number;
+      tilt += speed[1] as number;
+      speed = speed.map((one) => one * 0.95);
+    } else if (!held) turned *= 0.965;
     const zoom = inOut(clamp((since - look.landing * 0.28) / (look.landing * 0.78)));
     const arrival = out(clamp(since / 900));
     const radius =
       width * (look.radius[0] + (look.radius[1] - look.radius[0]) * zoom) * (0.55 + 0.45 * arrival);
+    shownRadius = radius;
     const cx = width * look.x;
     const cy = height * (look.y[0] + (look.y[1] - look.y[0]) * zoom);
     const spin =
@@ -144,7 +164,10 @@ export function createLiveGlobe(
       (1 - out(progress)) * Math.PI * 4.2 +
       (landed && !still ? Math.sin((since - look.landing) / 5200) * 0.13 : 0) +
       turned;
-    const lean = (16 - 7 * zoom) * degree;
+    const upright = (16 - 7 * zoom) * degree;
+    // Never over a pole: the globe would stand on its head.
+    tilt = Math.max(-1.35 - upright, Math.min(1.35 - upright, tilt));
+    const lean = upright + tilt;
     const cs = Math.cos(spin);
     const ss = Math.sin(spin);
     const ce = Math.cos(lean);
@@ -343,6 +366,8 @@ export function createLiveGlobe(
       waves = [];
       beams = [];
       turned = 0;
+      tilt = 0;
+      speed = [0, 0];
       timers.push(
         setTimeout(() => {
           wave(1);
@@ -362,8 +387,18 @@ export function createLiveGlobe(
     turn(share: number) {
       turned += share * 1.9;
     },
+    /** A free globe under the finger, in pixels: the place it holds stays under it. */
+    drag(across: number, down: number) {
+      speed = [across / shownRadius, down / shownRadius];
+      turned += speed[0] as number;
+      tilt += speed[1] as number;
+      movedAt = performance.now();
+      if (still) draw(movedAt);
+    },
     hold(next: boolean) {
       held = next;
+      // Let go after a rest it stays; let go in a move it runs on and slows down.
+      if (next || still || performance.now() - movedAt > 80) speed = [0, 0];
     },
     /** Drawing goes on only while the globe is seen. */
     run(next: boolean) {

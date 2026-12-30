@@ -680,7 +680,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         );
         assert.deepEqual([renewed.row.status, renewed.row.outcome], ["processed", null]);
         assert.equal(await held("old"), "startup");
-        same((await sub("old")).paid_through, new Date(N1.getTime() + (N2 - N1)));
+        // The payment alone gives a calendar month, which is shorter than 31 days from the end of January.
+        const { until } = await one("SELECT $1::timestamptz + interval '1 month' AS until", [N1]);
+        same((await sub("old")).paid_through, until);
         // Any other amount is still held.
         const wrong = await send(
           "payment.succeeded",

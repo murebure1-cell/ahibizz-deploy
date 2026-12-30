@@ -134,8 +134,10 @@ export function conversations(letters: readonly Letter[]): Conversation[] {
           // It came while our answer was on its way.
           Boolean(newest && !newest.seen && newest.mark !== "done"),
         unread: received.some((letter) => !letter.seen),
-        // A letter we began is no answer; one that names a letter we no longer have is.
-        answered: last.own && (received.length > 0 || first.references.length > 0),
+        // A letter we began is no answer; one that names a letter we no longer have, or says "Re:", is.
+        answered:
+          last.own &&
+          (received.length > 0 || first.references.length > 0 || answerMark.test(first.subject)),
       };
     })
     .sort((a, b) => b.at.localeCompare(a.at));
@@ -192,8 +194,9 @@ export const isEmail = (value: string) =>
   value.length <= 254 &&
   /^[^\s<>@,;:"()[\]\\]+@[^\s<>@,;:"()[\]\\]+\.[^\s<>@,;:"()[\]\\]+$/.test(value);
 
+const answerMark = /^(re|odg|aw)\s*:/i;
 export const answerSubject = (subject: string) =>
-  /^(re|odg|aw)\s*:/i.test(subject) ? subject : `Re: ${subject}`;
+  answerMark.test(subject) ? subject : `Re: ${subject}`;
 
 /** The new words of an answer, and what it repeats of the earlier letters. */
 export function splitQuoted(text: string): { text: string; quoted: string } {
