@@ -6,6 +6,7 @@ import { type Database, getDatabase } from "./db";
 import { publicBusinessWhere } from "./directory/public-rule";
 import { dto, inCity, publicColumns, publicDto, type Row } from "./directory/read-service";
 import type { PublicDirectoryBusiness } from "./directory/types";
+import { shareReads } from "./shared-read";
 
 /** A free appointment today at a published business, for the card beside the home's search. */
 export type HomeFreeSlot = {
@@ -111,7 +112,7 @@ export async function homeFreeSlot({
   laterIds = [],
   place = "",
   blockViewer = null,
-  database = getDatabase(),
+  database = shareReads(getDatabase()),
   booking = getBookingService(),
   now = new Date(),
 }: {

@@ -179,6 +179,26 @@ export function businessTimeLabel(minute: number): string {
   return `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
 }
 
+const clocks = new Map<string, Intl.DateTimeFormat>();
+/** One clock per time zone: making it costs far more than reading it. Throws on an unknown zone. */
+function zoneClock(timezone: string) {
+  let clock = clocks.get(timezone);
+  if (!clock) {
+    clock = new Intl.DateTimeFormat("en-GB-u-ca-gregory-nu-latn", {
+      timeZone: timezone,
+      weekday: "short",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    });
+    clocks.set(timezone, clock);
+  }
+  return clock;
+}
+
 /** The weekday (1 is Monday), the calendar day (YYYY-MM-DD) and the minute of the day at `now` on
     the business's own clock, or null when the zone or the instant cannot be read. The real instant
     is converted into the business's local wall time, including DST folds/gaps. */
@@ -188,16 +208,7 @@ export function businessLocalTime(
 ): { weekday: number; date: string; minute: number } | null {
   if (!timezone || !Number.isFinite(now.getTime())) return null;
   try {
-    const parts = new Intl.DateTimeFormat("en-GB-u-ca-gregory-nu-latn", {
-      timeZone: timezone,
-      weekday: "short",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
-    }).formatToParts(now);
+    const parts = zoneClock(timezone).formatToParts(now);
     const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
     const weekday =
       ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(values.weekday ?? "") + 1;

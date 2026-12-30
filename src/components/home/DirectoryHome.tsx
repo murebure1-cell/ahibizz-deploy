@@ -15,7 +15,7 @@ import { homeFreeSlot } from "../../server/home-free-slot";
 import { readHomePerson } from "../../server/home-web";
 import { getTranslator } from "../../server/i18n";
 import { readLiveTotals } from "../../server/live-totals";
-import { listPublicReels } from "../../server/reels/service";
+import { listHomeReels } from "../../server/reels/service";
 import { currentReelViewer } from "../../server/reels/viewer";
 import { readPublishedDesign } from "../../server/visual-design-store";
 import { DirectoryResultCard } from "../directory/DirectoryResultCard";
@@ -304,9 +304,7 @@ export async function DirectoryHome({ mjesto }: { mjesto?: string | string[] }) 
   const newest: Listings = viewer.then((blockViewer) =>
     service ? service.homeNewest(blockViewer).catch(() => null) : null,
   );
-  const reels = viewer.then((blockViewer) =>
-    listPublicReels(null, 6, 0, blockViewer).catch(() => null),
-  );
+  const reels = viewer.then((blockViewer) => listHomeReels(6, blockViewer).catch(() => null));
   const live = readLiveTotals();
   const titles = design.sectionTitles ?? {};
   const lastRow = design.homeOrder.findLast((id) =>

@@ -1,6 +1,7 @@
 import { type SearchRow, searchRows } from "../../lib/directory-navigation";
 import { type Database, getDatabase } from "../db";
 import { activePromotionSql, viewerCountrySql } from "../promotions/read";
+import { shareReads } from "../shared-read";
 import { publicBusinessWhere } from "./public-rule";
 import {
   type DirectoryReadDatabase,
@@ -260,7 +261,7 @@ export async function readHomeRows(
 export async function homeRows(
   categories: readonly CategoryLink[],
   options: { place?: string; blockViewer?: string | null } = {},
-  database: Database = getDatabase(),
+  database: Database = shareReads(getDatabase()),
 ): Promise<{ specs: HomeRowSpec[]; rows: Map<string, PublicDirectoryBusiness[]> } | null> {
   if (!database.configured()) return null;
   const fixed = homeRowSpecs(categories, options.place);
