@@ -16,10 +16,10 @@ export function billingDay(at: string, locale: Locale): string {
   return locale === "bs" ? `${shortDate(at)} ${accountDate(at).slice(-5)}` : localDate(at, locale);
 }
 
-/** "Startup, decembar": a monthly payment by the month it was paid in. */
-export function paidMonth(name: string, at: string, t: Translate, locale: Locale): string {
+/** "decembar": the whole name of a month; `alone` gives it the capital of a sentence's first word. */
+export function monthName(at: string, locale: Locale, alone = false): string {
   const date = new Date(at);
-  const month =
+  const name =
     locale === "bs"
       ? // Not every browser carries Bosnian month names: the last word of "Srijeda, 3. decembar".
         (homeDayLine(date, locale).split(" ").at(-1) ?? "")
@@ -27,7 +27,12 @@ export function paidMonth(name: string, at: string, t: Translate, locale: Locale
           month: "long",
           timeZone: "Europe/Sarajevo",
         }).format(date);
-  return t("{name}, {month}", { name, month });
+  return alone ? name.charAt(0).toLocaleUpperCase(intlLocale[locale]) + name.slice(1) : name;
+}
+
+/** "Startup, decembar": a monthly payment by the month it was paid in. */
+export function paidMonth(name: string, at: string, t: Translate, locale: Locale): string {
+  return t("{name}, {month}", { name, month: monthName(at, locale) });
 }
 
 export type OwnMembership = {

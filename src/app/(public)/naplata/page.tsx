@@ -1,6 +1,8 @@
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { MembershipScreen } from "../../../components/billing/MembershipScreen";
+import { MembershipYear } from "../../../components/billing/MembershipYear";
+import { hasAid } from "../../../server/admin/aid";
 import { getAuthService } from "../../../server/auth/service";
 import { readCredits } from "../../../server/billing/credits";
 import { startFreeTerm } from "../../../server/billing/free-term";
@@ -8,6 +10,7 @@ import { billingService } from "../../../server/billing/http";
 import { listCreditPurchases, listInvoices } from "../../../server/billing/invoices";
 import { type MembershipState, readMembershipStanding } from "../../../server/billing/standing";
 import { titled } from "../../../server/i18n";
+import { readMembershipRecord } from "../../../server/membership-record";
 import { requireOpen } from "../../../server/opening-gate";
 
 export const dynamic = "force-dynamic";
@@ -52,6 +55,10 @@ export default async function MembershipPage({
         .then((read) => read.balance)
         .catch(() => undefined)
     : undefined;
+  const [record, aid] = await Promise.all([
+    readMembershipRecord(service.pool, userId).catch(() => null),
+    hasAid(service.pool, userId).catch(() => false),
+  ]);
   return (
     <main id="glavni-sadrzaj">
       <MembershipScreen
@@ -61,6 +68,16 @@ export default async function MembershipPage({
         invoices={invoices}
         purchases={purchases}
         credits={credits}
+        aid={aid}
+        year={
+          record && (
+            <MembershipYear
+              record={record}
+              name={session.user.name}
+              sinceYear={new Date(session.user.createdAt).getFullYear()}
+            />
+          )
+        }
       />
     </main>
   );

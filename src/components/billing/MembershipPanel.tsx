@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { billingPrice, kmAmount } from "../../lib/billing-theme";
 import { localNumber } from "../../lib/number-format";
 import {
@@ -31,6 +32,8 @@ export function MembershipPanel({
   invoices,
   purchases,
   credits,
+  aid,
+  year,
   card,
   busy,
   failed,
@@ -44,6 +47,9 @@ export function MembershipPanel({
   invoices: Invoice[] | null;
   purchases: CreditPurchase[] | null;
   credits?: number;
+  aid?: boolean;
+  /** "Članarina" in motion: what was paid, month by month. */
+  year: ReactNode;
   /** "Visa •••• 4242" of the latest payment. */
   card: string | null;
   busy: boolean;
@@ -67,7 +73,7 @@ export function MembershipPanel({
   if (part === "invoices")
     return (
       <div className={wide.wide}>
-        <BillingHead current="invoices" credits={credits} />
+        <BillingHead current="invoices" credits={credits} aid={aid} />
         <PanelList>
           {!invoices && unread}
           {invoices?.length === 0 && <p className={panel.empty}>{t("Još nema računa.")}</p>}
@@ -111,7 +117,8 @@ export function MembershipPanel({
 
   return (
     <div className={wide.wide}>
-      <BillingHead current="membership" credits={credits} />
+      <BillingHead current="membership" credits={credits} aid={aid} />
+      {year}
       <div className={wide.plans}>
         {packageIds.map((id) => {
           const name = packageName(id);

@@ -46,6 +46,8 @@ export type MemberCard = {
   freeUntil: string | null;
   /** Null while credits are not sold; the founder spends without a limit. */
   credits: number | "unlimited" | null;
+  /** What of "Pomoć udruženja" is still to come back, in feninga; null when none was given. */
+  aidLeft: number | null;
   lastSeen: string | null;
   devices: string[];
   warnings: number;

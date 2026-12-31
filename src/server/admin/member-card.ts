@@ -464,6 +464,7 @@ export async function readMemberCard(client: Query, id: string): Promise<MemberC
     credits: number;
     seen: Date | null;
     warnings: number;
+    aidLeft: number | null;
   }>(
     `SELECT u.id, u.name, u.email, u."emailVerified", u.role, u.approval, u.founder,
             u.member_number AS number, u."createdAt" AS joined,
@@ -475,7 +476,10 @@ export async function readMemberCard(client: Query, id: string): Promise<MemberC
             (SELECT COALESCE(sum(delta),0)::int FROM credit_ledger WHERE user_id=u.id AND mode=$2) AS credits,
             greatest((SELECT max(last_seen) FROM account_known_device WHERE user_id=u.id),
                      (SELECT max("updatedAt") FROM auth_session WHERE "userId"=u.id)) AS seen,
-            (SELECT count(*)::int FROM business_warning WHERE owner_user_id=u.id) AS warnings
+            (SELECT count(*)::int FROM business_warning WHERE owner_user_id=u.id) AS warnings,
+            (SELECT sum(a.amount_minor-COALESCE((SELECT sum(p.amount_minor) FROM association_aid_payment p
+                                                  WHERE p.aid_id=a.id AND p.voided_at IS NULL),0))::int
+               FROM association_aid a WHERE a.user_id=u.id AND a.voided_at IS NULL) AS "aidLeft"
        FROM auth_user u WHERE u.id=$1 AND u.erased_at IS NULL`,
     [id, mode],
   );
@@ -522,6 +526,7 @@ export async function readMemberCard(client: Query, id: string): Promise<MemberC
         ? (member.freeUntil?.toISOString() ?? null)
         : null,
     credits: !mode || !membership ? null : member.founder ? "unlimited" : member.credits,
+    aidLeft: member.aidLeft,
     lastSeen: member.seen?.toISOString() ?? null,
     devices: [
       ...new Set(
