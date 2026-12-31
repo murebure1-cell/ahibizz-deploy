@@ -6,10 +6,11 @@ import {
   readChatReceipt,
   readChatThreadPage,
   readMessageRequestStatus,
+  voiceMaxMs,
 } from "../lib/messaging";
 import { readAuthConfiguration } from "./auth";
 import { AccountAccessError } from "./auth/accounts";
-import { readJson } from "./flat-json";
+import { readBytes, readJson } from "./flat-json";
 import { getMessagingService, MessagingAccessError, type MessagingService } from "./messaging";
 import { ModerationError } from "./moderation/validation";
 import { readModerationImage } from "./moderation-http";
@@ -22,7 +23,7 @@ const noCache = {
 const uuidPattern = "[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}";
 const uuid = new RegExp(`^${uuidPattern}$`, "i"),
   route = new RegExp(
-    `^/api/messaging/(?:requests|threads(?:/(${uuidPattern})(?:/(messages|messages/(${uuidPattern})|read|block|typing|image|images/(${uuidPattern})))?)?)$`,
+    `^/api/messaging/(?:requests|threads(?:/(${uuidPattern})(?:/(messages|messages/(${uuidPattern})|read|block|typing|image|images/(${uuidPattern})|audio|audio/(${uuidPattern})))?)?)$`,
     "i",
   );
 function reply(body: unknown, status = 200) {
@@ -56,6 +57,36 @@ function numeric(value: string | null, max: number) {
   if (!/^[1-9]\d{0,9}$/.test(value) || Number(value) > max) invalid();
   return Number(value);
 }
+const maxVoiceBytes = 3 * 1024 * 1024;
+async function voiceBytes(request: Request) {
+  const bytes = await readBytes(request, maxVoiceBytes, () => {
+    throw new MessagingAccessError(413, "REQUEST_TOO_LARGE");
+  });
+  if (!bytes.length) invalid();
+  return bytes;
+}
+/**
+ * A message's picture or sound: never kept by a cache, never opened as a page. Safari plays sound
+ * only from an address that answers a byte range, so one range is honoured.
+ */
+function file(bytes: Uint8Array, type: string, range: string | null = null) {
+  const asked = /^bytes=(\d{1,9})-(\d{0,9})$/.exec(range ?? ""),
+    from = asked ? Number(asked[1]) : 0,
+    to = Math.min(asked?.[2] ? Number(asked[2]) : Infinity, bytes.length - 1),
+    part = asked !== null && from <= to;
+  return new Response(new Uint8Array(part ? bytes.subarray(from, to + 1) : bytes), {
+    status: part ? 206 : 200,
+    headers: {
+      ...(part ? { "Content-Range": `bytes ${from}-${to}/${bytes.length}` } : {}),
+      "Accept-Ranges": "bytes",
+      "Cache-Control": "private, no-store",
+      "Content-Type": type,
+      "X-Content-Type-Options": "nosniff",
+      "Cross-Origin-Resource-Policy": "same-origin",
+      "Content-Security-Policy": "default-src 'none'; sandbox",
+    },
+  });
+}
 function body(request: Request) {
   return readJson(request, 16_384, invalid, () => {
     throw new MessagingAccessError(413, "REQUEST_TOO_LARGE");
@@ -79,7 +110,14 @@ export function createMessagingHttpHandler({
       const id = match[1]?.toLowerCase(),
         messageOf = match[3]?.toLowerCase(),
         pictureOf = match[4]?.toLowerCase(),
-        action = messageOf ? "message" : pictureOf ? "images" : match[2]?.toLowerCase(),
+        voiceOf = match[5]?.toLowerCase(),
+        action = messageOf
+          ? "message"
+          : pictureOf
+            ? "images"
+            : voiceOf
+              ? "voice"
+              : match[2]?.toLowerCase(),
         asking = url.pathname.toLowerCase() === "/api/messaging/requests";
       if (request.method === "GET") {
         if (asking) return reply({ code: "NOT_FOUND" }, 404);
@@ -92,15 +130,12 @@ export function createMessagingHttpHandler({
         // A message's picture: only the two sides of the conversation, never kept by a cache.
         if (pictureOf && id) {
           query(url, []);
-          return new Response(new Uint8Array(await service.image(request.headers, id, pictureOf)), {
-            headers: {
-              "Cache-Control": "private, no-store",
-              "Content-Type": "image/webp",
-              "X-Content-Type-Options": "nosniff",
-              "Cross-Origin-Resource-Policy": "same-origin",
-              "Content-Security-Policy": "default-src 'none'; sandbox",
-            },
-          });
+          return file(await service.image(request.headers, id, pictureOf), "image/webp");
+        }
+        if (voiceOf && id) {
+          query(url, []);
+          const sound = await service.voice(request.headers, id, voiceOf);
+          return file(sound.bytes, sound.mime, request.headers.get("range"));
         }
         if (action) return reply({ code: "NOT_FOUND" }, 404);
         if (!id) {
@@ -148,19 +183,33 @@ export function createMessagingHttpHandler({
         else await service.clear(request.headers, id);
         return reply({ deleted: true });
       }
-      // "+" in a conversation: the raw bytes of one picture; `key` makes a repeat safe.
+      // "+" in a conversation: the raw bytes of one picture; `key` makes a repeat safe. A voice
+      // message comes the same way, with its length and its bars beside it.
       if (request.method === "PUT") {
-        if (action !== "image" || !id) return reply({ code: "NOT_FOUND" }, 404);
-        query(url, ["key"]);
+        if ((action !== "image" && action !== "audio") || !id)
+          return reply({ code: "NOT_FOUND" }, 404);
+        query(url, action === "audio" ? ["key", "ms", "levels"] : ["key"]);
         const key = url.searchParams.get("key") ?? "";
         if (!uuid.test(key)) invalid();
         if (request.headers.get("origin") !== origin) return reply({ code: "INVALID_ORIGIN" }, 403);
-        const sent = await service.sendImage(
-          request.headers,
-          id,
-          await readModerationImage(request),
-          key.toLowerCase(),
-        );
+        const sent =
+          action === "audio"
+            ? await service.sendVoice(
+                request.headers,
+                id,
+                await voiceBytes(request),
+                {
+                  durationMs: numeric(url.searchParams.get("ms"), voiceMaxMs),
+                  levels: url.searchParams.get("levels") ?? "",
+                },
+                key.toLowerCase(),
+              )
+            : await service.sendImage(
+                request.headers,
+                id,
+                await readModerationImage(request),
+                key.toLowerCase(),
+              );
         return reply({ message: readChatMessage(sent.message) }, sent.created ? 201 : 200);
       }
       if (
@@ -168,6 +217,8 @@ export function createMessagingHttpHandler({
         (id && !action) ||
         action === "image" ||
         action === "images" ||
+        action === "audio" ||
+        action === "voice" ||
         messageOf
       )
         return reply({ code: "NOT_FOUND" }, 404);

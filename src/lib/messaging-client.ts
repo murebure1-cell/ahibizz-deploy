@@ -12,7 +12,9 @@ export class MessagingRequestError extends Error {
   }
 }
 const id = "[A-Za-z0-9_-]{1,128}";
-const route = new RegExp(`^(?:requests|threads(?:/(${id})(?:/(messages|read|block|typing))?)?)$`);
+const route = new RegExp(
+  `^(?:requests|threads(?:/(${id})(?:/(messages|read|block|typing|audio))?)?)$`,
+);
 function validPath(path: string): boolean {
   if (typeof path !== "string" || path.length > 1500 || path.includes("#")) return false;
   const [pathname, query, ...extra] = path.split("?");
@@ -39,7 +41,7 @@ function validPath(path: string): boolean {
     } else if (!match[2]) {
       if (key !== "before" || !/^[1-9]\d{0,9}$/.test(value) || Number(value) > 2147483647)
         return false;
-    } else return false;
+    } else if (match[2] !== "audio" || !["key", "ms", "levels"].includes(key)) return false;
   }
   return true;
 }

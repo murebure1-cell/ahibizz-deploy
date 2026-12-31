@@ -4,7 +4,7 @@ import { accountDate, appointmentMoment, clockTime } from "./display-date";
 import { homePath } from "./front-page";
 import type { Locale } from "./i18n/locales";
 import { msg, type Translate } from "./i18n/translate";
-import { messageLink } from "./messaging";
+import { messageLink, voiceMessageBody } from "./messaging";
 import { marketingPath } from "./social-posts";
 import { serviceQuestion, suggestionText } from "./suggestions";
 
@@ -196,8 +196,14 @@ export function activityText(row: ActivityRow, t: Translate, locale: Locale = "b
   const titled = `${t(activityLabel(row))}.`;
   if (row.kind === "message")
     return (
-      pair(row.personName ?? business, row.preview === "" ? t("Slika") : row.preview) ??
-      t("Stigla ti je nova poruka.")
+      pair(
+        row.personName ?? business,
+        row.preview === ""
+          ? t("Slika")
+          : row.preview === voiceMessageBody
+            ? t("Glasovna poruka")
+            : row.preview,
+      ) ?? t("Stigla ti je nova poruka.")
     );
   if (row.kind === "connection")
     return row.action === "accept"

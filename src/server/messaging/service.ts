@@ -3,11 +3,13 @@ import type { Pool, PoolClient } from "pg";
 import type {
   ChatConversation,
   ChatMessage,
+  ChatMessageKind,
   ChatReceipt,
   ChatThread,
   ChatThreadPage,
   MessageRequestStatus,
 } from "../../lib/messaging";
+import { voiceMessageBody } from "../../lib/messaging";
 import { contactBlocked, writePeopleBlock } from "../account-blocks";
 import {
   AccountAccessError,
@@ -38,6 +40,8 @@ import {
   readMarkInput,
   sendInput,
   uuid,
+  voiceInput,
+  voiceMime,
 } from "./validation";
 
 type ThreadRow = {
@@ -149,7 +153,7 @@ const columns = `t.id,t.kind,
  t.latest_sequence AS "latestSequence",own.read_sequence AS "readSequence",
  (SELECT count(*)::integer ${unreadMessages}) AS "unreadCount",
  (SELECT jsonb_build_object('body',left(last.body,200),'createdAt',to_char(last.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
-   'kind',CASE WHEN last.kind='image' AND last.body='' THEN 'image' WHEN last.kind='booking' AND last.body<>'[Poruka obrisana]' THEN 'booking' ELSE 'text' END)
+   'kind',CASE WHEN last.kind='image' AND last.body='' THEN 'image' WHEN last.kind IN ('booking','audio') AND last.body<>'[Poruka obrisana]' THEN last.kind ELSE 'text' END)
   FROM message_message last WHERE last.thread_id=t.id AND last.sequence>COALESCE(own.cleared_sequence,0) ORDER BY last.sequence DESC LIMIT 1) AS "lastMessage",
  -- Whose picture heads the row: the business's logo for its customer, else the other person's
  -- photo, told only while her profile is public.
@@ -161,13 +165,14 @@ const columns = `t.id,t.kind,
 /** The last message a participant removed from her side of the conversation $1 (migration 0127); 0 when she never did. */
 const clearedBy = (user: string) =>
   `COALESCE((SELECT gone.cleared_sequence FROM message_thread_member gone WHERE gone.thread_id=$1 AND gone.user_id=${user}),0)`;
-// One message as a participant ($2) reads it. A picture that erasure took and a card whose
+// One message as a participant ($2) reads it. A picture or a sound that erasure took and a card whose
 // appointment is gone read as a plain line.
 const messageRows = `SELECT m.id,m.sequence,m.body,m.created_at AS "createdAt",CASE WHEN m.sender_user_id=$2 THEN 'me' ELSE 'peer' END AS "from",
  CASE WHEN m.kind='image' AND p.message_id IS NOT NULL THEN 'image'
+      WHEN v.message_id IS NOT NULL THEN 'audio'
       WHEN m.kind='booking' AND e.id IS NOT NULL AND m.body<>'[Poruka obrisana]' THEN 'booking' ELSE 'text' END AS kind,
- p.width,p.height,e.id AS "entryId",e.starts_at AS "startsAt",e.ends_at AS "endsAt",e.timezone,e.service_name AS "serviceName",e.status
- FROM message_message m LEFT JOIN message_picture p ON p.message_id=m.id LEFT JOIN booking_entry e ON e.id=m.booking_entry_id
+ v.duration_ms AS "durationMs",v.levels,p.width,p.height,e.id AS "entryId",e.starts_at AS "startsAt",e.ends_at AS "endsAt",e.timezone,e.service_name AS "serviceName",e.status
+ FROM message_message m LEFT JOIN message_picture p ON p.message_id=m.id LEFT JOIN message_voice v ON v.message_id=m.id LEFT JOIN booking_entry e ON e.id=m.booking_entry_id
  WHERE m.thread_id=$1 AND m.sequence>${clearedBy("$2")}`;
 type MessageRow = {
   id: string;
@@ -175,7 +180,9 @@ type MessageRow = {
   body: string;
   createdAt: Date | string;
   from: "me" | "peer";
-  kind: "text" | "image" | "booking";
+  kind: ChatMessageKind;
+  durationMs: number | null;
+  levels: string | null;
   width: number | null;
   height: number | null;
   entryId: string | null;
@@ -196,6 +203,9 @@ function message(row: MessageRow): ChatMessage {
     ...(row.kind === "image"
       ? { image: { width: row.width as number, height: row.height as number } }
       : {}),
+    ...(row.kind === "audio"
+      ? { voice: { durationMs: row.durationMs as number, levels: row.levels as string } }
+      : {}),
     ...(row.kind === "booking"
       ? {
           booking: {
@@ -213,11 +223,18 @@ function message(row: MessageRow): ChatMessage {
 /** What "+" in a conversation sends: stored like a review's photo, WebP up to 1600 × 1200. */
 const pictureSize = { width: 1600, height: 1200, fit: "inside", withoutEnlargement: true } as const;
 export const dailyPictureLimit = 20;
+export const dailyVoiceLimit = 100;
 /** The fixed line of the card the server writes when an appointment is confirmed. */
 export const bookingMessageBody = "Termin potvrđen";
 /** What stands in place of a deleted message; the database allows no other change of one. */
 export const deletedMessageBody = "[Poruka obrisana]";
 type Picture = { bytes: Buffer; width: number; height: number };
+type Voice = {
+  bytes: Buffer;
+  mime: "audio/mp4" | "audio/webm";
+  durationMs: number;
+  levels: string;
+};
 const joins = `JOIN auth_user peer ON peer.id=CASE WHEN t.left_user_id=$1 THEN t.right_user_id ELSE t.left_user_id END
  JOIN message_thread_member own ON own.thread_id=t.id AND own.user_id=$1
  JOIN message_thread_member theirs ON theirs.thread_id=t.id AND theirs.user_id=peer.id
@@ -475,14 +492,14 @@ export function createMessagingService({ auth, pool }: { auth: AuthService; pool
       });
     });
   }
-  /** One message, text or a picture, past every guard a send has; a known key returns its receipt. */
+  /** One message, text, a picture or a voice message, past every guard a send has; a known key returns its receipt. */
   async function posted(
     client: PoolClient,
     signed: SignedSession,
     id: string,
     requestId: string,
     intent: string,
-    content: string | Picture,
+    content: string | Picture | Voice,
   ): Promise<{ receipt: ChatReceipt; created: boolean }> {
     const { actor, thread } = await context(client, signed, id),
       prior = await receipt(client, actor.id, requestId, intent);
@@ -494,14 +511,16 @@ export function createMessagingService({ auth, pool }: { auth: AuthService; pool
     if (thread.latest_sequence >= 2147483646) fail(409, "MESSAGE_SEQUENCE_EXHAUSTED");
     typingUntil.delete(`${id}:${actor.id}`);
     await rate(client, actor.id, "send");
-    if (typeof content !== "string") {
+    const kind = typeof content === "string" ? "text" : "durationMs" in content ? "audio" : "image";
+    if (kind !== "text") {
       const today = (
         await client.query<{ n: number }>(
-          "SELECT count(*)::integer AS n FROM message_message WHERE sender_user_id=$1 AND kind='image' AND created_at>clock_timestamp()-interval '1 day'",
-          [actor.id],
+          "SELECT count(*)::integer AS n FROM message_message WHERE sender_user_id=$1 AND kind=$2 AND created_at>clock_timestamp()-interval '1 day'",
+          [actor.id, kind],
         )
       ).rows[0]?.n;
-      if (today === undefined || today >= dailyPictureLimit) fail(429, "MESSAGING_RATE_LIMIT");
+      if (today === undefined || today >= (kind === "audio" ? dailyVoiceLimit : dailyPictureLimit))
+        fail(429, "MESSAGING_RATE_LIMIT");
     }
     const next = (
       await client.query<{ latest_sequence: number }>(
@@ -518,11 +537,16 @@ export function createMessagingService({ auth, pool }: { auth: AuthService; pool
         id,
         actor.id,
         next.latest_sequence,
-        typeof content === "string" ? content : "",
-        typeof content === "string" ? "text" : "image",
+        typeof content === "string" ? content : kind === "audio" ? voiceMessageBody : "",
+        kind,
       ],
     );
-    if (typeof content !== "string")
+    if (typeof content !== "string" && "durationMs" in content)
+      await client.query(
+        "INSERT INTO message_voice(message_id,bytes,mime,duration_ms,levels) VALUES($1,$2,$3,$4,$5)",
+        [messageId, content.bytes, content.mime, content.durationMs, content.levels],
+      );
+    else if (typeof content !== "string")
       await client.query(
         "INSERT INTO message_picture(message_id,bytes,width,height) VALUES($1,$2,$3,$4)",
         [messageId, content.bytes, content.width, content.height],
@@ -555,6 +579,34 @@ export function createMessagingService({ auth, pool }: { auth: AuthService; pool
         sequence: next.latest_sequence,
       }),
     };
+  }
+  /** Posts a picture or a voice message and reads it back as its sender sees it. */
+  function postedMessage(
+    signed: SignedSession,
+    id: string,
+    requestId: string,
+    intent: string,
+    content: Picture | Voice,
+  ): Promise<{ message: ChatMessage; created: boolean }> {
+    return transaction(pool, async (client) => {
+      const { receipt: sent, created } = await posted(
+        client,
+        signed,
+        id,
+        requestId,
+        intent,
+        content,
+      );
+      const row = (
+        await client.query<MessageRow>(`${messageRows} AND m.id=$3`, [
+          id,
+          signed.userId,
+          sent.messageId,
+        ])
+      ).rows[0];
+      if (!row) fail(404, "MESSAGE_NOT_FOUND");
+      return { message: message(row), created };
+    });
   }
   return {
     async list(headers: Headers, input: unknown): Promise<ChatThreadPage> {
@@ -660,24 +712,50 @@ export function createMessagingService({ auth, pool }: { auth: AuthService; pool
         if (error instanceof RasterImageError) fail(error.status, error.code);
         throw error;
       }
+      return postedMessage(signed, id, requestId, intent, picture);
+    },
+    /**
+     * A voice message, stored as the phone recorded it: MP4 (AAC) or WebM (Opus), told by its
+     * bytes. Its length and bars are the sender's word; they only draw the message.
+     */
+    async sendVoice(
+      headers: Headers,
+      inputId: string,
+      bytes: Uint8Array,
+      input: unknown,
+      key: string,
+    ): Promise<{ message: ChatMessage; created: boolean }> {
+      const id = uuid(inputId),
+        requestId = uuid(key),
+        told = voiceInput(input),
+        signed = await session(headers),
+        mime = voiceMime(bytes);
+      if (!mime) fail(400, "MEDIA_INVALID");
+      return postedMessage(signed, id, requestId, fingerprint({ operation: "audio", id }), {
+        bytes: Buffer.from(bytes),
+        mime,
+        ...told,
+      });
+    },
+    /** The sound of a message, for the two sides of its conversation only. */
+    async voice(
+      headers: Headers,
+      inputId: string,
+      inputMessageId: string,
+    ): Promise<{ bytes: Buffer; mime: string }> {
+      const id = uuid(inputId),
+        messageId = uuid(inputMessageId),
+        signed = await session(headers);
       return transaction(pool, async (client) => {
-        const { receipt: sent, created } = await posted(
-          client,
-          signed,
-          id,
-          requestId,
-          intent,
-          picture,
-        );
+        await context(client, signed, id, "read");
         const row = (
-          await client.query<MessageRow>(`${messageRows} AND m.id=$3`, [
-            id,
-            signed.userId,
-            sent.messageId,
-          ])
+          await client.query<{ bytes: Buffer; mime: string }>(
+            `SELECT v.bytes,v.mime FROM message_voice v JOIN message_message m ON m.id=v.message_id WHERE m.thread_id=$1 AND m.id=$2 AND m.sequence>${clearedBy("$3")}`,
+            [id, messageId, signed.userId],
+          )
         ).rows[0];
         if (!row) fail(404, "MESSAGE_NOT_FOUND");
-        return { message: message(row), created };
+        return row;
       });
     },
     /** A message's picture, for the two sides of its conversation only. */
@@ -781,7 +859,7 @@ export function createMessagingService({ auth, pool }: { auth: AuthService; pool
       });
     },
     /**
-     * "Obriši za sve": the actor's own message loses its text and picture for both. A copy stays
+     * "Obriši za sve": the actor's own message loses its text, picture and sound for both. A copy stays
      * with an existing report of the conversation, so deleting does not remove what was reported.
      */
     async remove(headers: Headers, inputId: string, inputMessageId: string): Promise<void> {
@@ -799,10 +877,11 @@ export function createMessagingService({ auth, pool }: { auth: AuthService; pool
         if (!own) fail(404, "MESSAGE_NOT_FOUND");
         if (own.body === deletedMessageBody) return;
         await client.query(
-          `INSERT INTO message_deleted_copy(message_id,report_id,body,picture)
-           SELECT m.id,r.id,m.body,p.bytes FROM message_message m
+          `INSERT INTO message_deleted_copy(message_id,report_id,body,picture,voice)
+           SELECT m.id,r.id,m.body,p.bytes,v.bytes FROM message_message m
            JOIN support_request r ON r.subject='conversation' AND lower(r.reference)=m.thread_id::text
            LEFT JOIN message_picture p ON p.message_id=m.id
+           LEFT JOIN message_voice v ON v.message_id=m.id
            WHERE m.id=$1 ORDER BY r.created_at,r.id LIMIT 1`,
           [messageId],
         );

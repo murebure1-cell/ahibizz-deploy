@@ -725,6 +725,23 @@
 .send:active:not(:disabled) {
   scale: 0.94;
 }
+/* An empty field offers the microphone in place of the paper plane. */
+.mic {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+  transition: scale var(--motion-press) var(--ease-out);
+}
+.mic:active:not(:disabled) {
+  scale: 0.94;
+}
 /* The paper plane; the word stays for screen readers. */
 .send svg {
   width: 19px;

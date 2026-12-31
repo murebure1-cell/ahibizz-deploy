@@ -332,6 +332,117 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         },
       );
 
+      await t.test(
+        "a voice message is heard by the two sides, reads as a line elsewhere and goes when deleted",
+        async () => {
+          const speaker = await actor("Speaker");
+          const talk = (
+              await messaging.open(
+                speaker.headers,
+                { kind: "business", targetId: studio },
+                randomUUID(),
+              )
+            ).threadId,
+            sound = Buffer.concat([Buffer.from("\0\0\0\x18ftypM4A ", "latin1"), randomBytes(200)]),
+            told = { durationMs: 7200, levels: "0f8a" },
+            key = randomUUID();
+          const sent = await messaging.sendVoice(speaker.headers, talk, sound, told, key);
+          assert.equal(sent.created, true);
+          assert.deepEqual(
+            { ...sent.message, id: null, createdAt: null },
+            {
+              id: null,
+              sequence: 1,
+              body: "Glasovna poruka",
+              createdAt: null,
+              from: "me",
+              kind: "audio",
+              voice: told,
+            },
+          );
+          assert.deepEqual(await messaging.sendVoice(speaker.headers, talk, sound, told, key), {
+            message: sent.message,
+            created: false,
+          });
+          const read = readChatConversation(await messaging.read(owner.headers, talk, {}));
+          assert.deepEqual(read.items, [{ ...sent.message, from: "peer" }]);
+          assert.equal(read.thread.lastMessage.kind, "audio");
+          for (const who of [speaker, owner])
+            assert.deepEqual(await messaging.voice(who.headers, talk, sent.message.id), {
+              bytes: sound,
+              mime: "audio/mp4",
+            });
+          await deny(
+            () => messaging.voice(other.headers, talk, sent.message.id),
+            404,
+            "THREAD_NOT_FOUND",
+          );
+          await deny(
+            () => messaging.sendVoice(other.headers, talk, sound, told, randomUUID()),
+            404,
+            "THREAD_NOT_FOUND",
+          );
+          await deny(
+            () =>
+              messaging.sendVoice(speaker.headers, talk, Buffer.from("<html>"), told, randomUUID()),
+            400,
+            "MEDIA_INVALID",
+          );
+          await deny(
+            () =>
+              messaging.sendVoice(
+                speaker.headers,
+                talk,
+                sound,
+                { ...told, durationMs: 180001 },
+                randomUUID(),
+              ),
+            400,
+            "INVALID_MESSAGING_INPUT",
+          );
+          const bell = (await activityPage(pool, owner.id, 1)).items.find(
+            (row) => row.preview === "Glasovna poruka",
+          );
+          assert.equal(activityText(bell, translator("de")), "Studio Sestre: Sprachnachricht.");
+          // A hundred a day; a blocked conversation takes none.
+          await messaging.block(owner.headers, talk, { blocked: true }, randomUUID());
+          await deny(
+            () => messaging.sendVoice(speaker.headers, talk, sound, told, randomUUID()),
+            409,
+            "MESSAGING_BLOCKED",
+          );
+          await messaging.block(owner.headers, talk, { blocked: false }, randomUUID());
+          // Reported before it was deleted: the sound stays with the report and nowhere else.
+          const report = randomUUID();
+          await pool.query(
+            `INSERT INTO support_request(id,actor_id,subject,reference,details)
+             VALUES($1,$2,'conversation',$3,'Prijava razgovora za provjeru.')`,
+            [report, owner.id, talk],
+          );
+          await messaging.remove(speaker.headers, talk, sent.message.id);
+          await deny(
+            () => messaging.voice(owner.headers, talk, sent.message.id),
+            404,
+            "MESSAGE_NOT_FOUND",
+          );
+          assert.equal(await count("SELECT count(*)::integer AS n FROM message_voice"), 0);
+          assert.deepEqual(
+            (
+              await pool.query("SELECT voice FROM message_deleted_copy WHERE report_id=$1", [
+                report,
+              ])
+            ).rows,
+            [{ voice: sound }],
+          );
+          const left = readChatConversation(await messaging.read(owner.headers, talk, {}));
+          assert.equal(left.items[0].kind, "text");
+          assert.equal(left.thread.lastMessage.kind, "text");
+          await pool.query("DELETE FROM support_request WHERE id=$1", [report]);
+          // As before this test, for the counts of the next ones.
+          await pool.query("DELETE FROM account_activity WHERE subject_id=$1", [talk]);
+        },
+      );
+
       let confirmed;
       await t.test(
         "a confirmed appointment stands as a card in the conversation, once, and follows its state",

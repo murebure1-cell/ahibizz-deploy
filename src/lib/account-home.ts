@@ -5,7 +5,7 @@ import { isNextAppointment, type NextAppointment } from "./next-appointment";
 
 /** One row of "Čeka tebe": since when, and the page where it is done. */
 export type AccountWaiting = { at: string; href: string } & (
-  | { kind: "message"; name: string; text: string; content: "text" | "image" | "booking" }
+  | { kind: "message"; name: string; text: string; content: "text" | "image" | "booking" | "audio" }
   | { kind: "request"; people: number | null; request: NextAppointment }
   | { kind: "review"; business: string; rating: number }
 );
@@ -49,7 +49,7 @@ function isWaiting(value: unknown): value is AccountWaiting {
     return (
       isText(row.name) &&
       typeof row.text === "string" &&
-      ["text", "image", "booking"].includes(String(row.content))
+      ["text", "image", "booking", "audio"].includes(String(row.content))
     );
   if (row.kind === "request")
     return isNextAppointment(row.request) && (row.people === null || isCount(row.people));
@@ -143,7 +143,9 @@ export function waitingText(
           ? t("Slika")
           : row.content === "booking"
             ? t("Termin potvrđen")
-            : row.text,
+            : row.content === "audio"
+              ? t("Glasovna poruka")
+              : row.text,
     };
   if (row.kind === "review")
     return {
