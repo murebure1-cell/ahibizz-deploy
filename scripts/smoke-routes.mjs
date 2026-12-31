@@ -86,7 +86,13 @@ async function open(path, headers = {}) {
     signal: AbortSignal.timeout(15000),
   });
   const body = response.status === 200 ? await response.text() : "";
-  return { status: response.status, location: response.headers.get("location") ?? "", body };
+  return {
+    status: response.status,
+    location: response.headers.get("location") ?? "",
+    policy: response.headers.get("content-security-policy") ?? "",
+    sniffing: response.headers.get("x-content-type-options"),
+    body,
+  };
 }
 /** A page that rendered: 200, with the main content and no error screen. Returns its text. */
 async function rendered(path, headers) {
@@ -159,6 +165,24 @@ if (mode === "open") {
       failures.push(
         `${path}: expected a redirect to /prijava, got ${page.status} ${page.location}`,
       );
+  }
+  // The guests' home is drawn once and shared (src/server/shared-home.ts): each copy must carry
+  // the nonce of its own policy, or no script on it runs, and each language its own words.
+  for (const path of ["/", "/pocetna"]) {
+    const nonces = new Set();
+    for (const language of ["bs", "bs", "de"]) {
+      const page = await open(path, { "Accept-Language": language });
+      const nonce = /'nonce-([^']+)'/.exec(page.policy)?.[1];
+      const used = new Set([...page.body.matchAll(/nonce="([^"]*)"/g)].map((m) => m[1]));
+      if (!nonce || nonces.has(nonce) || used.size !== 1 || !used.has(nonce))
+        failures.push(`${path}: the scripts do not carry the page's own fresh nonce`);
+      nonces.add(nonce);
+      if (!page.body.includes(`<html lang="${language}"`))
+        failures.push(`${path}: not in the visitor's language (${language})`);
+      if (page.sniffing !== "nosniff") failures.push(`${path}: the security headers are missing`);
+    }
+    // Asked for as data, it is never answered with the shared HTML.
+    if (/<html/i.test((await asData(path)).body)) failures.push(`${path} as data: HTML was sent`);
   }
   for (const path of retiredPages) {
     const page = await open(path);
