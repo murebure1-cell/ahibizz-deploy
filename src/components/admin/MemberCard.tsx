@@ -13,7 +13,7 @@ import {
   memberNoteLimit,
 } from "../../lib/admin-member-card";
 import { adminBusinessPath, adminSectionPath, membersBack } from "../../lib/admin-navigation";
-import { groupDigits, plainDate } from "../../lib/admin-overview";
+import { groupDigits, kmText, plainDate } from "../../lib/admin-overview";
 import {
   AdminRequestError,
   adminActorRequest,
@@ -941,6 +941,13 @@ function Facts({ member, now }: { member: Member; now: Date }) {
             <PanelFact label="Ahi krediti">
               {member.credits === "unlimited" ? "bez ograničenja" : groupDigits(member.credits)}
             </PanelFact>
+          )}
+          {member.aidLeft !== null && (
+            <PanelItem
+              title="Pomoć udruženja"
+              end={member.aidLeft ? `duguje ${kmText(member.aidLeft / 100)}` : "sve vraćeno"}
+              href={adminSectionPath("aid")}
+            />
           )}
           <PanelItem
             title="Uplate i računi"

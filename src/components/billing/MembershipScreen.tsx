@@ -72,6 +72,8 @@ export function MembershipScreen({
   invoices,
   purchases,
   credits,
+  aid,
+  year,
   api,
 }: {
   accountId: string;
@@ -84,6 +86,10 @@ export function MembershipScreen({
   purchases: CreditPurchase[] | null;
   /** The balance of Ahi credits; absent while credits are not offered. */
   credits?: number;
+  /** The member received "Pomoć udruženja". */
+  aid?: boolean;
+  /** "Članarina" in motion; absent when it could not be read. */
+  year?: ReactNode;
   api?: MembershipApi;
 }) {
   const t = useT();
@@ -99,6 +105,7 @@ export function MembershipScreen({
   const paid = state.standing === "paid";
   const freeYear = state.standing === "free" && state.freeUntil !== null;
   const lapsed = state.standing === "lapsed";
+  const unpaid = lapsed || state.paymentProblem;
   const generic = t("Trenutno ne možemo završiti ovu radnju. Pokušaj ponovo.");
   const paidCard = state.card
     ? `${state.card.network ? cardName(state.card.network) : t("Kartica")} •••• ${state.card.last4}`
@@ -346,7 +353,10 @@ export function MembershipScreen({
           <Link href="/nalog">{t("Nalog")}</Link>
         </nav>
         <div className={styles.column}>
-          {card}
+          {/* What has to be paid stands first. */}
+          {unpaid && card}
+          {year}
+          {!unpaid && card}
           {error === "page" && (
             <p role="alert" className={styles.problem}>
               {generic}
@@ -368,6 +378,17 @@ export function MembershipScreen({
                 <Icon name="layers" aria-hidden="true" className={styles.tile} />
                 <span className={styles.choiceText}>
                   <strong className={styles.plain}>{t("Sponzorisano")}</strong>
+                </span>
+                <Icon name="chevron" aria-hidden="true" />
+              </Link>
+            </div>
+          )}
+          {aid && (
+            <div className={styles.choices}>
+              <Link className={styles.choice} href="/naplata/pomoc">
+                <Icon name="user" aria-hidden="true" className={styles.tile} />
+                <span className={styles.choiceText}>
+                  <strong className={styles.plain}>{t("Pomoć udruženja")}</strong>
                 </span>
                 <Icon name="chevron" aria-hidden="true" />
               </Link>
@@ -428,6 +449,8 @@ export function MembershipScreen({
         invoices={invoices}
         purchases={purchases}
         credits={credits}
+        aid={aid}
+        year={year}
         card={paidCard}
         busy={busy}
         failed={error === "page"}

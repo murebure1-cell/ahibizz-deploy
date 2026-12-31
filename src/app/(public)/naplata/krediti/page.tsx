@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { CreditsScreen } from "../../../../components/billing/CreditsScreen";
+import { hasAid } from "../../../../server/admin/aid";
 import { getAuthService } from "../../../../server/auth/service";
 import { type CreditsState, readCredits } from "../../../../server/billing/credits";
 import { billingService } from "../../../../server/billing/http";
@@ -35,9 +36,10 @@ export default async function CreditsPage() {
     credits = null;
   }
   if (!credits) notFound();
+  const aid = await hasAid(service.pool, userId).catch(() => false);
   return (
     <main id="glavni-sadrzaj">
-      <CreditsScreen accountId={userId} initial={credits} />
+      <CreditsScreen accountId={userId} initial={credits} aid={aid} />
     </main>
   );
 }

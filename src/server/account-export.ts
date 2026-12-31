@@ -1,5 +1,6 @@
 import type { Pool, PoolClient } from "pg";
 import { type ExportPart, exportParts } from "../lib/account-export";
+import { readMemberAids } from "./admin/aid";
 import { AccountAccessError, accountTransaction, createAccountAccess } from "./auth/accounts";
 import { countAttempt } from "./auth/attempt-limit";
 import type { AuthService } from "./auth/service";
@@ -130,6 +131,10 @@ const readers: Record<ExportPart, (client: Query, user: string) => Promise<unkno
     ).rows;
     return {
       ...profile,
+      associationAid: (await readMemberAids(client, user)).map(({ payments, ...aid }) => ({
+        ...aid,
+        payments: payments.map(({ amountMinor, paidOn }) => ({ amountMinor, paidOn })),
+      })),
       jobProfile: jobProfile ?? null,
       jobApplications,
       savedJobAds,

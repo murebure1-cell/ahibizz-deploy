@@ -3,16 +3,19 @@ import { localNumber } from "../../lib/number-format";
 import { useI18n } from "../i18n/LocaleProvider";
 import { PanelHead, panel } from "../ui/Panel";
 
-type Part = "membership" | "credits" | "invoices";
+type Part = "membership" | "credits" | "invoices" | "aid";
 
-/** The head the three parts of "Članarina i krediti" share on a computer. */
+/** The head the parts of "Članarina i krediti" share on a computer. */
 export function BillingHead({
   current,
   credits,
+  aid,
 }: {
   current: Part;
   /** The balance; absent while credits are not offered. */
   credits?: number;
+  /** Only a member who received "Pomoć udruženja" has that part. */
+  aid?: boolean;
 }) {
   const { t, locale } = useI18n();
   const title = t("Članarina i krediti");
@@ -30,6 +33,7 @@ export function BillingHead({
         {credits !== undefined &&
           part("credits", "/naplata/krediti", t("Ahi krediti"), localNumber(locale, credits))}
         {part("invoices", "/naplata?odjeljak=racuni", t("Računi"))}
+        {aid && part("aid", "/naplata/pomoc", t("Pomoć udruženja"))}
       </nav>
     </>
   );

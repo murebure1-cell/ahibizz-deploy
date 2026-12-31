@@ -12,6 +12,7 @@ import { readPositive } from "../../src/server/admin-overview.ts";
 import { readAdminStatisticsRows, statisticsCsv } from "../../src/server/admin-statistics.ts";
 import { readAdminTodayQueues } from "../../src/server/admin-today.ts";
 import { recordPart, recordTouch, recordView } from "../../src/server/views.ts";
+import { aidCases } from "./admin-aid-cases.mjs";
 import { contentCases } from "./admin-content-cases.mjs";
 import { decisionCases } from "./admin-decision-cases.mjs";
 import { memberCases } from "./admin-member-cases.mjs";
@@ -190,6 +191,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
 
         await memberCases(client, { b1, b4 });
         await numberCases(client, { b1, b4, b5 });
+        await aidCases(client);
         await decisionCases(client, { b1, b4, b5 });
         await contentCases(client, { b1, b4 });
         await systemCases(client);

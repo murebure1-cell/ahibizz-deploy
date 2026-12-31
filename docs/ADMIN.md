@@ -36,6 +36,7 @@ A screen is a page (`src/app/(public)/administracija`, `…/sadrzaj`) or a pane 
 | Dnevnik odluka | `dnevnik` | `admin/log.ts` |
 | Članarine | `clanarine` | `admin-memberships.ts` |
 | Krediti i uplate, CSV | `uplate`, `uplate/izvoz` | `admin/payments.ts` |
+| Pomoć udruženja | `pomoc`, `pomoc/[id]` | `admin/aid.ts` |
 | Plaćena mjesta | read on the server | `admin/places.ts`, `promotions/sponsored.ts` |
 | Statistika | `statistics` | `admin-statistics.ts` |
 | Sadržaj, Akcije | `sadrzaj`, `akcije` | `admin/content.ts` |
@@ -68,6 +69,7 @@ The look is one set of pieces: `src/components/ui/Panel.tsx` with `panel.module.
 | Statistika: Za čestitku | leader per category and city by `business_view_day` over 7 days (at least 20 views and a clear lead); most bookings over 7 days (at least 5); views +25 % over 30 days against at least 20 before |
 | Plaćena mjesta | banners that wait (`promotion_order` pending), then every `promotion_order` that stands now, the one that ends first on top; one bought with test credits only while billing is a test; marked when it ends within 7 days |
 | Članarine | every personal account that is not erased, with `COALESCE(account_package.package,'basic')`; the administration and the founder hold no limit; "Plaćena do" from `billing_subscription`, else `account_free_period`; "Zadnja uplata" is the last `billing_payment` that was not refunded whole, at our price in KM; "Uplate u …" are memberships and credits paid since the first of the month, less refunds; units over `packageUnitLimit`, Reels against `packageReels` (information only) |
+| Pomoć udruženja | `association_aid` and `association_aid_payment` (0143): books only, no interest, no fee, no money through AhiBizz. The instalments are counted, never stored: equal, a month apart, the last one takes the odd feninga; payments fill them in their order and one is late from the day after it was due (`src/lib/association-aid.ts`). An entry is never changed: a wrong one is voided, with who voided it, and entered again |
 | Krediti i uplate | `billing_webhook_inbox` held (a resolved one stays, with its note), `billing_payment` over 0, `credit_ledger` and refused `credit_order`, all of the current billing mode; "Riješi" writes down who looked and what was concluded, and nothing else |
 | Statistika | `auth_user."createdAt"` per day; `business_view_day` (top 10, categories, funnel); `business_source_day` source `search` by city; `business_touch_day` kind `message`; bookings created (`booking_entry`, request events of rentals and stays); `business_view_hour` by weekday and hour; the same members as Članarine |
 | Pitanja, Prijevodi | the words in the code, and over them `content_text` (0135): only the languages somebody changed. Refused when another person saved meanwhile. They hold for the website; e-mails, push, the text at Dodo and the phone app keep the words of the code |

@@ -71,6 +71,7 @@ const pages: Record<string, AccountMenuItem> = {
   [`${membershipPath}/povratak`]: "membership",
   [creditsPath]: "membership",
   [`${creditsPath}/povratak`]: "membership",
+  [`${membershipPath}/pomoc`]: "membership",
   [memberCardPath]: "profile",
   "/nalog/bedzevi": "profile",
   [accountShortcuts.savedSearches]: "saved",

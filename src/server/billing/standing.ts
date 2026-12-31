@@ -51,7 +51,7 @@ export type MemberSubscription = {
 export async function readMemberSubscription(
   client: Pick<PoolClient, "query">,
   userId: string,
-  config: BillingConfig,
+  config: Pick<BillingConfig, "mode">,
   lock = false,
 ): Promise<MemberSubscription | null> {
   const result = await client.query<MemberSubscription>(
