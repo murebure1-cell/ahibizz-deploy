@@ -28,9 +28,11 @@ import {
   messageImagePath,
   messageLink,
   messageSearchLimit,
+  messageVoicePath,
   normalizeMessageBody,
   normalizeMessageSearch,
   readChatConversation,
+  readChatMessage,
   readChatReceipt,
   readChatThreadPage,
   readMessageRequestStatus,
@@ -63,7 +65,7 @@ import { EmptyState } from "../EmptyState";
 import { Icon } from "../Icon";
 import { useI18n } from "../i18n/LocaleProvider";
 import { LoadingSkeleton } from "../LoadingSkeleton";
-import { phPencilSimple } from "../ph-icons";
+import { phMicrophone, phPencilSimple } from "../ph-icons";
 import { EmptySwap } from "../ui/EmptySwap";
 import { Ph } from "../ui/Panel";
 import { rowStyles } from "../ui/Rows";
@@ -71,6 +73,8 @@ import { SkeletonSwap } from "../ui/SkeletonSwap";
 import { useBanner } from "../ui/Toast";
 import styles from "./messaging.module.css";
 import { SendGlyph } from "./SendGlyph";
+import { VoiceMessage } from "./VoiceMessage";
+import { VoiceRecorder } from "./VoiceRecorder";
 
 const messageZone = "Europe/Sarajevo";
 const messageTime = new Intl.DateTimeFormat("bs-BA", {
@@ -287,6 +291,8 @@ export function MessagingInbox({
   const [reading, setReading] = useState(false);
   const [older, setOlder] = useState(false);
   const [draft, setDraft] = useState("");
+  /** The conversation a voice message is being recorded for. */
+  const [recording, setRecording] = useState<string | null>(null);
   const newFrom = useRef<{ id: string; after: number } | null>(null);
   const [busy, setBusy] = useState(false);
   // A person I have no conversation with and may not write to: shown in place of a conversation.
@@ -1443,6 +1449,8 @@ export function MessagingInbox({
     }
   }
   const thread = conversation?.thread;
+  // Leaving the conversation throws the recording away; coming back must not start a new one.
+  if (recording && (recording !== thread?.id || !thread.canSend)) setRecording(null);
   // The first message that was new when this conversation was opened; it keeps its line while
   // the conversation stays open, though opening it marks everything read.
   if (thread && newFrom.current?.id !== thread.id)
@@ -1712,7 +1720,9 @@ export function MessagingInbox({
                               ? t("Slika")
                               : item.lastMessage.kind === "booking"
                                 ? t("Termin potvrđen")
-                                : item.lastMessage.body
+                                : item.lastMessage.kind === "audio"
+                                  ? t("Glasovna poruka")
+                                  : item.lastMessage.body
                             : t("Započni razgovor")}
                         </span>
                       </span>
@@ -1875,6 +1885,12 @@ export function MessagingInbox({
                               loading="lazy"
                               style={{ maxWidth: "100%", height: "auto", borderRadius: 12 }}
                             />
+                          ) : item.voice && thread ? (
+                            <VoiceMessage
+                              src={messageVoicePath(thread.id, item.id)}
+                              voice={item.voice}
+                              mine={item.from === "me"}
+                            />
                           ) : item.booking ? (
                             <p>
                               <strong>{t("Termin potvrđen")}</strong>
@@ -1972,7 +1988,33 @@ export function MessagingInbox({
                   </div>
                 </fieldset>
               )}
-              {thread?.canSend && (
+              {thread?.canSend && recording === thread.id ? (
+                <VoiceRecorder
+                  key={thread.id}
+                  className={styles.composer}
+                  sendClassName={styles.send}
+                  onClose={(problem) => {
+                    setRecording(null);
+                    setError(problem ?? "");
+                  }}
+                  onSend={async (sound, path) => {
+                    const id = thread.id;
+                    readChatMessage(
+                      (
+                        await scopedRequest(`threads/${id}/audio?${path}`, {
+                          method: "PUT",
+                          headers: { "Content-Type": sound.type },
+                          body: sound,
+                        })
+                      ).message,
+                    );
+                    if (!alive.current) return;
+                    setRecording(null);
+                    if (selection.current === id) await loadConversation(id);
+                    await loadList(inbox, page, true);
+                  }}
+                />
+              ) : thread?.canSend ? (
                 <form
                   className={styles.composer}
                   data-design="message-composer"
@@ -1999,17 +2041,33 @@ export function MessagingInbox({
                       }
                     }}
                   />
-                  <button
-                    type="submit"
-                    className={styles.send}
-                    aria-label={t("Pošalji poruku")}
-                    disabled={!thread?.canSend || !draft.trim() || busy || Boolean(pending)}
-                  >
-                    <SendGlyph />
-                    <span>{t("Pošalji")}</span>
-                  </button>
+                  {preview || draft.trim() ? (
+                    <button
+                      type="submit"
+                      className={styles.send}
+                      aria-label={t("Pošalji poruku")}
+                      disabled={!draft.trim() || busy || Boolean(pending)}
+                    >
+                      <SendGlyph />
+                      <span>{t("Pošalji")}</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className={styles.mic}
+                      aria-label={t("Snimi glasovnu poruku")}
+                      title={t("Snimi glasovnu poruku")}
+                      disabled={busy || Boolean(pending)}
+                      onClick={() => {
+                        setError("");
+                        setRecording(thread.id);
+                      }}
+                    >
+                      <Ph icon={phMicrophone} />
+                    </button>
+                  )}
                 </form>
-              )}
+              ) : null}
             </>
           ) : gate ? (
             <>

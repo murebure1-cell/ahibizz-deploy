@@ -1,4 +1,4 @@
-import { normalizeMessageBody, normalizeMessageSearch } from "../../lib/messaging";
+import { normalizeMessageBody, normalizeMessageSearch, voiceMaxMs } from "../../lib/messaging";
 
 /** What a refusal by the person's own choice also tells: who she is, and that a request waits. */
 export type MessagingRefusalDetail = { name?: string; requested?: true };
@@ -77,6 +77,18 @@ export function sendInput(input: unknown) {
   } catch {
     fail(400, "INVALID_MESSAGING_INPUT");
   }
+}
+/** What a recorder's file is, by its first bytes; the name the sender gave it is not believed. */
+export function voiceMime(bytes: Uint8Array): "audio/mp4" | "audio/webm" | null {
+  const head = Buffer.from(bytes.subarray(0, 8));
+  if (head.toString("latin1", 4, 8) === "ftyp") return "audio/mp4";
+  return head.toString("hex", 0, 4) === "1a45dfa3" ? "audio/webm" : null;
+}
+export function voiceInput(input: unknown) {
+  const row = object(input, ["durationMs", "levels"]);
+  if (typeof row.levels !== "string" || !/^[0-9a-f]{0,48}$/.test(row.levels))
+    fail(400, "INVALID_MESSAGING_INPUT");
+  return { durationMs: integer(row.durationMs, 1, voiceMaxMs), levels: row.levels };
 }
 export function readMarkInput(input: unknown) {
   const row = object(input, ["throughSequence"]);

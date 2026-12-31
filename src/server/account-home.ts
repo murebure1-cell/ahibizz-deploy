@@ -36,7 +36,7 @@ async function newestUnread(client: PoolClient, accountId: string): Promise<Acco
             ELSE b.title||' · '||left(peer.name,128) END AS name,
        left(last.body,200) AS text, ${utc("last.created_at")} AS at,
        CASE WHEN last.kind='image' AND last.body='' THEN 'image'
-            WHEN last.kind='booking' AND last.body<>'[Poruka obrisana]' THEN 'booking'
+            WHEN last.kind IN ('booking','audio') AND last.body<>'[Poruka obrisana]' THEN last.kind
             ELSE 'text' END AS content
      FROM message_thread t
      JOIN message_thread_member own ON own.thread_id=t.id AND own.user_id=$1
