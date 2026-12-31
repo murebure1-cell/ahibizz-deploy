@@ -7,7 +7,9 @@ import test from "node:test";
 test("no component turns a back or onward arrow a second time in Arabic", () => {
   const twice: string[] = [];
   for (const file of globSync("src/**/*.css"))
-    for (const [, selector, body] of readFileSync(file, "utf8").matchAll(/([^{}]+)\{([^{}]*)\}/g))
+    for (const [, selector = "", body = ""] of readFileSync(file, "utf8").matchAll(
+      /([^{}]+)\{([^{}]*)\}/g,
+    ))
       if (
         /\[dir="rtl"\]|:dir\(rtl\)/.test(selector) &&
         /svg|chevron|arrow|icon/i.test(selector.replace(/\/\*[\s\S]*?\*\//g, "")) &&
