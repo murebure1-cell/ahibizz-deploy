@@ -491,9 +491,6 @@
 }
 
 /* Signs that point along the reading direction turn round with it. */
-:global([dir="rtl"]) .editorBack svg {
-  transform: none;
-}
 
 /* Today's hours over the address on a business's page; a press opens the week. */
 .place,

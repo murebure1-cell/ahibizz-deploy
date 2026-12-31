@@ -44,7 +44,7 @@ export async function BusinessMenuSections({ menu }: { menu: BusinessMenu }) {
               // biome-ignore lint/suspicious/noArrayIndexKey: the owner's order is the order shown.
               <div className={styles.source} key={index}>
                 <span>
-                  <small dir="auto">{source.kind}</small>
+                  <small dir="auto">{t(source.kind)}</small>
                   <strong dir="auto">{source.supplier}</strong>
                 </span>
                 <em>{t("Navod vlasnika")}</em>

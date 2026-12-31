@@ -13,7 +13,8 @@ export function msg<const T extends string>(text: T): T {
 
 const plurals = new Map<Locale, Intl.PluralRules>();
 
-// {name} inserts a value; {count|one|other} picks a word by the language's plural rule.
+// {name} inserts a value; {count|one|other} picks a word by the language's plural rule. Arabic uses
+// the plural only after 2 to 10; 11 and more take the singular again ("28 مدينة").
 function fill(locale: Locale, text: string, vars?: Vars) {
   if (!vars) return text;
   return text.replace(/\{(\w+)(?:\|([^|}]*)\|([^}]*))?\}/g, (whole, name: string, one, other) => {
@@ -24,7 +25,9 @@ function fill(locale: Locale, text: string, vars?: Vars) {
       rules = new Intl.PluralRules(locale);
       plurals.set(locale, rules);
     }
-    return rules.select(Number(vars[name])) === "one" ? one : other;
+    const rule = rules.select(Number(vars[name]));
+    const single = locale === "ar" ? rule !== "two" && rule !== "few" : rule === "one";
+    return single ? one : other;
   });
 }
 

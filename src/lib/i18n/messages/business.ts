@@ -1318,6 +1318,13 @@ export const business: Messages = {
   ],
   Jelovnik: ["Menu", "Speisekarte", "القائمة", "Menü"],
   "Cijeli jelovnik": ["Full menu", "Ganze Speisekarte", "القائمة كاملة", "Tüm menü"],
+  "Crveno meso": ["Red meat", "Rotes Fleisch", "لحم أحمر", "Kırmızı et"],
+  Piletina: ["Chicken", "Hähnchen", "دجاج", "Tavuk"],
+  Teletina: ["Veal", "Kalbfleisch", "لحم عجل", "Dana eti"],
+  Junetina: ["Beef", "Rindfleisch", "لحم بقري", "Sığır eti"],
+  Govedina: ["Beef", "Rindfleisch", "لحم بقري", "Sığır eti"],
+  Janjetina: ["Lamb", "Lammfleisch", "لحم ضأن", "Kuzu eti"],
+  Puretina: ["Turkey", "Putenfleisch", "لحم ديك رومي", "Hindi"],
   "Porijeklo mesa": ["Meat origin", "Fleischherkunft", "مصدر اللحوم", "Etin kaynağı"],
   "Navod vlasnika": ["Owner's statement", "Angabe des Inhabers", "تصريح المالك", "Sahibin beyanı"],
   "Podatak o dobavljaču. Nije Halal certifikat.": [

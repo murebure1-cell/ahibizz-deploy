@@ -1669,9 +1669,6 @@
   color: var(--ui-muted);
   opacity: 0.7;
 }
-:global([dir="rtl"]) .phoneDot > svg:last-child {
-  transform: scaleX(-1);
-}
 @media (prefers-reduced-motion: reduce) {
   .phoneDot {
     transition: none;

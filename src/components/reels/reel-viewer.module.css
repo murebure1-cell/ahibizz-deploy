@@ -618,9 +618,6 @@
 .backIcon {
   transform: rotate(180deg);
 }
-:global([dir="rtl"]) .backIcon {
-  transform: none;
-}
 .topTitle {
   font-size: var(--fs-card);
   line-height: var(--lh-card);
