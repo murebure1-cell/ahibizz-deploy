@@ -879,7 +879,7 @@ export const billing: Messages = {
     "بقي {count} يوم",
     "{count} gün kaldı",
   ],
-  kasni: ["late", "überfällig", "متأخر", "gecikti"],
+  kasni: ["late", "offen", "متأخر", "gecikti"],
   sljedeća: ["next", "nächste", "التالي", "sıradaki"],
   "Uplaćeno {date}": [
     "Paid on {date}",
