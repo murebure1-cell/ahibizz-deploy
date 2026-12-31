@@ -33,6 +33,16 @@ test("translation fills values and plural words, and falls back to Bosnian text"
   assert.equal(translate("bs", "Otvori {title}", { title: "Pekara" }), "Otvori Pekara");
   assert.equal(translate("en", "{count} recenzija", { count: 1 }), "1 review");
   assert.equal(translate("en", "{count} recenzija", { count: 5 }), "5 reviews");
+  const arabic = [1, 5, 28, 70, 100].map((count) =>
+    translate("ar", "{count} djelatnosti", { count }),
+  );
+  assert.deepEqual(arabic, [
+    "1 نشاط تجاري",
+    "5 أنشطة تجارية",
+    "28 نشاط تجاري",
+    "70 نشاط تجاري",
+    "100 نشاط تجاري",
+  ]);
   assert.equal(translate("de", "Ovaj tekst nije u katalogu"), "Ovaj tekst nije u katalogu");
 });
 
