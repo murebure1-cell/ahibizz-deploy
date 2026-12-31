@@ -166,9 +166,6 @@
   height: 24px;
   transform: rotate(180deg);
 }
-:global([dir="rtl"]) .back svg {
-  transform: none;
-}
 .lead {
   margin: 0;
   padding: var(--space-2) var(--rows-inset, var(--space-6)) 0;

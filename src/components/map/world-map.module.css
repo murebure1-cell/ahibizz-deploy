@@ -85,9 +85,6 @@
   stroke-width: 2.2;
   transform: rotate(180deg);
 }
-:global([dir="rtl"]) .worldBack svg {
-  transform: none;
-}
 .title {
   flex: none;
   margin: 0;
@@ -659,9 +656,6 @@
 /* The chevron points onward; the way back is the same sign turned round. */
 .glassRound svg[data-back] {
   rotate: 180deg;
-}
-:global([dir="rtl"]) .glassRound svg[data-back] {
-  rotate: none;
 }
 .glassRound[data-size="large"] {
   width: 48px;
