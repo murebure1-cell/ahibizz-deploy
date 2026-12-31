@@ -113,9 +113,6 @@
 .round svg[data-back] {
   rotate: 180deg;
 }
-:global([dir="rtl"]) .round svg[data-back] {
-  rotate: none;
-}
 .title {
   display: flex;
   flex: 1;

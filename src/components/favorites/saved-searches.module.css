@@ -194,9 +194,6 @@
   color: var(--ui-accent-text);
   stroke-width: 2;
 }
-:global([dir="rtl"]) .list li > svg {
-  transform: scaleX(-1);
-}
 .list li button {
   position: relative;
   z-index: 1;

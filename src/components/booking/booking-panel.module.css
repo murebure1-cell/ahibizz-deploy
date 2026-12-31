@@ -530,12 +530,6 @@
 .weekStep svg[data-back] {
   rotate: 180deg;
 }
-:global([dir="rtl"]) .weekStep svg {
-  rotate: 180deg;
-}
-:global([dir="rtl"]) .weekStep svg[data-back] {
-  rotate: none;
-}
 
 /* iPhone look (drawings "zakazi", "zakaziok"): cards without an outline, lifted on the light
    theme; the services as a grouped list with an inset hairline and a radio at the start; days

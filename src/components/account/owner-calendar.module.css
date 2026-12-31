@@ -33,9 +33,6 @@
   stroke-width: 2.2;
   transform: rotate(180deg);
 }
-:global([dir="rtl"]) .back svg {
-  transform: none;
-}
 /* Ručni unos brings its own way back, to the calendar. */
 .panel:has([data-manual-entry]) > .back {
   display: none;

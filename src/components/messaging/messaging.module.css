@@ -506,9 +506,6 @@
   stroke-width: 2.4;
   transform: rotate(180deg);
 }
-:global([dir="rtl"]) .back svg {
-  transform: none;
-}
 .conversationMenu {
   position: relative;
   flex: none;

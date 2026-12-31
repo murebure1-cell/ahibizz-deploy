@@ -95,9 +95,6 @@
   stroke-width: 2.2;
   transform: rotate(180deg);
 }
-:global([dir="rtl"]) .workspace .back svg {
-  transform: none;
-}
 .primary,
 .secondary,
 .textButton {

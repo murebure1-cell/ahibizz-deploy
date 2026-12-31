@@ -19,8 +19,8 @@ import styles from "./auth.module.css";
 export type AuthMode = "sign-in" | "sign-up" | "reset-request" | "reset-password";
 const text = {
   "sign-in": {
-    title: msg("Dobro došao nazad."),
-    intro: msg("Prijavi se i nastavi gdje si stao."),
+    title: msg("Dobro došli nazad."),
+    intro: msg("Prijavi se i nastavi dalje."),
     action: msg("Prijavi se"),
   },
   "sign-up": {

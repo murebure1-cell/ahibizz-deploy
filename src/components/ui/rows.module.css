@@ -166,9 +166,6 @@
   height: 24px;
   transform: rotate(180deg);
 }
-:global([dir="rtl"]) .back svg {
-  transform: none;
-}
 .lead {
   margin: 0;
   padding: var(--space-2) var(--rows-inset, var(--space-6)) 0;
@@ -294,9 +291,6 @@
   height: 16px;
   color: var(--ui-muted);
   opacity: 0.7;
-}
-:global([dir="rtl"]) .chevron {
-  transform: scaleX(-1);
 }
 
 /* Small marks at the end of a row: the state pill of the prototype (a dot and a word). */

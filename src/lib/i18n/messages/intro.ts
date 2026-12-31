@@ -3,13 +3,13 @@ import type { Messages } from "./types";
 // The intro with slides (UlazApp "uvod", 2026-12-14): shown once to a guest opening the
 // installed app, and at /uvod.
 export const intro: Messages = {
-  "Dobro došao nazad.": [
+  "Dobro došli nazad.": [
     "Welcome back.",
     "Willkommen zurück.",
     "مرحبًا بعودتك.",
     "Tekrar hoş geldin.",
   ],
-  "Prijavi se i nastavi gdje si stao.": [
+  "Prijavi se i nastavi dalje.": [
     "Sign in and pick up where you left off.",
     "Melde dich an und mach dort weiter, wo du aufgehört hast.",
     "سجّل الدخول وتابع من حيث توقفت.",
