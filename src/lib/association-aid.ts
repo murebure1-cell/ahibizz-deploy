@@ -86,9 +86,6 @@ export function aidPlan(aid: Omit<Aid, "id" | "givenOn">, today: string): AidPla
   };
 }
 
-/** The first instalment the form offers: a month after the day the help was given. */
-export const firstInstalment = (givenOn: string) => addMonths(givenOn, 1);
-
 /** An amount as it is typed: "1200", "1.200", "1.200,50 KM"; anything else is null. */
 export function aidAmount(value: string): number | null {
   const typed = value.replace(/km/i, "").trim();
