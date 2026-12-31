@@ -292,9 +292,6 @@
   color: var(--ui-muted);
   opacity: 0.7;
 }
-:global([dir="rtl"]) .chevron {
-  transform: scaleX(-1);
-}
 
 /* Small marks at the end of a row: the state pill of the prototype (a dot and a word). */
 .pill {
