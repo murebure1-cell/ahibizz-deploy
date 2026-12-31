@@ -93,6 +93,9 @@ export default async function PrivacyPage() {
             <strong>{t("Recenzije, poruke i prijave sadržaja")}</strong>:{" "}
             {t(
               "recenzije su javne, poruke vide samo učesnici razgovora, a prijave samo moderatori.",
+            )}{" "}
+            {t(
+              "Glasovne poruke čuju samo učesnici razgovora. Mikrofon se koristi samo dok snimaš poruku. Snimak se briše kad obrišeš poruku ili nalog; ako je razgovor prije toga prijavljen, kopija obrisane poruke ostaje uz prijavu.",
             )}
           </li>
           <li>

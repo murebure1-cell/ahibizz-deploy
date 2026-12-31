@@ -8,9 +8,14 @@ export type MessageTarget = { kind: MessageKind; targetId: string };
 export type MessageContact = "request" | "requested" | "closed";
 export const messageContacts = ["request", "requested", "closed"] as const;
 export type MessageRequestStatus = "requested" | "allowed";
-/** Text, one picture, or the card "Termin potvrđen" the server writes (migration 0119). */
-export type ChatMessageKind = "text" | "image" | "booking";
-export const chatMessageKinds = ["text", "image", "booking"] as const;
+/** Text, one picture, the card "Termin potvrđen" the server writes (migration 0119), or a voice message (0144). */
+export type ChatMessageKind = "text" | "image" | "booking" | "audio";
+export const chatMessageKinds = ["text", "image", "booking", "audio"] as const;
+/** The text every voice message carries, for whoever cannot play it (the bell, an older app). */
+export const voiceMessageBody = "Glasovna poruka";
+export const voiceMaxMs = 180_000;
+/** A voice message: how long it is and how loud along the way, one hexadecimal digit a bar. */
+export type ChatVoice = { durationMs: number; levels: string };
 /** The appointment a booking card shows; `status` is the appointment's state now. */
 export type ChatBooking = {
   entryId: string;
@@ -31,6 +36,8 @@ export type ChatMessage = {
   /** On a picture: its size. The bytes are GET …/threads/{id}/images/{messageId}. */
   image?: { width: number; height: number };
   booking?: ChatBooking;
+  /** On a voice message. The bytes are GET …/threads/{id}/audio/{messageId}. */
+  voice?: ChatVoice;
 };
 /** Whose picture heads a conversation: the business's logo, or the other person's photo. */
 export type ChatThreadImage =
@@ -38,6 +45,9 @@ export type ChatThreadImage =
   | { kind: "person"; personId: string; photoVersion: number | null };
 export function messageImagePath(threadId: string, messageId: string): string {
   return `/api/messaging/threads/${threadId}/images/${messageId}`;
+}
+export function messageVoicePath(threadId: string, messageId: string): string {
+  return `/api/messaging/threads/${threadId}/audio/${messageId}`;
 }
 export type ChatThread = {
   id: string;
@@ -201,6 +211,12 @@ function booking(value: unknown): ChatBooking {
     status: row.status as ChatBooking["status"],
   };
 }
+function voice(value: unknown): ChatVoice {
+  const row = object(value);
+  if (!integer(row.durationMs, 1, voiceMaxMs) || !/^[0-9a-f]{0,48}$/.test(String(row.levels)))
+    throw new Error("invalid_chat_message");
+  return { durationMs: row.durationMs, levels: String(row.levels) };
+}
 /** One message as the server sends it: a picture has no text and a size, a card its appointment. */
 export function readChatMessage(value: unknown): ChatMessage {
   const item = object(value),
@@ -213,7 +229,8 @@ export function readChatMessage(value: unknown): ChatMessage {
     typeof item.body !== "string" ||
     (kind === "image" ? item.body !== "" : normalizeMessageBody(item.body) !== item.body) ||
     (kind === "image") !== (item.image !== undefined) ||
-    (kind === "booking") !== (item.booking !== undefined)
+    (kind === "booking") !== (item.booking !== undefined) ||
+    (kind === "audio") !== (item.voice !== undefined)
   )
     throw new Error("invalid_chat_message");
   const size = kind === "image" ? object(item.image) : null;
@@ -228,6 +245,7 @@ export function readChatMessage(value: unknown): ChatMessage {
     ...(kind ? { kind } : {}),
     ...(size ? { image: { width: size.width as number, height: size.height as number } } : {}),
     ...(kind === "booking" ? { booking: booking(item.booking) } : {}),
+    ...(kind === "audio" ? { voice: voice(item.voice) } : {}),
   };
 }
 export function readChatThread(value: unknown): ChatThread {
