@@ -70,7 +70,7 @@ export function MembershipYear({
     state === "paid" && amount !== null
       ? km(amount)
       : state === "free" || state === "ahead"
-        ? t("besplatno")
+        ? km(0)
         : state === "late"
           ? t("kasni")
           : state === "next"

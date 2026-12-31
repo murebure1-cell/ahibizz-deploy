@@ -63,6 +63,11 @@ export function membershipRecord(facts: MembershipFacts, now: Date): MembershipR
   const since =
     standing === "lapsed" ? freeUntil : standing === "paid" && facts.problem ? paid : null;
   const from = standing === "free" ? freeFrom : until && addMonths(until, -1);
+  // What is held on a subscription is no longer free, whatever is left of the free year.
+  const freeEnd =
+    standing === "paid" && payments[0]
+      ? monthOf(day(payments[0].at))
+      : freeUntil && monthOf(freeUntil);
   // Dodo renews a paid membership by itself; a free year is followed by a first payment.
   const dueNext = since || facts.cancelled ? null : until;
   const duePackage = facts.nextPackage ?? facts.package;
@@ -101,8 +106,7 @@ export function membershipRecord(facts: MembershipFacts, now: Date): MembershipR
             day: due,
             package: duePackage,
           };
-        const free =
-          freeFrom && freeUntil && month >= monthOf(freeFrom) && month < monthOf(freeUntil);
+        const free = freeFrom && freeEnd && month >= monthOf(freeFrom) && month < freeEnd;
         return {
           month,
           state: free ? (month > current ? "ahead" : "free") : "none",

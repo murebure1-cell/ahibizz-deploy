@@ -140,11 +140,13 @@ function Plan({ aid, plan }: { aid: Aid; plan: AidPlan }) {
             )}
           </PanelList>
         )}
-        <p className={styles.foot}>
-          {t(
-            "Bez kamate i bez naknada. Rate uplaćuješ udruženju, a uplata se ovdje upiše kad stigne.",
-          )}
-        </p>
+        {!done && (
+          <p className={styles.foot}>
+            {t(
+              "Bez kamate i bez naknada. Rate uplaćuješ udruženju, a uplata se ovdje upiše kad stigne.",
+            )}
+          </p>
+        )}
       </div>
       <PanelGroup title={t("Rate")}>
         {seen.map((item) => {

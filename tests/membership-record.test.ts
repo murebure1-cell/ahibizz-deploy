@@ -70,6 +70,19 @@ test("a free year: nothing is paid, and its first payment is the month after it"
   assert.deepEqual(lapsed.late, { days: 10 });
 });
 
+test("a free year left for a paid membership: its later months are not free any more", () => {
+  const record = membershipRecord(
+    facts({
+      payments: eight.slice(6),
+      paidThrough: at("2027-01-14"),
+      freeFrom: at("2026-09-06"),
+      freeUntil: at("2027-09-06"),
+    }),
+    at("2026-12-31"),
+  );
+  assert.equal(states(record), `free free paid paid next ${"none ".repeat(7)}`.trim());
+});
+
 test("cancelled, given by hand and not charged: no payment is announced", () => {
   const cancelled = membershipRecord(
     facts({ payments: eight, paidThrough: at("2027-01-14"), cancelled: true }),

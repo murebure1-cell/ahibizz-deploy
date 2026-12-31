@@ -105,6 +105,7 @@ export function MembershipScreen({
   const paid = state.standing === "paid";
   const freeYear = state.standing === "free" && state.freeUntil !== null;
   const lapsed = state.standing === "lapsed";
+  const unpaid = lapsed || state.paymentProblem;
   const generic = t("Trenutno ne možemo završiti ovu radnju. Pokušaj ponovo.");
   const paidCard = state.card
     ? `${state.card.network ? cardName(state.card.network) : t("Kartica")} •••• ${state.card.last4}`
@@ -352,8 +353,10 @@ export function MembershipScreen({
           <Link href="/nalog">{t("Nalog")}</Link>
         </nav>
         <div className={styles.column}>
-          {card}
+          {/* What has to be paid stands first. */}
+          {unpaid && card}
           {year}
+          {!unpaid && card}
           {error === "page" && (
             <p role="alert" className={styles.problem}>
               {generic}

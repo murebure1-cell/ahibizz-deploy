@@ -8,7 +8,7 @@
   color: var(--ui-text);
 }
 /* The bar reaches the screen's edges, past the page's own padding. */
-.phone {
+.phone > header {
   margin-inline: -16px;
 }
 .computer {
@@ -26,6 +26,16 @@
   display: grid;
   min-width: 0;
   gap: 16px;
+}
+/* On a phone the last words stand under the list of instalments. */
+@media (max-width: 999.9px) {
+  .column {
+    display: contents;
+  }
+  .foot {
+    order: 1;
+    text-align: center;
+  }
 }
 .sum {
   padding: 18px 16px;

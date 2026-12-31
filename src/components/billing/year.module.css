@@ -20,6 +20,10 @@
   max-inline-size: 460px;
   margin-inline: auto;
 }
+/* It tilts in once and then lies flat among the other cards. */
+.stage > .card.card > :first-child {
+  transform: none;
+}
 .state,
 .paid {
   min-width: 0;

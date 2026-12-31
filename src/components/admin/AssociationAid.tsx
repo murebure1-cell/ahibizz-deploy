@@ -239,6 +239,7 @@ function Line({ row: { aid, plan }, today, open }: { row: Row; today: string; op
             Vratio {km(plan.paidMinor)} od {km(aid.amountMinor)}
           </span>
           <span className={styles.under}>
+            {plan.next && !plan.late && "Sljedeća rata"}
             <Next plan={plan} />
           </span>
         </span>
@@ -418,9 +419,7 @@ function NewAid({
       </div>
       <p className={styles.sentence} role="status">
         {one && last
-          ? `${counted(instalments, ["rata", "rate", "rata"])} po ${km(one.amountMinor)}${
-              last.amountMinor === one.amountMinor ? "" : `, zadnja ${km(last.amountMinor)}`
-            }, ${instalments > 1 ? "zadnja" : ""} ${plainDate(last.due)}`.replace(/\s+/g, " ")
+          ? `${counted(instalments, ["rata", "rate", "rata"])} po ${km(one.amountMinor)}, ${instalments > 1 ? "zadnja " : ""}${last.amountMinor === one.amountMinor ? "" : `${km(last.amountMinor)} `}${plainDate(last.due)}`
           : "Upiši iznos i broj rata, do 120."}
       </p>
       <label className={panel.field}>
