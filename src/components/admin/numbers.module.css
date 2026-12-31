@@ -53,3 +53,25 @@
 .facts > div {
   background: var(--ui-surface-soft);
 }
+/* "Pomoć udruženja": amounts stand under one another, two fields or buttons share a line. */
+.sum.sum {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 12px;
+}
+.sentence {
+  margin: 0;
+  color: var(--ui-text);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 700;
+}
+.note {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

@@ -14,6 +14,7 @@ import { AdminPayments } from "./AdminPayments";
 import { AdminStatistics } from "./AdminStatistics";
 import { AdminSystem } from "./AdminSystem";
 import { AdminToday } from "./AdminToday";
+import { AssociationAid } from "./AssociationAid";
 import { Memberships } from "./Memberships";
 
 /** An answer or an entry half written: it stays as it was while another section is open. */
@@ -65,6 +66,8 @@ export function AdminDashboard({
             <Memberships accountId={accountId} billing={billing} />
           ) : section === "payments" ? (
             <AdminPayments accountId={accountId} billing={billing} />
+          ) : section === "aid" ? (
+            <AssociationAid accountId={accountId} />
           ) : section === "statistics" ? (
             <AdminStatistics accountId={accountId} />
           ) : section === "content" ? (

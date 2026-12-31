@@ -142,4 +142,5 @@ export const migrationVersions = [
   "0139_suggestions.sql",
   "0140_supplements_category.sql",
   "0141_mailbox.sql",
+  "0143_association_aid.sql",
 ];

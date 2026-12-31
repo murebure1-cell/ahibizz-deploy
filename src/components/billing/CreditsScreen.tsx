@@ -58,9 +58,12 @@ type Problem = "generic" | "limit" | "declined" | "unpaid";
 export function CreditsScreen({
   accountId,
   initial,
+  aid,
 }: {
   accountId: string;
   initial: CreditsState;
+  /** The member received "Pomoć udruženja". */
+  aid?: boolean;
 }) {
   const { t, locale } = useI18n();
   const router = useRouter();
@@ -363,7 +366,7 @@ export function CreditsScreen({
         {initial.unlimited ? (
           <PanelHead title={t("Članarina i krediti")} />
         ) : (
-          <BillingHead current="credits" credits={initial.balance} />
+          <BillingHead current="credits" credits={initial.balance} aid={aid} />
         )}
         {problem && (
           <p role="alert" className={panel.error}>
