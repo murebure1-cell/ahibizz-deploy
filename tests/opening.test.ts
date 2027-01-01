@@ -425,7 +425,7 @@ test("the day of opening is told on Sarajevo's clock, in Bosnian by hand", () =>
   assert.equal(openingWhen(Number.NaN), "–");
 });
 
-test("while the app is closed a visitor without a session is sent to the page", () => {
+test("while the app is closed a visitor without a session is sent to the page", async () => {
   const setting = process.env.AHIBIZZ_OPENING_AT;
   const request = (path: string, cookie?: string) =>
     new NextRequest(`http://127.0.0.1:3000${path}`, cookie ? { headers: { cookie } } : undefined);
@@ -450,44 +450,47 @@ test("while the app is closed a visitor without a session is sent to the page", 
     process.env.AHIBIZZ_OPENING_AT = new Date(Date.now() + 600_000)
       .toISOString()
       .replace(/\.\d+Z$/, "Z");
-    const veiled = sent(proxy(request("/pretraga?q=burek")));
+    const veiled = sent(await proxy(request("/pretraga?q=burek")));
     assert.equal(veiled?.get("od"), "/pretraga?q=burek");
     assert.equal(veiled?.toString(), "od=%2Fpretraga%3Fq%3Dburek");
-    assert.equal(sent(proxy(request("/djelatnosti/abc")))?.get("od"), "/djelatnosti/abc");
-    assert.equal(sent(proxy(request("/pretraga?q=ćevapi")))?.get("od"), "/pretraga?q=%C4%87evapi");
+    assert.equal(sent(await proxy(request("/djelatnosti/abc")))?.get("od"), "/djelatnosti/abc");
+    assert.equal(
+      sent(await proxy(request("/pretraga?q=ćevapi")))?.get("od"),
+      "/pretraga?q=%C4%87evapi",
+    );
     // The installed app's front address is the directory home, and needs no mention; neither
     // does an address too long to carry.
-    assert.equal(sent(proxy(request("/?source=pwa")))?.toString(), "");
-    assert.equal(sent(proxy(request("/?source=web&source=pwa")))?.toString(), "");
-    assert.equal(sent(proxy(request(`/pretraga?q=${"a".repeat(600)}`)))?.toString(), "");
+    assert.equal(sent(await proxy(request("/?source=pwa")))?.toString(), "");
+    assert.equal(sent(await proxy(request("/?source=web&source=pwa")))?.toString(), "");
+    assert.equal(sent(await proxy(request(`/pretraga?q=${"a".repeat(600)}`)))?.toString(), "");
     // Accounts and administration are pages of the app now: a guest signs in from the page.
-    assert.equal(sent(proxy(request("/nalog")))?.get("od"), "/nalog");
-    assert.equal(sent(proxy(request("/administracija")))?.get("od"), "/administracija");
-    assert.equal(sent(proxy(request("/pocetna")))?.get("od"), "/pocetna");
-    assert.equal(sent(proxy(request("/nalog/xyz")))?.get("od"), "/nalog/xyz");
+    assert.equal(sent(await proxy(request("/nalog")))?.get("od"), "/nalog");
+    assert.equal(sent(await proxy(request("/administracija")))?.get("od"), "/administracija");
+    assert.equal(sent(await proxy(request("/pocetna")))?.get("od"), "/pocetna");
+    assert.equal(sent(await proxy(request("/nalog/xyz")))?.get("od"), "/nalog/xyz");
     // The landing page and the pages beside it, the open pages and the page itself pass
     // untouched. So does a session cookie, in either of its names: whose it is, and whether
     // it enters, is decided by the server at the page (server/opening-gate.ts).
     for (const passing of [
-      proxy(request("/pretraga", "better-auth.session_token=abc")),
-      proxy(request("/pretraga", "__Secure-better-auth.session_token=abc")),
-      proxy(request("/")),
-      proxy(request("/?source=web")),
-      proxy(request("/ekosistem")),
-      proxy(request("/zajednica")),
-      proxy(request("/investment")),
-      proxy(request("/prijava")),
-      proxy(request("/prijava?administracija=1")),
-      proxy(request("/registracija")),
-      proxy(request("/pomoc")),
-      proxy(request("/o-nama")),
-      proxy(request("/privatnost")),
-      proxy(request("/uskoro")),
-      proxy(request("/uskoro?od=%2Fpretraga")),
+      await proxy(request("/pretraga", "better-auth.session_token=abc")),
+      await proxy(request("/pretraga", "__Secure-better-auth.session_token=abc")),
+      await proxy(request("/")),
+      await proxy(request("/?source=web")),
+      await proxy(request("/ekosistem")),
+      await proxy(request("/zajednica")),
+      await proxy(request("/investment")),
+      await proxy(request("/prijava")),
+      await proxy(request("/prijava?administracija=1")),
+      await proxy(request("/registracija")),
+      await proxy(request("/pomoc")),
+      await proxy(request("/o-nama")),
+      await proxy(request("/privatnost")),
+      await proxy(request("/uskoro")),
+      await proxy(request("/uskoro?od=%2Fpretraga")),
       // No page at all: through to "not found" and its 404, never to the curtain.
-      proxy(request("/nepostojeca-xyz")),
-      proxy(request("/o-nama-lazna")),
-      proxy(request(`/${"a".repeat(600)}`)),
+      await proxy(request("/nepostojeca-xyz")),
+      await proxy(request("/o-nama-lazna")),
+      await proxy(request(`/${"a".repeat(600)}`)),
     ]) {
       assert.equal(sent(passing), null);
       assert.equal(passing.headers.get("x-middleware-next"), "1");
@@ -497,20 +500,20 @@ test("while the app is closed a visitor without a session is sent to the page", 
     process.env.AHIBIZZ_OPENING_AT = new Date(Date.now() - 1000)
       .toISOString()
       .replace(/\.\d+Z$/, "Z");
-    assert.equal(sent(proxy(request("/pretraga"))), null);
+    assert.equal(sent(await proxy(request("/pretraga"))), null);
     process.env.AHIBIZZ_OPENING_AT = "off";
-    assert.equal(sent(proxy(request("/pretraga"))), null);
+    assert.equal(sent(await proxy(request("/pretraga"))), null);
     // Without the setting, what the code keeps decides: a day, or closed until the opening.
     delete process.env.AHIBIZZ_OPENING_AT;
     const kept = openingState(undefined, Date.now());
-    assert.equal(sent(proxy(request("/pretraga"))) !== null, kept.closed);
-    assert.equal(sent(proxy(request("/"))), null);
+    assert.equal(sent(await proxy(request("/pretraga"))) !== null, kept.closed);
+    assert.equal(sent(await proxy(request("/"))), null);
     process.env.AHIBIZZ_OPENING_AT = "closed";
-    assert.equal(sent(proxy(request("/pretraga")))?.get("od"), "/pretraga");
-    assert.equal(sent(proxy(request("/"))), null);
+    assert.equal(sent(await proxy(request("/pretraga")))?.get("od"), "/pretraga");
+    assert.equal(sent(await proxy(request("/"))), null);
     // An empty setting is no decision either.
     process.env.AHIBIZZ_OPENING_AT = "";
-    assert.equal(sent(proxy(request("/pretraga"))) !== null, kept.closed);
+    assert.equal(sent(await proxy(request("/pretraga"))) !== null, kept.closed);
   } finally {
     if (setting === undefined) delete process.env.AHIBIZZ_OPENING_AT;
     else process.env.AHIBIZZ_OPENING_AT = setting;
