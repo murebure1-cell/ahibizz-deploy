@@ -4,6 +4,18 @@ import { IS_PLAY_EDITION } from "./lib/distribution";
 import { isAppPath, openBeforeOpening, openingPath, openingState, returnPath } from "./lib/opening";
 import { configuredOrigin } from "./server/auth-availability";
 import { pagePolicy } from "./server/page-policy";
+import { sharedHome } from "./server/shared-home";
+
+function freshPolicy(request: NextRequest) {
+  const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
+  const policy = pagePolicy(
+    request.nextUrl.pathname,
+    nonce,
+    configuredOrigin(),
+    process.env.NODE_ENV === "development",
+  );
+  return { nonce, policy };
+}
 
 /**
  * Every page gets its policy here, with a fresh nonce in its script rule. Next reads the rule from the request and puts
@@ -11,17 +23,25 @@ import { pagePolicy } from "./server/page-policy";
  * header on, it never shows another page (see below).
  */
 function pass(request: NextRequest) {
-  const policy = pagePolicy(
-    request.nextUrl.pathname,
-    Buffer.from(crypto.randomUUID()).toString("base64"),
-    configuredOrigin(),
-    process.env.NODE_ENV === "development",
-  );
+  const { policy } = freshPolicy(request);
   const headers = new Headers(request.headers);
   headers.set("content-security-policy", policy);
   const response = NextResponse.next({ request: { headers } });
   response.headers.set("Content-Security-Policy", policy);
   return response;
+}
+
+/**
+ * A guest's home is already drawn (server/shared-home.ts): it is sent from here with this
+ * visitor's own nonce. This answers the request itself; it is no rewrite (see below).
+ */
+async function open(request: NextRequest) {
+  const page = process.env.NODE_ENV === "production" ? await sharedHome(request) : null;
+  if (!page) return pass(request);
+  const { nonce, policy } = freshPolicy(request);
+  return new NextResponse(page.parts.join(nonce), {
+    headers: { ...page.headers, "Content-Security-Policy": policy },
+  });
 }
 
 /**
@@ -46,8 +66,8 @@ function pass(request: NextRequest) {
  * through as well, so it answers with the "not found" page and a real 404, never with
  * "Uskoro otvaramo".
  */
-export function proxy(request: NextRequest) {
-  if (!openingState(process.env.AHIBIZZ_OPENING_AT, Date.now()).closed) return pass(request);
+export async function proxy(request: NextRequest) {
+  if (!openingState(process.env.AHIBIZZ_OPENING_AT, Date.now()).closed) return open(request);
   const { pathname, search, searchParams } = request.nextUrl;
   const front = {
     installedApp: searchParams.getAll("source").includes("pwa"),

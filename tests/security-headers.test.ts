@@ -31,21 +31,26 @@ test("every page lets only its own scripts run, with a fresh nonce each time", a
   const setting = process.env.AHIBIZZ_OPENING_AT;
   process.env.AHIBIZZ_OPENING_AT = "off";
   try {
-    const sent = (path: string) =>
-      proxy(new NextRequest(`http://127.0.0.1:3000${path}`)).headers.get("content-security-policy");
-    assert.match(sent("/pregled-naslovne") ?? "", /^frame-ancestors 'self'; base-uri 'self'/);
+    const sent = async (path: string) =>
+      (await proxy(new NextRequest(`http://127.0.0.1:3000${path}`))).headers.get(
+        "content-security-policy",
+      );
     assert.match(
-      sent("/sadrzaj/izgled/pregled") ?? "",
+      (await sent("/pregled-naslovne")) ?? "",
+      /^frame-ancestors 'self'; base-uri 'self'/,
+    );
+    assert.match(
+      (await sent("/sadrzaj/izgled/pregled")) ?? "",
       /^frame-ancestors 'self'; form-action 'none'; connect-src 'none'; /,
     );
-    const policies = [1, 2].map(() => {
-      const response = proxy(new NextRequest("http://127.0.0.1:3000/pretraga"));
+    const policies = [1, 2].map(async () => {
+      const response = await proxy(new NextRequest("http://127.0.0.1:3000/pretraga"));
       const policy = response.headers.get("content-security-policy") ?? "";
       // Next finds the nonce for its own scripts in the request it passes on.
       assert.equal(response.headers.get("x-middleware-request-content-security-policy"), policy);
       return policy;
     });
-    const [first = "", second = ""] = policies;
+    const [first = "", second = ""] = await Promise.all(policies);
     const nonce = (policy: string) => /'nonce-([^']+)'/.exec(policy)?.[1];
     assert.ok(nonce(first) && nonce(second) && nonce(first) !== nonce(second));
     const hash = createHash("sha256").update(appearanceBootstrap).digest("base64");
